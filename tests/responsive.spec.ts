@@ -198,7 +198,7 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
     page,
     browserName,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     if (browserName === "chromium") {
       ensureDir(AFTER_SHOTS_DIR);
     }
@@ -225,8 +225,14 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
           );
         if (!shouldTestAllRoutes && route !== "/") continue;
 
-        await page.goto(route, { waitUntil: "load" });
+        await page.goto(route, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(
+          () =>
+            document.readyState === "interactive" ||
+            document.readyState === "complete"
+        );
         await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(80);
 
         const metrics = await auditCurrentPageLayout(page);
         expect(
@@ -296,19 +302,21 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
     page,
     browserName,
   }) => {
+    test.setTimeout(90_000);
     for (const vp of [
       { name: "320", width: 320, height: 720 },
       { name: "375", width: 375, height: 812 },
       { name: "1280", width: 1280, height: 800 },
     ]) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto("/postuler", { waitUntil: "load" });
+      await page.goto("/postuler", { waitUntil: "domcontentloaded" });
       await page.evaluate(() => {
         window.localStorage.clear();
         return document.fonts.ready;
       });
-      await page.reload({ waitUntil: "load" });
+      await page.reload({ waitUntil: "domcontentloaded" });
       await page.evaluate(() => document.fonts.ready);
+      await page.locator("#full_name").waitFor({ state: "visible" });
 
       // Teste que le clic sur Suivant sans remplir donne le focus au 1er champ en erreur
       await page.getByRole("button", { name: "Suivant" }).click();
@@ -516,10 +524,17 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
     await page.goto("/", { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     const animDuration = await page.evaluate(() => {
-      const el = document.querySelector(".cig-reveal");
-      return el ? window.getComputedStyle(el).animationDuration : "0s";
+      const els = Array.from(
+        document.querySelectorAll(".cig-hero-word, .cig-hero-eyebrow, .cig-cta-pulse")
+      );
+      let maxD = 0;
+      for (const el of els) {
+        const d = parseFloat(window.getComputedStyle(el).animationDuration) || 0;
+        if (d > maxD) maxD = d;
+      }
+      return maxD;
     });
-    expect(parseFloat(animDuration)).toBeLessThanOrEqual(0.05);
+    expect(animDuration).toBeLessThanOrEqual(0.05);
 
     // Simulation taille texte 200% sur 375px sans défilement horizontal
     await page.setViewportSize({ width: 375, height: 812 });

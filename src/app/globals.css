@@ -19,6 +19,7 @@
     scroll-behavior: smooth;
     color: #2A1650;
     background-color: #FFFFFF;
+    overflow-x: clip;
   }
 
   body {
@@ -29,6 +30,7 @@
     -moz-osx-font-smoothing: grayscale;
     line-height: 1.65;
     overflow-wrap: break-word;
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-display {
@@ -47,30 +49,494 @@
   }
 }
 
-@keyframes cig-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+/* Masque propre de la barre de défilement sur les carrousels mobiles */
+.cig-carousel-track {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cig-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Soulignement animé de gauche à droite dans l'en-tête */
+.cig-nav-link {
+  position: relative;
+}
+.cig-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.625rem;
+  right: 0.625rem;
+  bottom: 0.45rem;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: #6F42B8;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cig-nav-link:hover::after,
+.cig-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Animations clés (transform / opacity / stroke-dashoffset uniquement) */
+@keyframes cig-cta-pulse {
+  0%, 82%, 100% {
+    box-shadow: 0 0 0 0 rgba(111, 66, 184, 0);
   }
-  to {
+  88% {
+    box-shadow: 0 0 0 8px rgba(111, 66, 184, 0.24);
+  }
+  95% {
+    box-shadow: 0 0 0 14px rgba(111, 66, 184, 0);
+  }
+}
+
+@keyframes cig-word-mask {
+  0% {
+    opacity: 0;
+    transform: translateY(85%);
+  }
+  100% {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-.cig-reveal {
-  opacity: 1;
+@keyframes cig-eyebrow-reveal {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0);
+  }
 }
 
+@keyframes cig-ambient-float-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(8px, -12px, 0);
+  }
+}
+
+@keyframes cig-ambient-float-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-10px, 10px, 0);
+  }
+}
+
+@keyframes cig-scroll-cue {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+@keyframes cig-gradient-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-3%, 2%, 0) scale(1.06);
+  }
+}
+
+@keyframes cig-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes cig-tab-slide {
+  0% {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cig-extra-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cig-error-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-4px);
+  }
+  88% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes cig-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -12px, 0) rotate(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx, 18px), 260px, 0) rotate(var(--rot, 240deg));
+  }
+}
+
+@keyframes cig-emblem-arrow-cycle {
+  0%, 12%, 88%, 100% {
+    transform: translateY(0);
+  }
+  45%, 65% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes cig-emblem-sparkle-cycle {
+  0%, 35%, 72%, 100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  48%, 60% {
+    opacity: 1;
+    transform: scale(1) rotate(20deg);
+  }
+}
+
+.cig-cta-pulse {
+  animation: cig-cta-pulse 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.cig-ambient-a {
+  animation: cig-ambient-float-a 14s ease-in-out infinite;
+}
+
+.cig-ambient-b {
+  animation: cig-ambient-float-b 18s ease-in-out infinite;
+}
+
+.cig-scroll-cue {
+  animation: cig-scroll-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.cig-gradient-drift {
+  animation: cig-gradient-drift 18s ease-in-out infinite;
+}
+
+.cig-shimmer-bar {
+  animation: cig-shimmer 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.cig-emblem-arrow {
+  animation: cig-emblem-arrow-cycle 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.cig-emblem-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cig-emblem-sparkle-cycle 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.cig-error-shake {
+  animation: cig-error-shake 300ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+.cig-confetti-piece {
+  animation: cig-confetti-fall 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cig-draw-c-anim {
+  0% {
+    stroke-dashoffset: 85;
+    opacity: 0.6;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes cig-count-roll-anim {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cig-page-enter-anim {
+  0% {
+    opacity: 0.92;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cig-line-grow-anim {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.cig-count-roll {
+  display: inline-block;
+  animation: cig-count-roll-anim 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cig-page-enter {
+  animation: cig-page-enter-anim 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cig-mr[data-mr="hidden"] {
+  opacity: 0;
+  transform: translate3d(var(--mr-x, 0px), var(--mr-y, 28px), 0) rotate(var(--mr-rot, 0deg)) scaleX(var(--mr-sx, var(--mr-scale, 1))) scaleY(var(--mr-scale, 1));
+  clip-path: var(--mr-clip-from, none);
+}
+
+.cig-mr[data-mr="shown"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(0deg) scaleX(1) scaleY(1);
+  clip-path: var(--mr-clip-to, none);
+  transition:
+    opacity var(--mr-dur, 480ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms),
+    transform var(--mr-dur, 480ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms),
+    clip-path var(--mr-dur, 520ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms);
+}
+
+.cig-line-grow[data-mr="hidden"] {
+  transform: scaleX(0);
+  opacity: 0.4;
+}
+
+.cig-line-grow[data-mr="shown"] {
+  transform: scaleX(1);
+  opacity: 1;
+  transition:
+    transform 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms),
+    opacity 450ms cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms);
+}
+
+.cig-dash-draw[data-mr="hidden"] {
+  stroke-dashoffset: 100;
+  opacity: 0.3;
+}
+
+.cig-dash-draw[data-mr="shown"] {
+  stroke-dashoffset: 0;
+  opacity: 0.85;
+  transition:
+    stroke-dashoffset 650ms cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms),
+    opacity 450ms ease var(--mr-delay, 0ms);
+}
+
+@media (scripting: enabled) {
+  .cig-draw-c {
+    stroke-dasharray: 100;
+    animation: cig-draw-c-anim 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .cig-banner-in {
+    animation: cig-line-grow-anim 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@media (max-width: 767px) {
+  .cig-tab-active {
+    animation: cig-tab-slide 300ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+  }
+
+  .cig-extra-visible {
+    animation: cig-extra-in 320ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+  }
+}
+
+/* Activation uniquement lorsque le script est actif pour éviter tout contenu caché sans JS */
+@media (scripting: enabled) {
+  .cig-hero-word {
+    display: inline-block;
+    animation: cig-word-mask 460ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--word-i, 0) * 65ms) both;
+  }
+
+  .cig-hero-eyebrow {
+    animation: cig-eyebrow-reveal 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Garantie 100 % lisible sans JavaScript : tous les replis mobiles restent ouverts */
+@media (scripting: none) {
+  .cig-collapsible-panel {
+    grid-template-rows: 1fr !important;
+  }
+
+  .cig-collapsible-inner {
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .cig-tab-inactive,
+  .cig-extra-hidden {
+    display: block !important;
+  }
+
+  .cig-carousel-track {
+    display: grid !important;
+    overflow: visible !important;
+  }
+}
+
+/* Pause automatique lorsque l'onglet est masqué ou hors écran */
+.cig-doc-hidden *,
+[data-cig-paused="true"] {
+  animation-play-state: paused !important;
+}
+
+/* Respect strict de prefers-reduced-motion et du bouton utilisateur "Réduire les animations" */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.12s !important;
     scroll-behavior: auto !important;
   }
 
-  .cig-reveal {
+  .cig-cta-pulse,
+  .cig-ambient-a,
+  .cig-ambient-b,
+  .cig-scroll-cue,
+  .cig-gradient-drift,
+  .cig-shimmer-bar,
+  .cig-emblem-arrow,
+  .cig-emblem-sparkle,
+  .cig-confetti-piece,
+  .cig-hero-word,
+  .cig-hero-eyebrow,
+  .cig-tab-active,
+  .cig-extra-visible,
+  .cig-error-shake,
+  .cig-count-roll,
+  .cig-page-enter,
+  .cig-draw-c,
+  .cig-banner-in {
     animation: none !important;
+    transform: none !important;
+    clip-path: none !important;
   }
+
+  .cig-mr[data-mr="hidden"],
+  .cig-line-grow[data-mr="hidden"],
+  .cig-dash-draw[data-mr="hidden"] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+:root[data-cig-reduced="true"] *,
+:root[data-cig-reduced="true"] *::before,
+:root[data-cig-reduced="true"] *::after,
+:root[data-cig-motion="off"] *,
+:root[data-cig-motion="off"] *::before,
+:root[data-cig-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.12s !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-cig-reduced="true"] .cig-cta-pulse,
+:root[data-cig-reduced="true"] .cig-ambient-a,
+:root[data-cig-reduced="true"] .cig-ambient-b,
+:root[data-cig-reduced="true"] .cig-scroll-cue,
+:root[data-cig-reduced="true"] .cig-gradient-drift,
+:root[data-cig-reduced="true"] .cig-shimmer-bar,
+:root[data-cig-reduced="true"] .cig-emblem-arrow,
+:root[data-cig-reduced="true"] .cig-emblem-sparkle,
+:root[data-cig-reduced="true"] .cig-confetti-piece,
+:root[data-cig-reduced="true"] .cig-hero-word,
+:root[data-cig-reduced="true"] .cig-hero-eyebrow,
+:root[data-cig-reduced="true"] .cig-tab-active,
+:root[data-cig-reduced="true"] .cig-extra-visible,
+:root[data-cig-reduced="true"] .cig-error-shake,
+:root[data-cig-reduced="true"] .cig-count-roll,
+:root[data-cig-reduced="true"] .cig-page-enter,
+:root[data-cig-reduced="true"] .cig-draw-c,
+:root[data-cig-reduced="true"] .cig-banner-in,
+:root[data-cig-motion="off"] .cig-cta-pulse,
+:root[data-cig-motion="off"] .cig-ambient-a,
+:root[data-cig-motion="off"] .cig-ambient-b,
+:root[data-cig-motion="off"] .cig-scroll-cue,
+:root[data-cig-motion="off"] .cig-gradient-drift,
+:root[data-cig-motion="off"] .cig-shimmer-bar,
+:root[data-cig-motion="off"] .cig-emblem-arrow,
+:root[data-cig-motion="off"] .cig-emblem-sparkle,
+:root[data-cig-motion="off"] .cig-confetti-piece,
+:root[data-cig-motion="off"] .cig-hero-word,
+:root[data-cig-motion="off"] .cig-hero-eyebrow,
+:root[data-cig-motion="off"] .cig-tab-active,
+:root[data-cig-motion="off"] .cig-extra-visible,
+:root[data-cig-motion="off"] .cig-error-shake,
+:root[data-cig-motion="off"] .cig-count-roll,
+:root[data-cig-motion="off"] .cig-page-enter,
+:root[data-cig-motion="off"] .cig-draw-c,
+:root[data-cig-motion="off"] .cig-banner-in {
+  animation: none !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+
+:root[data-cig-reduced="true"] .cig-mr[data-mr="hidden"],
+:root[data-cig-reduced="true"] .cig-line-grow[data-mr="hidden"],
+:root[data-cig-reduced="true"] .cig-dash-draw[data-mr="hidden"],
+:root[data-cig-motion="off"] .cig-mr[data-mr="hidden"],
+:root[data-cig-motion="off"] .cig-line-grow[data-mr="hidden"],
+:root[data-cig-motion="off"] .cig-dash-draw[data-mr="hidden"] {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+  stroke-dashoffset: 0 !important;
 }

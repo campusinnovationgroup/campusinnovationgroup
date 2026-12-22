@@ -4,7 +4,10 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { m } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Trash2 } from "lucide-react";
+import { MOTION_EASE, MOTION_DISTANCE } from "@/lib/motion";
+import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { siteConfig } from "@/config/site";
 import {
   APPLICATION_DOMAINS,
@@ -172,11 +175,14 @@ export function ApplicationWizard({
   turnstileSiteKey,
 }: ApplicationWizardProps) {
   const router = useRouter();
+  const { isReduced } = useMotionPreferences();
   const [stepIndex, setStepIndex] = useState(0);
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
   const [skippedSteps, setSkippedSteps] = useState<string[]>([]);
   const [draftRestored, setDraftRestored] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const form = useForm<
     FullApplicationFormValues,
@@ -396,6 +402,7 @@ export function ApplicationWizard({
 
     const currentId = STEPS[stepIndex].id;
     setSkippedSteps((prev) => prev.filter((item) => item !== currentId));
+    setStepDirection(1);
     setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1));
     window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
@@ -405,11 +412,13 @@ export function ApplicationWizard({
     setSkippedSteps((prev) =>
       prev.includes(currentId) ? prev : [...prev, currentId]
     );
+    setStepDirection(1);
     setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1));
     window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   const handlePrev = () => {
+    setStepDirection(-1);
     setStepIndex((prev) => Math.max(0, prev - 1));
     window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
@@ -443,7 +452,10 @@ export function ApplicationWizard({
         }
 
         window.localStorage.removeItem(DRAFT_STORAGE_KEY);
-        router.push("/postuler/confirmation");
+        setSubmitSuccess(true);
+        window.setTimeout(() => {
+          router.push("/postuler/confirmation");
+        }, isReduced ? 60 : 280);
       } catch {
         setSubmitError(
           "Impossible de joindre le serveur. Vérifiez votre connexion Internet et réessayez."
@@ -512,8 +524,8 @@ export function ApplicationWizard({
           aria-valuemax={100}
         >
           <div
-            className="h-full rounded-full bg-[#6F42B8] transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
+            className="h-full w-full origin-left rounded-full bg-[#6F42B8] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{ transform: `scaleX(${progressPct / 100})` }}
           />
         </div>
 
@@ -572,12 +584,28 @@ export function ApplicationWizard({
         }}
         className="rounded-[18px] border border-[#E6DDF5] bg-white p-5 sm:p-8 shadow-[0_6px_28px_-12px_rgba(42,22,80,0.09)]"
       >
-        <div className="mb-6 border-b border-[#EFEAF7] pb-4">
-          <h1 className="font-serif text-[clamp(1.45rem,2vw+0.8rem,1.7rem)] font-semibold text-[#2A1650]">
-            {currentStep.title}
-          </h1>
-          <p className="mt-1 text-sm text-[#6B6577]">{currentStep.subtitle}</p>
-        </div>
+        <m.div
+          key={stepIndex}
+          initial={
+            isReduced
+              ? { opacity: 0.9 }
+              : { opacity: 0.65, x: stepDirection * MOTION_DISTANCE.slideX }
+          }
+          animate={{
+            opacity: 1,
+            x: 0,
+            transition: {
+              duration: isReduced ? 0.12 : 0.28,
+              ease: MOTION_EASE.enter,
+            },
+          }}
+        >
+          <div className="mb-6 border-b border-[#EFEAF7] pb-4">
+            <h1 className="font-serif text-[clamp(1.45rem,2vw+0.8rem,1.7rem)] font-semibold text-[#2A1650]">
+              {currentStep.title}
+            </h1>
+            <p className="mt-1 text-sm text-[#6B6577]">{currentStep.subtitle}</p>
+          </div>
 
         {stepIndex === 0 && (
           <div className="space-y-5">
@@ -917,11 +945,15 @@ export function ApplicationWizard({
         {stepIndex === 6 && (
           <WizardReviewStep
             form={form}
-            onJumpToStep={(idx) => setStepIndex(idx)}
+            onJumpToStep={(idx) => {
+              setStepDirection(idx < stepIndex ? -1 : 1);
+              setStepIndex(idx);
+            }}
             skippedSteps={skippedSteps}
             turnstileSiteKey={turnstileSiteKey}
           />
         )}
+        </m.div>
 
         {submitError && (
           <div
@@ -974,10 +1006,26 @@ export function ApplicationWizard({
             ) : (
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || submitSuccess}
                 className="w-full sm:w-auto"
               >
-                {isSubmitting ? (
+                {submitSuccess ? (
+                  <>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
+                      <m.path
+                        d="M5 13l4 4L19 7"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: 0.24, ease: MOTION_EASE.enter }}
+                      />
+                    </svg>
+                    <span>Candidature envoyée</span>
+                  </>
+                ) : isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>Envoi en cours...</span>

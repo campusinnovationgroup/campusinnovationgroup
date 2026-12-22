@@ -2,6 +2,7 @@
 
 import React, { useSyncExternalStore } from "react";
 import { siteConfig } from "@/config/site";
+import { useMotionPreferences } from "@/components/motion/MotionProvider";
 
 interface TimeParts {
   days: number;
@@ -35,6 +36,22 @@ function getServerSnapshot(): number | null {
   return null;
 }
 
+function RollingNumber({ value }: { value: number }) {
+  const { isReduced } = useMotionPreferences();
+
+  if (isReduced) {
+    return <span>{value}</span>;
+  }
+
+  return (
+    <span className="inline-flex h-[1.25em] overflow-hidden align-bottom tabular-nums">
+      <span key={value} className="cig-count-roll">
+        {value}
+      </span>
+    </span>
+  );
+}
+
 export function BootcampCountdown() {
   const clientNowMs = useSyncExternalStore(
     subscribeMinuteTick,
@@ -44,38 +61,42 @@ export function BootcampCountdown() {
 
   if (clientNowMs === null) {
     return (
-      <span className="text-sm text-[#6B6577]">
+      <span className="text-xs sm:text-sm text-[#6B6577]">
         Bootcamp : {siteConfig.dates.bootcampDatesShortLabel}
       </span>
     );
   }
 
-  const remaining = computeRemaining(siteConfig.dates.bootcampStartISO, clientNowMs);
+  const remaining = computeRemaining(
+    siteConfig.dates.bootcampStartISO,
+    clientNowMs
+  );
 
   if (remaining.started) {
     return (
-      <span className="text-sm font-medium text-[#6F42B8]">
-        Le bootcamp est en cours ou clôturé ({siteConfig.dates.bootcampDatesShortLabel})
+      <span className="text-xs sm:text-sm font-medium text-[#6F42B8]">
+        Bootcamp en cours ou clôturé ({siteConfig.dates.bootcampDatesShortLabel})
       </span>
     );
   }
 
   return (
-    <span className="text-sm text-[#6B6577]">
+    <span className="text-xs sm:text-sm text-[#6B6577]">
       Dans{" "}
       <strong className="font-semibold text-[#2A1650]">
-        {remaining.days} jour{remaining.days > 1 ? "s" : ""}
+        <RollingNumber value={remaining.days} /> jour
+        {remaining.days > 1 ? "s" : ""}
       </strong>
       {remaining.days < 60 && (
         <>
           {" "}
           et{" "}
           <strong className="font-semibold text-[#2A1650]">
-            {remaining.hours} h
+            <RollingNumber value={remaining.hours} /> h
           </strong>
         </>
       )}{" "}
-      avant le lancement du bootcamp
+      avant le bootcamp
     </span>
   );
 }

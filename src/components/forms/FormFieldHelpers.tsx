@@ -25,9 +25,17 @@ export function FieldWrapper({
   children,
 }: FieldWrapperProps) {
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div
+      className={cn(
+        "group/field min-w-0 space-y-1.5",
+        error && "cig-error-shake"
+      )}
+    >
       <div className="flex items-baseline justify-between gap-2">
-        <Label htmlFor={id} className="min-w-0 break-words leading-snug">
+        <Label
+          htmlFor={id}
+          className="min-w-0 break-words leading-snug transition-[color,transform] duration-150 group-focus-within/field:-translate-y-0.5 group-focus-within/field:text-[#6F42B8]"
+        >
           {label}
           {required ? (
             <span className="ml-1 text-[#B91C1C]" aria-hidden="true">

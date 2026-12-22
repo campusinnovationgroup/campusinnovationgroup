@@ -1,10 +1,14 @@
+"use client";
+
 import React from "react";
 import { cn } from "@/lib/utils";
+import { useMotionPreferences } from "@/components/motion/MotionProvider";
 
 interface EmblemProps {
   variant?: "color" | "white" | "mono";
   className?: string;
   decorative?: boolean;
+  traceOnView?: boolean;
 }
 
 /**
@@ -14,7 +18,10 @@ export function BrandEmblem({
   variant = "color",
   className,
   decorative = true,
+  traceOnView = false,
 }: EmblemProps) {
+  const { isReduced } = useMotionPreferences();
+
   const cFill =
     variant === "white"
       ? "#FFFFFF"
@@ -38,10 +45,21 @@ export function BrandEmblem({
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : "Emblème Campus Innovation Group"}
     >
-      <path
-        d="M88.41 33A42 42 0 1 0 88.41 67H68.33A25 25 0 1 1 68.33 33H88.41Z"
-        fill={cFill}
-      />
+      {traceOnView && !isReduced ? (
+        <path
+          d="M78.3 30.8A33.5 33.5 0 1 0 78.3 69.2"
+          stroke={cFill}
+          strokeWidth="16"
+          strokeLinecap="round"
+          pathLength={100}
+          className="cig-draw-c"
+        />
+      ) : (
+        <path
+          d="M88.41 33A42 42 0 1 0 88.41 67H68.33A25 25 0 1 1 68.33 33H88.41Z"
+          fill={cFill}
+        />
+      )}
       <path
         d="M46 72V55.2L33 53.5L50 38.5L67 53.5L54 55.2V72H46Z"
         fill={arrowFill}
@@ -56,6 +74,7 @@ interface BrandLogoProps {
   layout?: "horizontal" | "stacked";
   className?: string;
   emblemClassName?: string;
+  traceOnView?: boolean;
 }
 
 export function BrandLogo({
@@ -63,6 +82,7 @@ export function BrandLogo({
   layout = "horizontal",
   className,
   emblemClassName,
+  traceOnView = false,
 }: BrandLogoProps) {
   const textColor =
     variant === "white"
@@ -76,6 +96,7 @@ export function BrandLogo({
       <span className={cn("inline-flex flex-col items-center gap-2.5", className)}>
         <BrandEmblem
           variant={variant}
+          traceOnView={traceOnView}
           className={cn("h-12 w-12", emblemClassName)}
         />
         <span
@@ -94,6 +115,7 @@ export function BrandLogo({
     <span className={cn("inline-flex items-center gap-2 sm:gap-3", className)}>
       <BrandEmblem
         variant={variant}
+        traceOnView={traceOnView}
         className={cn("h-8 w-8 sm:h-10 sm:w-10", emblemClassName)}
       />
       <span

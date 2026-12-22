@@ -3,6 +3,7 @@ import Script from "next/script";
 import { headers } from "next/headers";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { siteConfig } from "@/config/site";
+import { AppMotionShell } from "@/components/motion/AppMotionShell";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -78,7 +79,7 @@ export default async function RootLayout({
       className={`${fraunces.variable} ${plusJakarta.variable}`}
     >
       <body className="min-h-dvh flex flex-col bg-white text-[#2A1650] antialiased">
-        {children}
+        <AppMotionShell>{children}</AppMotionShell>
         {plausibleDomain ? (
           <Script
             defer

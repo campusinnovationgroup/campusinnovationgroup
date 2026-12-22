@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarCheck2, CheckCircle2, Mail } from "lucide-react";
+import { CalendarCheck2, Mail } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { BrandLogo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
+import { ConfirmationCelebration } from "@/components/forms/ConfirmationCelebration";
 
 export const metadata: Metadata = {
   title: "Candidature enregistrée",
@@ -38,9 +39,7 @@ export default function ApplicationConfirmationPage() {
         className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6"
       >
         <div className="w-full max-w-xl rounded-[20px] border border-[#E6DDF5] bg-white p-6 sm:p-10 shadow-[0_10px_32px_-14px_rgba(42,22,80,0.12)]">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] text-[#065F46]">
-            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-          </div>
+          <ConfirmationCelebration />
 
           <h1 className="mt-5 font-serif text-[clamp(1.5rem,2.2vw+0.8rem,1.9rem)] font-semibold text-[#2A1650]">
             Merci pour votre candidature

@@ -1,0 +1,155 @@
+{
+  "360": {
+    "scrollHeight": 5875,
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "sections": [
+      {
+        "id": "cig-hero-radial",
+        "height": 554
+      },
+      {
+        "id": "_R_1p55fnjb_",
+        "height": 92
+      },
+      {
+        "id": "section-2",
+        "height": 567
+      },
+      {
+        "id": "programme",
+        "height": 699
+      },
+      {
+        "id": "bootcamp",
+        "height": 809
+      },
+      {
+        "id": "domaines",
+        "height": 483
+      },
+      {
+        "id": "_R_f5fnjb_",
+        "height": 349
+      },
+      {
+        "id": "fellows",
+        "height": 420
+      },
+      {
+        "id": "partenaires",
+        "height": 581
+      },
+      {
+        "id": "faq",
+        "height": 554
+      },
+      {
+        "id": "footer",
+        "height": 767
+      }
+    ]
+  },
+  "390": {
+    "scrollHeight": 5668,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "sections": [
+      {
+        "id": "cig-hero-radial",
+        "height": 521
+      },
+      {
+        "id": "_R_1p55fnjb_",
+        "height": 92
+      },
+      {
+        "id": "section-2",
+        "height": 544
+      },
+      {
+        "id": "programme",
+        "height": 676
+      },
+      {
+        "id": "bootcamp",
+        "height": 809
+      },
+      {
+        "id": "domaines",
+        "height": 447
+      },
+      {
+        "id": "_R_f5fnjb_",
+        "height": 349
+      },
+      {
+        "id": "fellows",
+        "height": 420
+      },
+      {
+        "id": "partenaires",
+        "height": 545
+      },
+      {
+        "id": "faq",
+        "height": 532
+      },
+      {
+        "id": "footer",
+        "height": 735
+      }
+    ]
+  },
+  "414": {
+    "scrollHeight": 5617,
+    "scrollWidth": 414,
+    "innerWidth": 414,
+    "sections": [
+      {
+        "id": "cig-hero-radial",
+        "height": 524
+      },
+      {
+        "id": "_R_1p55fnjb_",
+        "height": 92
+      },
+      {
+        "id": "section-2",
+        "height": 544
+      },
+      {
+        "id": "programme",
+        "height": 660
+      },
+      {
+        "id": "bootcamp",
+        "height": 793
+      },
+      {
+        "id": "domaines",
+        "height": 447
+      },
+      {
+        "id": "_R_f5fnjb_",
+        "height": 349
+      },
+      {
+        "id": "fellows",
+        "height": 420
+      },
+      {
+        "id": "partenaires",
+        "height": 522
+      },
+      {
+        "id": "faq",
+        "height": 532
+      },
+      {
+        "id": "footer",
+        "height": 735
+      }
+    ]
+  }
+}
