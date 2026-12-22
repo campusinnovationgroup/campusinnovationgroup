@@ -23,17 +23,27 @@ declare global {
 }
 
 interface TurnstileWidgetProps {
+  siteKey?: string;
   onTokenChange: (token: string) => void;
 }
 
-export function TurnstileWidget({ onTokenChange }: TurnstileWidgetProps) {
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+export function TurnstileWidget({
+  siteKey,
+  onTokenChange,
+}: TurnstileWidgetProps) {
+  const resolvedSiteKey =
+    siteKey?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const onTokenChangeRef = useRef(onTokenChange);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!siteKey) return;
+    onTokenChangeRef.current = onTokenChange;
+  }, [onTokenChange]);
+
+  useEffect(() => {
+    if (!resolvedSiteKey) return;
 
     let cancelled = false;
 
@@ -43,19 +53,19 @@ export function TurnstileWidget({ onTokenChange }: TurnstileWidgetProps) {
         window.turnstile.remove(widgetIdRef.current);
       }
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
-        sitekey: siteKey,
+        sitekey: resolvedSiteKey,
         theme: "light",
         language: "fr",
         callback: (token) => {
           setStatusMessage(null);
-          onTokenChange(token);
+          onTokenChangeRef.current(token);
         },
         "expired-callback": () => {
-          onTokenChange("");
+          onTokenChangeRef.current("");
           setStatusMessage("Vérification expirée, merci de la valider à nouveau.");
         },
         "error-callback": () => {
-          onTokenChange("");
+          onTokenChangeRef.current("");
           setStatusMessage("Impossible de charger la vérification anti-robot.");
         },
       });
@@ -99,13 +109,14 @@ export function TurnstileWidget({ onTokenChange }: TurnstileWidgetProps) {
         window.turnstile.remove(widgetIdRef.current);
       }
     };
-  }, [siteKey, onTokenChange]);
+  }, [resolvedSiteKey]);
 
-  if (!siteKey) {
+  if (!resolvedSiteKey) {
     return (
       <div className="rounded-[12px] border border-dashed border-[#D9D1E8] bg-[#F6F4FA] px-4 py-3 text-xs text-[#6B6577]">
         Protection anti-spam Cloudflare Turnstile inactive en environnement local
-        (configurez <code className="font-mono text-[#2A1650]">NEXT_PUBLIC_TURNSTILE_SITE_KEY</code>{" "}
+        (configurez <code className="font-mono text-[#2A1650]">TURNSTILE_SITE_KEY</code>{" "}
+        ou <code className="font-mono text-[#2A1650]">NEXT_PUBLIC_TURNSTILE_SITE_KEY</code>{" "}
         avant la mise en production).
       </div>
     );

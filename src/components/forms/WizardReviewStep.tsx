@@ -14,12 +14,14 @@ interface WizardReviewStepProps {
   form: UseFormReturn<FullApplicationFormValues, unknown, FullApplicationInput>;
   onJumpToStep: (stepIndex: number) => void;
   skippedSteps: string[];
+  turnstileSiteKey?: string;
 }
 
 export function WizardReviewStep({
   form,
   onJumpToStep,
   skippedSteps,
+  turnstileSiteKey,
 }: WizardReviewStepProps) {
   const values = form.watch();
   const { errors } = form.formState;
@@ -214,6 +216,7 @@ export function WizardReviewStep({
       </div>
 
       <TurnstileWidget
+        siteKey={turnstileSiteKey}
         onTokenChange={(token) =>
           form.setValue("turnstile_token", token, { shouldValidate: true })
         }

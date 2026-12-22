@@ -125,9 +125,13 @@ const DEFAULT_VALUES: FullApplicationFormValues = {
 
 interface ApplicationWizardProps {
   focusFellow?: boolean;
+  turnstileSiteKey?: string;
 }
 
-export function ApplicationWizard({ focusFellow = false }: ApplicationWizardProps) {
+export function ApplicationWizard({
+  focusFellow = false,
+  turnstileSiteKey,
+}: ApplicationWizardProps) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
   const [skippedSteps, setSkippedSteps] = useState<string[]>([]);
@@ -796,6 +800,7 @@ export function ApplicationWizard({ focusFellow = false }: ApplicationWizardProp
             form={form}
             onJumpToStep={(idx) => setStepIndex(idx)}
             skippedSteps={skippedSteps}
+            turnstileSiteKey={turnstileSiteKey}
           />
         )}
 

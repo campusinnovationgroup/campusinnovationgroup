@@ -21,7 +21,11 @@ import {
   FieldWrapper,
 } from "@/components/forms/FormFieldHelpers";
 
-export function PartnerForm() {
+interface PartnerFormProps {
+  turnstileSiteKey?: string;
+}
+
+export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -285,6 +289,7 @@ export function PartnerForm() {
       </div>
 
       <TurnstileWidget
+        siteKey={turnstileSiteKey}
         onTokenChange={(token) =>
           form.setValue("turnstile_token", token, { shouldValidate: true })
         }

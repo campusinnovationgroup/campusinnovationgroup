@@ -22,6 +22,10 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
   const params = await searchParams;
   const focusFellow = params.profil === "fellow";
   const closed = isApplicationClosed();
+  const turnstileSiteKey =
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+    process.env.TURNSTILE_SITE_KEY ||
+    "";
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F4FA]">
@@ -93,7 +97,10 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
                 </p>
               </div>
 
-              <ApplicationWizard focusFellow={focusFellow} />
+              <ApplicationWizard
+                focusFellow={focusFellow}
+                turnstileSiteKey={turnstileSiteKey}
+              />
             </>
           )}
         </div>

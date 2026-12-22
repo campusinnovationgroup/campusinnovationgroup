@@ -11,7 +11,13 @@ export const metadata: Metadata = {
     "Entreprises et institutions : soutenez Campus Innovation Group par le financement, les prix, le mentorat ou la soumission d'un problème réel.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function PartenairesPage() {
+  const turnstileSiteKey =
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+    process.env.TURNSTILE_SITE_KEY ||
+    "";
   return (
     <>
       <SiteHeader />
@@ -39,7 +45,7 @@ export default function PartenairesPage() {
             </p>
           </div>
 
-          <PartnerForm />
+          <PartnerForm turnstileSiteKey={turnstileSiteKey} />
         </div>
       </main>
       <SiteFooter />
