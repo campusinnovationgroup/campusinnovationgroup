@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { ContentIcon } from "@/components/ui/ContentIcon";
@@ -30,7 +30,8 @@ export function StoryText({ items, label }: StoryTextProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
-  const manualLockUntilRef = useRef(0);
+  const manualLockedRef = useRef(false);
+  const unlockTimerRef = useRef(0);
 
   // Scrollytelling léger sur ordinateur (synchronisé sur la position dans le viewport)
   useEffect(() => {
@@ -39,14 +40,13 @@ export function StoryText({ items, label }: StoryTextProps) {
     let rafId = 0;
     const updateOnScroll = () => {
       rafId = 0;
-      if (Date.now() < manualLockUntilRef.current) return;
+      if (manualLockedRef.current) return;
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 800;
       if (rect.bottom < 0 || rect.top > vh) return;
 
-      // Progresse entre 0 (entrée bas écran) et 1 (sortie haut)
       const progress = Math.max(
         0,
         Math.min(0.999, (vh * 0.65 - rect.top) / (vh * 0.55))
@@ -67,22 +67,39 @@ export function StoryText({ items, label }: StoryTextProps) {
     };
   }, [isMobile, isReduced, items.length]);
 
-  const selectIndex = (next: number) => {
-    const clamped = Math.max(0, Math.min(items.length - 1, next));
-    manualLockUntilRef.current = Date.now() + 2500;
-    setActiveIdx(clamped);
-
-    const track = trackRef.current;
-    if (track && isMobile) {
-      const child = track.children[clamped] as HTMLElement | undefined;
-      if (child) {
-        track.scrollTo({
-          left: child.offsetLeft - track.offsetLeft,
-          behavior: isReduced ? "auto" : "smooth",
-        });
+  useEffect(() => {
+    return () => {
+      if (unlockTimerRef.current) {
+        window.clearTimeout(unlockTimerRef.current);
       }
-    }
-  };
+    };
+  }, []);
+
+  const selectIndex = useCallback(
+    (next: number) => {
+      const clamped = Math.max(0, Math.min(items.length - 1, next));
+      manualLockedRef.current = true;
+      if (unlockTimerRef.current) {
+        window.clearTimeout(unlockTimerRef.current);
+      }
+      unlockTimerRef.current = window.setTimeout(() => {
+        manualLockedRef.current = false;
+      }, 2500);
+      setActiveIdx(clamped);
+
+      const track = trackRef.current;
+      if (track && isMobile) {
+        const child = track.children[clamped] as HTMLElement | undefined;
+        if (child) {
+          track.scrollTo({
+            left: child.offsetLeft - track.offsetLeft,
+            behavior: isReduced ? "auto" : "smooth",
+          });
+        }
+      }
+    },
+    [isMobile, isReduced, items.length]
+  );
 
   useEffect(() => {
     const track = trackRef.current;
@@ -156,7 +173,7 @@ export function StoryText({ items, label }: StoryTextProps) {
       {/* Contrôles communs : points + boutons précédent/suivant (>= 44x44px) */}
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#EFEAF7] pt-3">
         <div
-          className="flex items-center gap-2"
+          className="flex items-center gap-2.5"
           role="tablist"
           aria-label={`Étapes : ${label}`}
         >
@@ -184,7 +201,7 @@ export function StoryText({ items, label }: StoryTextProps) {
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             disabled={activeIdx === 0}

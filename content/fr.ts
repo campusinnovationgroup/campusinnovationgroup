@@ -42,7 +42,7 @@ export const homeContent = {
     secondaryCta: "Découvrir le programme",
   },
   trust: {
-    summary: `Avec l'accord de la Direction de l'ENEAM · Gratuit · Candidatures jusqu'au ${siteConfig.dates.applicationDeadlineShortLabel}`,
+    summary: `Accord Direction ENEAM · Gratuit · Jusqu'au ${siteConfig.dates.applicationDeadlineShortLabel}`,
     referentsButton: "Référents académiques",
     referentsDetail: `Référents académiques : ${siteConfig.governance.academicReferents.join(" · ")}`,
   },
@@ -54,7 +54,7 @@ export const homeContent = {
         id: "students",
         short: "Des étudiants brillants, rarement face à de vrais problèmes.",
         detail:
-          "Les étudiants développent des compétences solides, sans cas concrets locaux.",
+          "Des compétences solides, mais peu confrontées aux réalités locales.",
         icon: "arrowLR" as ContentIconKey,
       },
       {
@@ -86,48 +86,36 @@ export const homeContent = {
         id: "explorer",
         short: "Explorer",
         detail: "Comprendre le vrai problème.",
-        longDetail:
-          "Qualifier un besoin réel auprès des acteurs locaux et analyser ses causes avec les mentors.",
         icon: "compass" as ContentIconKey,
       },
       {
         id: "construire",
         short: "Construire",
         detail: "Former l'équipe, créer une solution.",
-        longDetail:
-          "Réunir des filières complémentaires et bâtir une première réponse concrète.",
         icon: "hammer" as ContentIconKey,
       },
       {
         id: "tester",
         short: "Tester",
         detail: "Confronter à de vrais utilisateurs.",
-        longDetail:
-          "Vérifier l'usage sur le terrain face aux contraintes réelles des bénéficiaires.",
         icon: "flask" as ContentIconKey,
       },
       {
         id: "valider",
         short: "Valider",
         detail: "Décider sur des preuves.",
-        longDetail:
-          "Mesurer l'utilité et ajuster le modèle avec les retours d'entrepreneurs et praticiens.",
         icon: "check" as ContentIconKey,
       },
       {
         id: "deployer",
         short: "Déployer",
         detail: "Passer sur le terrain.",
-        longDetail:
-          "Présenter un projet présentable devant les organisations et usagers visés.",
         icon: "rocket" as ContentIconKey,
       },
       {
         id: "lancer",
         short: "Lancer",
         detail: "Créer l'entreprise si potentiel confirmé.",
-        longDetail:
-          "Poursuivre vers l'incubation et la 2e édition inter-écoles.",
         icon: "trending" as ContentIconKey,
       },
     ],
@@ -136,9 +124,9 @@ export const homeContent = {
     eyebrow: "Le bootcamp",
     countValue: 3,
     title: "3 jours pour passer à l'action.",
-    subtitle: "Du 28 au 30 janvier 2027 à l'ENEAM · Gratuit.",
+    subtitle: "28–30 janvier 2027 · ENEAM · Gratuit.",
     drawerTrigger: "En savoir plus",
-    drawerTitle: "Programme détaillé du bootcamp (28–30 janvier 2027)",
+    drawerTitle: "Programme du bootcamp (28–30 janvier 2027)",
     drawerIntro:
       "Phase pilote menée à l'ENEAM (Université d'Abomey-Calavi), une initiative d'étudiants béninois avec l'accord de la Direction.",
     days: [
@@ -153,7 +141,7 @@ export const homeContent = {
           "Écouter des entrepreneurs",
         ],
         drawerDetail:
-          "Cadrage des problématiques réelles avec les mentors, constitution d'équipes mixtes et analyse du problème.",
+          "Cadrage des problématiques réelles avec les mentors, équipes mixtes et analyse du problème.",
       },
       {
         id: "vendredi",
@@ -166,7 +154,7 @@ export const homeContent = {
           "Être coaché par des mentors",
         ],
         drawerDetail:
-          "Conception rapide, maquettage et tests utilisateurs sous l'accompagnement de praticiens.",
+          "Conception rapide, maquettage et tests utilisateurs accompagnés par des praticiens.",
       },
       {
         id: "samedi",
@@ -179,34 +167,35 @@ export const homeContent = {
           "Découvrir les projets lauréats",
         ],
         drawerDetail:
-          "Structuration d'un projet présentable, passage devant le jury et sélection des trois projets mis à l'honneur.",
+          "Présentation d'un projet présentable devant le jury et sélection des trois lauréats.",
       },
     ],
     rewardsCount: 3,
     rewardsTitle: "3 projets mis à l'honneur",
+    rewardsNote: "Autres récompenses annoncées prochainement.",
     rewards: [
       {
         id: "mentoring",
         short: "Mentorat",
-        detail: "Mentorat personnalisé par des entrepreneurs béninois.",
+        detail: "Suivi concret par des entrepreneurs béninois.",
         icon: "userCheck" as ContentIconKey,
       },
       {
         id: "edition2",
         short: "2e édition",
-        detail: "Accès à la 2e édition ouverte à d'autres écoles.",
+        detail: "Accès direct à l'ouverture inter-écoles.",
         icon: "rocket" as ContentIconKey,
       },
       {
         id: "visibility",
         short: "Partenaires",
-        detail: "Visibilité directe auprès des entreprises partenaires.",
+        detail: "Visibilité directe auprès des organisations.",
         icon: "building" as ContentIconKey,
       },
       {
         id: "upcoming",
         short: "À suivre",
-        detail: "Autres récompenses : annoncées prochainement.",
+        detail: "Autres récompenses annoncées prochainement.",
         icon: "award" as ContentIconKey,
       },
     ] satisfies CondenseItem[],
@@ -215,35 +204,47 @@ export const homeContent = {
     eyebrow: "Domaines",
     title: "Tous les domaines. Un critère : un vrai problème.",
     subtitle: "Pas besoin de coder.",
+    marqueeForward: [
+      "Gestion et finance",
+      "Santé",
+      "Agriculture",
+      "Administration",
+    ],
+    marqueeReverse: [
+      "Éducation",
+      "Droit",
+      "Énergie et environnement",
+      "Autres",
+    ],
     items: [
       {
         id: "finance",
         short: "Gestion et finance",
-        detail: "Gestion d'entreprise, gestion des risques et services financiers.",
+        detail: "Gestion d'entreprise et risques financiers.",
         icon: "briefcase" as ContentIconKey,
       },
       {
         id: "sante",
         short: "Santé",
-        detail: "Accès aux soins, prévention et organisation sanitaire.",
+        detail: "Accès aux soins et prévention.",
         icon: "heart" as ContentIconKey,
       },
       {
         id: "agriculture",
         short: "Agriculture",
-        detail: "Production, transformation et logistique rurale locale.",
+        detail: "Production et transformation rurale locale.",
         icon: "sprout" as ContentIconKey,
       },
       {
         id: "admin",
         short: "Administration",
-        detail: "Services aux usagers et gestion documentaire.",
+        detail: "Services aux usagers et gestion.",
         icon: "landmark" as ContentIconKey,
       },
       {
         id: "education",
         short: "Éducation",
-        detail: "Insertion professionnelle, pédagogie et apprentissage.",
+        detail: "Insertion, pédagogie et apprentissage.",
         icon: "graduation" as ContentIconKey,
       },
       {
@@ -255,13 +256,13 @@ export const homeContent = {
       {
         id: "energie",
         short: "Énergie et environnement",
-        detail: "Gestion des déchets et efficacité énergétique.",
+        detail: "Déchets et énergie propre.",
         icon: "leaf" as ContentIconKey,
       },
       {
         id: "autres",
         short: "Autres",
-        detail: "Commerce, transport, artisanat et services de proximité.",
+        detail: "Commerce, transport et services locaux.",
         icon: "layers" as ContentIconKey,
       },
     ] satisfies CondenseItem[],
@@ -287,13 +288,13 @@ export const homeContent = {
       {
         id: "organiser",
         short: "Organiser",
-        detail: "Organiser des activités pratiques et rencontres.",
+        detail: "Organiser des activités pratiques.",
         icon: "calendar" as ContentIconKey,
       },
       {
         id: "connecter",
         short: "Connecter",
-        detail: "Chercher des partenaires. Choisissez l'un, l'autre, ou les deux.",
+        detail: "Chercher des partenaires. L'un, l'autre, ou les deux.",
         icon: "sparkles" as ContentIconKey,
       },
     ] satisfies CondenseItem[],
@@ -301,31 +302,30 @@ export const homeContent = {
   partners: {
     eyebrow: "Entreprises",
     title: "Entreprises : investissez dans la relève.",
-    subtitle: "Quatre façons concrètes de soutenir l'initiative.",
     cta: "Devenir partenaire",
     items: [
       {
         id: "soutenir",
         short: "Soutenir",
-        detail: "Soutenir le bootcamp et les équipes étudiantes.",
+        detail: "Soutenir le bootcamp et les équipes.",
         icon: "handshake" as ContentIconKey,
       },
       {
         id: "offrir",
         short: "Offrir",
-        detail: "Offrir des lots ou des services utiles aux lauréats.",
+        detail: "Offrir des lots ou des services.",
         icon: "gift" as ContentIconKey,
       },
       {
         id: "accompagner",
         short: "Accompagner",
-        detail: "Devenir mentor et partager votre expertise métier.",
+        detail: "Devenir mentor et partager votre expertise.",
         icon: "userCheck" as ContentIconKey,
       },
       {
         id: "proposer",
         short: "Proposer",
-        detail: "Proposer un problème réel issu de votre organisation.",
+        detail: "Proposer un problème réel de votre organisation.",
         icon: "target" as ContentIconKey,
       },
     ] satisfies CondenseItem[],
@@ -333,8 +333,7 @@ export const homeContent = {
   faq: {
     eyebrow: "FAQ",
     title: "Questions fréquentes.",
-    subtitle: "Six réponses essentielles avant de postuler.",
-    drawerTrigger: "Toutes les réponses",
+    drawerTrigger: "Toutes les questions",
     drawerTitle: "Foire aux questions complète",
     items: [
       {
@@ -373,6 +372,8 @@ export const homeContent = {
     ],
   },
   finalCta: {
+    slotPrefix: "Un projet pour",
+    slotWords: ["la santé", "l'agriculture", "la finance", "l'éducation"],
     title: "Prêt à lancer votre projet ?",
     button: "Postuler",
   },

@@ -17,6 +17,7 @@ export function GlobalMotionChrome() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [showMobileStickyCta, setShowMobileStickyCta] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const rafRef = useRef(0);
 
   const inApplySection = pathname.startsWith("/postuler");
@@ -37,6 +38,37 @@ export function GlobalMotionChrome() {
       document.documentElement.classList.remove("cig-doc-hidden");
     };
   }, []);
+
+  // Détection de l'ouverture du clavier virtuel mobile pour masquer la barre fixe
+  useEffect(() => {
+    if (isAdminRoute) return;
+
+    const checkKeyboard = () => {
+      const vv = window.visualViewport;
+      const viewportCompressed =
+        typeof vv !== "undefined" &&
+        vv !== null &&
+        vv.height < window.innerHeight * 0.78;
+      const activeTag = document.activeElement?.tagName ?? "";
+      const fieldFocused =
+        activeTag === "INPUT" ||
+        activeTag === "TEXTAREA" ||
+        activeTag === "SELECT";
+      setKeyboardOpen(viewportCompressed || fieldFocused);
+    };
+
+    const vv = window.visualViewport;
+    const raf = window.requestAnimationFrame(checkKeyboard);
+    vv?.addEventListener("resize", checkKeyboard);
+    document.addEventListener("focusin", checkKeyboard);
+    document.addEventListener("focusout", checkKeyboard);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      vv?.removeEventListener("resize", checkKeyboard);
+      document.removeEventListener("focusin", checkKeyboard);
+      document.removeEventListener("focusout", checkKeyboard);
+    };
+  }, [isAdminRoute]);
 
   useEffect(() => {
     if (isAdminRoute) return;
@@ -76,6 +108,7 @@ export function GlobalMotionChrome() {
   const radius = 17;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - scrollProgress);
+  const mobileBarVisible = showMobileStickyCta && !keyboardOpen;
 
   return (
     <>
@@ -106,7 +139,7 @@ export function GlobalMotionChrome() {
           }
           className={cn(
             "fixed right-4 z-40 inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white text-[#2A1650] shadow-[0_8px_24px_-6px_rgba(42,22,80,0.28)] border border-[#E5DFF0] transition-transform duration-150 hover:scale-105 active:scale-[0.98] cursor-pointer",
-            compactMobile && !inApplySection
+            compactMobile && !inApplySection && mobileBarVisible
               ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6"
               : "bottom-6 md:right-6"
           )}
@@ -140,21 +173,21 @@ export function GlobalMotionChrome() {
         </button>
       )}
 
-      {/* Barre d'action mobile fixe en bas pour le bouton Postuler */}
+      {/* Barre d'action mobile fixe (56 px + zone sûre iOS), masquée dans /postuler et quand le clavier est ouvert */}
       {compactMobile && !inApplySection && (
         <div
           id="mobile-sticky-apply"
-          aria-hidden={!showMobileStickyCta}
+          aria-hidden={!mobileBarVisible}
           className={cn(
             "fixed inset-x-0 bottom-0 z-30 border-t border-[#E5DFF0] bg-white/95 px-4 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm transition-[transform,opacity,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden",
-            showMobileStickyCta
+            mobileBarVisible
               ? "translate-y-0 opacity-100 visible"
               : "translate-y-full opacity-0 invisible pointer-events-none"
           )}
         >
           <Link
             href="/postuler"
-            tabIndex={showMobileStickyCta ? 0 : -1}
+            tabIndex={mobileBarVisible ? 0 : -1}
             className="flex h-11 min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#6F42B8] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#5E35A2] active:scale-[0.98]"
           >
             <span>Postuler</span>

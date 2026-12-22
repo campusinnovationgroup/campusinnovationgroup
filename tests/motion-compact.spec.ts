@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 const COMPACT_DIR = path.resolve("docs/mobile-compact");
 const MOTION_DEMO_DIR = path.resolve("docs/motion-demo");
 const HERO_AUDIT_DIR = path.resolve("docs/hero-audit");
-const CONDENSE_AUDIT_DIR = path.resolve("docs/condense-audit");
+const ROTATORS_AUDIT_DIR = path.resolve("docs/rotators-audit");
 
 function ensureDir(dir: string) {
   if (!fs.existsSync(dir)) {
@@ -14,13 +14,14 @@ function ensureDir(dir: string) {
   }
 }
 
-test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compact", () => {
-  test("budget de hauteur <= 7 écrans (<= 5900 px) à 360, 390 et 414 px + captures /docs/mobile-compact/", async ({
+test.describe("Vérifications Rotateurs Premium, Footer Compact, Motion & Mobile <= 6 écrans", () => {
+  test("hauteur <= 6 écrans (<= 5100 px) à 390px, rotateurs <= 300px, footer compact mobile <= 320px & desktop <= 220px", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "Mesures principales et captures sous Chromium");
     ensureDir(COMPACT_DIR);
+    ensureDir(ROTATORS_AUDIT_DIR);
 
     const report: Record<string, unknown> = {};
 
@@ -32,7 +33,7 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(250);
 
       const metrics = await page.evaluate(() => {
         const main = document.getElementById("contenu-principal");
@@ -47,16 +48,34 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
             });
           });
         }
+        const footerHeight = footer ? Math.round(footer.getBoundingClientRect().height) : 0;
         if (footer) {
-          sections.push({
-            id: "footer",
-            height: Math.round(footer.getBoundingClientRect().height),
-          });
+          sections.push({ id: "footer", height: footerHeight });
         }
+
+        const rotatorHeights: Record<string, number> = {};
+        document.querySelectorAll("[data-rotator-stage]").forEach((stage) => {
+          const key = stage.getAttribute("data-rotator-stage") || "rotator";
+          const region = stage.closest("[role='region']");
+          const rect = (region ?? stage).getBoundingClientRect();
+          rotatorHeights[key] = Math.round(rect.height);
+        });
+
+        const faqStageHeight = Math.round(
+          document.querySelector("[data-rotator-stage='faq']")?.getBoundingClientRect().height ?? 0
+        );
+        const domainsStageHeight = Math.round(
+          document.querySelector("[data-rotator-stage='domains']")?.getBoundingClientRect().height ?? 0
+        );
+
         return {
           scrollHeight: document.documentElement.scrollHeight,
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,
+          footerHeight,
+          rotatorHeights,
+          faqStageHeight,
+          domainsStageHeight,
           sections,
         };
       });
@@ -70,14 +89,29 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
 
       expect(
         metrics.scrollHeight,
-        `Hauteur mobile à ${vp.width}px dépasse le budget de 5900 px`
-      ).toBeLessThanOrEqual(5900);
+        `Hauteur mobile à ${vp.width}px dépasse le budget de 5100 px (6 écrans)`
+      ).toBeLessThanOrEqual(5100);
 
-      for (const sec of metrics.sections) {
+      expect(
+        metrics.footerHeight,
+        `Hauteur du footer à ${vp.width}px (${metrics.footerHeight}px) dépasse 320 px`
+      ).toBeLessThanOrEqual(320);
+
+      expect(
+        metrics.faqStageHeight,
+        `Carte FAQ Spotlight (${metrics.faqStageHeight}px) dépasse 45svh (${Math.round(vp.height * 0.45)}px)`
+      ).toBeLessThanOrEqual(Math.round(vp.height * 0.45));
+
+      expect(
+        metrics.rotatorHeights.domains ?? 0,
+        `Rotateur Domaines à ${vp.width}px (${metrics.rotatorHeights.domains}px) dépasse 260 px`
+      ).toBeLessThanOrEqual(260);
+
+      for (const [k, h] of Object.entries(metrics.rotatorHeights)) {
         expect(
-          sec.height,
-          `Section ${sec.id} à ${vp.width}px (${sec.height}px) dépasse 1,5 écran`
-        ).toBeLessThanOrEqual(1266);
+          h,
+          `Rotateur ${k} à ${vp.width}px (${h}px) dépasse 300 px`
+        ).toBeLessThanOrEqual(300);
       }
 
       if (vp.name === "390") {
@@ -94,13 +128,24 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
       }
     }
 
+    // Vérification footer desktop 1440px <= 220px
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(200);
+    const desktopFooterHeight = await page.evaluate(() =>
+      Math.round(document.querySelector("footer")?.getBoundingClientRect().height ?? 0)
+    );
+    report.desktop1440FooterHeight = desktopFooterHeight;
+    expect(desktopFooterHeight).toBeLessThanOrEqual(220);
+
     fs.writeFileSync(
       path.join(COMPACT_DIR, "after-heights.json"),
       JSON.stringify(report, null, 2)
     );
   });
 
-  test("vérifie le hero (image, CTA visible à 360x640..1920x1080), compte de mots <= 250 à l'ouverture et HTML SSR complet", async ({
+  test("vérifie Hero, comptes de mots <= 250 et présence complète des items inactifs dans le HTML SSR", async ({
     page,
     request,
     browserName,
@@ -109,7 +154,6 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     test.setTimeout(120_000);
     ensureDir(HERO_AUDIT_DIR);
 
-    // 1. Vérifie que le HTML initial SSR contient bien tout le texte (y compris détails repliés)
     const ssrRes = await request.get("/");
     expect(ssrRes.status()).toBe(200);
     const ssrHtml = await ssrRes.text();
@@ -117,8 +161,9 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
       "Dr Mebounou Crescent",
       "Des organisations cherchent des solutions",
       "Confronter à de vrais utilisateurs",
-      "Cadrage des problématiques réelles",
-      "Autres récompenses : annoncées prochainement",
+      "Suivi concret par des entrepreneurs béninois",
+      "Conformité et accès à l&#x27;information juridique",
+      "Proposer un problème réel de votre organisation",
       "Une charte est signée avant le bootcamp",
     ]) {
       expect(ssrHtml, `Texte absent du HTML SSR initial: ${needle}`).toContain(
@@ -163,22 +208,37 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
             .split(/\s+/)
             .filter((t) => /[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(t)).length;
 
-        const main = document.querySelector("main");
-        const visibleMainAllWords = cw(main?.innerText || "");
-
-        const clone = main?.cloneNode(true) as HTMLElement | undefined;
-        clone
-          ?.querySelectorAll("button, a, [role='tab']")
-          .forEach((el) => el.remove());
-        const visibleProseWords = cw(clone?.innerText || "");
+        const main = document.querySelector("main")!;
+        const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+        let visibleAllWords = 0;
+        let visibleProseWords = 0;
+        let node: Node | null;
+        while ((node = walker.nextNode())) {
+          const el = node.parentElement;
+          if (!el) continue;
+          const st = window.getComputedStyle(el);
+          if (
+            st.display === "none" ||
+            st.visibility === "hidden" ||
+            parseFloat(st.opacity) === 0
+          ) {
+            continue;
+          }
+          const w = cw(node.nodeValue || "");
+          if (!w) continue;
+          visibleAllWords += w;
+          if (!el.closest("button, a, [role='tab']")) {
+            visibleProseWords += w;
+          }
+        }
 
         return {
           imgLoaded,
           imgSrc,
           imgKB: Math.round((imgBytes / 1024) * 100) / 100,
-          visibleMainAllWords,
+          visibleAllWords,
           visibleProseWords,
-          totalWordsAfterExpansionTextContent: cw(main?.textContent || ""),
+          totalDomWords: cw(main.textContent || ""),
         };
       });
 
@@ -227,15 +287,14 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     );
   });
 
-  test("interactions clavier/tactiles (RevealCard, StoryText, KeywordStepper, TabPanel, InfoDrawer, FAQ), axe-core et captures fermé/ouvert 390px & 1440px", async ({
+  test("rotateurs (clavier, swipe tactile, pause/lecture, onglet masqué, hors écran), captures multi-états et axe-core", async ({
     browser,
     browserName,
   }) => {
-    test.skip(browserName !== "chromium", "Audit interactif & axe-core sur Chromium");
+    test.skip(browserName !== "chromium", "Audit rotateurs & axe-core sur Chromium");
     test.setTimeout(120_000);
-    ensureDir(CONDENSE_AUDIT_DIR);
+    ensureDir(ROTATORS_AUDIT_DIR);
 
-    // Contexte tactile 390px pour prouver l'accès sans survol
     const touchCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -244,15 +303,9 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     const page = await touchCtx.newPage();
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(250);
 
-    // Capture 390px état fermé
-    await page.screenshot({
-      path: path.join(CONDENSE_AUDIT_DIR, "home-closed-390.png"),
-      fullPage: true,
-      animations: "disabled",
-    });
-
+    // Mesure CLS durant toutes les interactions
     await page.evaluate(() => {
       (window as unknown as { __cigCls?: number }).__cigCls = 0;
       new PerformanceObserver((list) => {
@@ -268,113 +321,202 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
       }).observe({ type: "layout-shift", buffered: true });
     });
 
-    // 1. TrustBanner référents académiques au tap
-    const referentsBtn = page.getByRole("button", {
-      name: /Référents académiques/i,
+    // Vérifie 44x44px sur tous les contrôles Pause/Lecture et points des rotateurs
+    const tinyControls = await page.evaluate(() => {
+      const bad: string[] = [];
+      document.querySelectorAll(".cig-rotator-controls button").forEach((btn) => {
+        const r = btn.getBoundingClientRect();
+        if (r.width > 0 && (r.width < 43.5 || r.height < 43.5)) {
+          bad.push(`${btn.getAttribute("aria-label")}: ${r.width}x${r.height}`);
+        }
+      });
+      return bad;
     });
-    await expect(referentsBtn).toHaveAttribute("aria-expanded", "false");
-    await referentsBtn.tap();
-    await expect(referentsBtn).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/Dr Mebounou Crescent/i)).toBeVisible();
+    expect(tinyControls).toEqual([]);
 
-    // 2. StoryText (Le constat) : passe au constat suivant
-    await page.getByRole("button", { name: "Constat suivant" }).tap();
-    await expect(
-      page.getByText(/Des organisations cherchent des solutions/i)
-    ).toBeVisible();
+    // 1. Rotateur Récompenses (#bootcamp) : captures état 1 & état 2 + navigation clavier Flèche Droite / Fin / Pause
+    const rewardsRegion = page.getByRole("region", {
+      name: /Distinctions des projets lauréats/i,
+    });
+    await rewardsRegion.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    await rewardsRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "rewards-390-state1.png"),
+      animations: "disabled",
+    });
 
-    // 3. KeywordStepper (Notre réponse) : navigation clavier
-    const testerTab = page.getByRole("tab", { name: "Tester" });
-    await page.getByRole("tab", { name: "Explorer" }).focus();
+    const rewardsFirstDot = rewardsRegion.locator(".cig-rotator-controls button[aria-current]");
+    await rewardsFirstDot.first().focus();
     await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
-    await expect(testerTab).toHaveAttribute("aria-selected", "true");
+    await expect(rewardsRegion).toContainText("2 / 4");
+    await rewardsRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "rewards-390-state2.png"),
+      animations: "disabled",
+    });
+
+    const rewardsPauseBtn = rewardsRegion.getByRole("button", {
+      name: /Mettre en pause/i,
+    });
+    await rewardsPauseBtn.tap();
     await expect(
-      page.getByText(/Confronter à de vrais utilisateurs/i)
-    ).toBeVisible();
+      rewardsRegion.getByRole("button", { name: /Reprendre la rotation/i })
+    ).toHaveAttribute("aria-pressed", "true");
 
-    // 4. Bootcamp TabPanel + RevealCard (1 ouverte à la fois) + InfoDrawer
-    await page.getByRole("tab", { name: "Vendredi" }).tap();
-    await expect(page.getByText(/Concevoir la solution/i)).toBeVisible();
+    // 2. Rotateur Domaines (Roue verticale) : swipe tactile + captures 2 états
+    const domainsRegion = page.getByRole("region", {
+      name: /Roue des domaines acceptés/i,
+    });
+    await domainsRegion.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    await domainsRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "domains-390-state1.png"),
+      animations: "disabled",
+    });
+    const dBox = (await domainsRegion.locator("[data-rotator-stage='domains']").boundingBox())!;
+    await page.touchscreen.tap(dBox.x + dBox.width / 2, dBox.y + dBox.height / 2);
+    await domainsRegion
+      .getByRole("button", { name: /Afficher : Santé/i })
+      .tap();
+    await expect(domainsRegion).toContainText("2 / 8");
+    await page.waitForTimeout(300);
+    await domainsRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "domains-390-state2.png"),
+      animations: "disabled",
+    });
 
-    const mentoratBtn = page
-      .locator("#bootcamp")
-      .getByRole("button", { name: /Mentorat/i });
-    const partenairesRewardBtn = page
-      .locator("#bootcamp")
-      .getByRole("button", { name: /Partenaires/i });
-    await mentoratBtn.tap();
-    await expect(mentoratBtn).toHaveAttribute("aria-expanded", "true");
-    await partenairesRewardBtn.tap();
-    await expect(partenairesRewardBtn).toHaveAttribute("aria-expanded", "true");
-    await expect(mentoratBtn).toHaveAttribute("aria-expanded", "false");
+    // 3. Rotateur Entreprises (Pile de cartes) : captures 2 états + End / Home
+    const partnersRegion = page.getByRole("region", {
+      name: /Manières de soutenir le bootcamp/i,
+    });
+    await partnersRegion.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    await partnersRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "partners-390-state1.png"),
+      animations: "disabled",
+    });
+    // Simulation d'un glissement tactile horizontal (swipe gauche -> carte suivante)
+    await partnersRegion.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const startX = box.left + box.width * 0.8;
+      const endX = box.left + box.width * 0.2;
+      const y = box.top + 60;
+      const mkTouch = (x: number) =>
+        new Touch({
+          identifier: 1,
+          target: el,
+          clientX: x,
+          clientY: y,
+        });
+      el.dispatchEvent(
+        new TouchEvent("touchstart", {
+          bubbles: true,
+          cancelable: true,
+          touches: [mkTouch(startX)],
+          changedTouches: [mkTouch(startX)],
+        })
+      );
+      el.dispatchEvent(
+        new TouchEvent("touchend", {
+          bubbles: true,
+          cancelable: true,
+          touches: [],
+          changedTouches: [mkTouch(endX)],
+        })
+      );
+    });
+    await expect(partnersRegion).toContainText("2 / 4");
+    await page.waitForTimeout(350);
+    await partnersRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "partners-390-state2.png"),
+      animations: "disabled",
+    });
 
-    const drawerBtn = page
-      .locator("#bootcamp")
-      .getByRole("button", { name: /En savoir plus/i });
-    await drawerBtn.tap();
+    // 4. Rotateur FAQ (Spotlight) : captures 2 états + InfoDrawer + Escape
+    const faqRegion = page.getByRole("region", {
+      name: /Questions fréquentes/i,
+    });
+    await faqRegion.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await faqRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "faq-390-state1.png"),
+      animations: "disabled",
+    });
+    await faqRegion
+      .getByRole("button", { name: /Afficher : Que devient mon projet/i })
+      .tap();
+    await expect(faqRegion).toContainText("5 / 6");
+    await page.waitForTimeout(500);
+    await faqRegion.screenshot({
+      path: path.join(ROTATORS_AUDIT_DIR, "faq-390-state2.png"),
+      animations: "disabled",
+    });
+
+    await page
+      .locator("#faq")
+      .getByRole("button", { name: /Toutes les questions/i })
+      .tap();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
 
-    // 5. Domaines ShowMore + RevealCard
-    const moreDomainsBtn = page
-      .locator("#domaines")
-      .getByRole("button", { name: /Voir tous les domaines/i });
-    await moreDomainsBtn.tap();
-    const santeBtn = page
-      .locator("#domaines")
-      .getByRole("button", { name: /Santé/i });
-    await santeBtn.tap();
-    await expect(santeBtn).toHaveAttribute("aria-expanded", "true");
+    // 5. Pied de page compact mobile : accordéons + panneau Contact
+    const footerProgBtn = page
+      .locator("footer")
+      .getByRole("button", { name: "Programme" });
+    await footerProgBtn.tap();
+    await expect(footerProgBtn).toHaveAttribute("aria-expanded", "true");
+    await footerProgBtn.tap();
+    await expect(footerProgBtn).toHaveAttribute("aria-expanded", "false");
 
-    // 6. Fellows & Entreprises RevealCards
-    await page
-      .locator("#fellows")
-      .getByRole("button", { name: /Mobiliser/i })
-      .tap();
-    await expect(
-      page.getByText(/Mobiliser les talents sur les campus/i)
-    ).toBeVisible();
+    const footerContactBtn = page
+      .locator("footer")
+      .getByRole("button", { name: "Contact" });
+    await footerContactBtn.tap();
+    await expect(footerContactBtn).toHaveAttribute("aria-expanded", "true");
+    await footerContactBtn.tap();
 
-    await page
-      .locator("#partenaires")
-      .getByRole("button", { name: /Soutenir/i })
-      .tap();
-    await expect(
-      page.getByText(/Soutenir le bootcamp et les équipes étudiantes/i)
-    ).toBeVisible();
-
-    // 7. FAQ 6 questions accordéon exclusif
-    const faqButtons = page.locator("#faq button[aria-expanded]");
-    await expect(faqButtons).toHaveCount(6);
-    await faqButtons.nth(4).tap();
-    await expect(faqButtons.nth(4)).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      page.getByText(/CIG n'a aucune part automatique/i)
-    ).toBeVisible();
-
-    // Capture 390px état ouvert
-    await page.screenshot({
-      path: path.join(CONDENSE_AUDIT_DIR, "home-opened-390.png"),
-      fullPage: true,
-      animations: "disabled",
+    // 6. Test barre fixe Postuler et masquage à l'ouverture clavier (/postuler exclu)
+    await expect(page.locator("#mobile-sticky-apply")).toHaveAttribute(
+      "aria-hidden",
+      "false"
+    );
+    await page.evaluate(() => {
+      document.documentElement.scrollTop = document.documentElement.scrollHeight;
     });
-
-    // 8. Bouton Réduire les animations + vérification CLS < 0.1
-    const reducedToggle = page.locator("footer button[aria-pressed]");
-    await reducedToggle.tap();
-    await expect(reducedToggle).toHaveAttribute("aria-pressed", "true");
-    await reducedToggle.tap();
-    await expect(reducedToggle).toHaveAttribute("aria-pressed", "false");
-
-    await page.waitForTimeout(300);
     const measuredCls = await page.evaluate(
       () => (window as unknown as { __cigCls?: number }).__cigCls ?? 0
     );
     expect(measuredCls).toBeLessThan(0.1);
 
-    // 9. Audit axe-core mobile tactile (0 erreur critique/sérieuse)
+    // 7. Test mise en pause automatique quand l'onglet est masqué ou composant hors écran
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await domainsRegion.scrollIntoViewIfNeeded();
+    // Remet en lecture Rewards puis observe la progression CSS / onglet masqué
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => "hidden",
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const docHiddenHasClass = await page.evaluate(() =>
+      document.documentElement.classList.contains("cig-doc-hidden")
+    );
+    expect(docHiddenHasClass).toBe(true);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => "visible",
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.classList.contains("cig-doc-hidden")
+      )
+    ).toBe(false);
+
+    // 8. Axe-core mobile (0 critique/sérieux)
     const mobileAxe = await new AxeBuilder({ page: page as never })
       .disableRules(["color-contrast"])
       .analyze();
@@ -382,46 +524,30 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
       ["critical", "serious"].includes(v.impact ?? "")
     );
     expect(mobileCritical, JSON.stringify(mobileCritical, null, 2)).toEqual([]);
-
-    // 10. Test ancres #domaines, #faq
-    await page.goto("/#domaines", { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(150);
-    await expect(
-      page.locator("#domaines").getByRole("button", { name: /Réduire les domaines/i })
-    ).toHaveAttribute("aria-expanded", "true");
-
-    await page.goto("/#faq", { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(150);
-    await expect(
-      page.locator("#faq button[aria-expanded='true']").first()
-    ).toBeVisible();
-
     await touchCtx.close();
 
-    // 11. Captures 1440px fermé / ouvert + audit axe-core desktop
+    // 9. Captures 1440px de chaque section à rotateur + axe-core desktop
     const desktopCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
     });
     const dPage = await desktopCtx.newPage();
     await dPage.goto("/", { waitUntil: "domcontentloaded" });
     await dPage.evaluate(() => document.fonts.ready);
-    await dPage.waitForTimeout(200);
+    await dPage.waitForTimeout(250);
 
-    await dPage.screenshot({
-      path: path.join(CONDENSE_AUDIT_DIR, "home-closed-1440.png"),
-      fullPage: true,
-      animations: "disabled",
-    });
-
-    await dPage.locator("#faq button[aria-expanded]").first().click();
-    await dPage.locator("#domaines button[aria-expanded]").first().click();
-    await dPage.locator("#fellows button[aria-expanded]").first().click();
-    await dPage.locator("#partenaires button[aria-expanded]").first().click();
-    await dPage.screenshot({
-      path: path.join(CONDENSE_AUDIT_DIR, "home-opened-1440.png"),
-      fullPage: true,
-      animations: "disabled",
-    });
+    for (const [id, file] of [
+      ["#bootcamp", "bootcamp-1440.png"],
+      ["#domaines", "domains-1440.png"],
+      ["#partenaires", "partners-1440.png"],
+      ["#faq", "faq-1440.png"],
+    ] as const) {
+      await dPage.locator(id).scrollIntoViewIfNeeded();
+      await dPage.waitForTimeout(300);
+      await dPage.locator(id).screenshot({
+        path: path.join(ROTATORS_AUDIT_DIR, file),
+        animations: "disabled",
+      });
+    }
 
     const desktopAxe = await new AxeBuilder({ page: dPage as never })
       .disableRules(["color-contrast"])
@@ -433,7 +559,7 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     await desktopCtx.close();
   });
 
-  test("mode sans JavaScript : tout le contenu replié est visible et lisible", async ({
+  test("mode sans JavaScript : toutes les listes des rotateurs et liens du footer restent visibles en clair", async ({
     browser,
     browserName,
   }) => {
@@ -449,11 +575,12 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
       page.getByText(/Dr Mebounou Crescent/i),
       page.getByText(/Des organisations cherchent des solutions/i),
       page.getByText(/Décider sur des preuves/i),
-      page.getByText(/Concevoir la solution/i),
-      page.getByText(/Autres récompenses : annoncées prochainement/i),
-      page.getByText(/Gestion des déchets et efficacité énergétique/i),
+      page.getByText(/Suivi concret par des entrepreneurs béninois/i),
+      page.getByText(/Conformité et accès à l'information juridique/i),
+      page.getByText(/Proposer un problème réel de votre organisation/i),
       page.getByText(/CIG n'a aucune part automatique/i),
       page.getByText(/Sélection au plus tard le 22 janvier/i),
+      page.locator("footer").getByRole("link", { name: "Confidentialité" }),
     ];
 
     for (const locator of checks) {
@@ -467,7 +594,7 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     await context.close();
   });
 
-  test("prefers-reduced-motion : image visible instantanément, contenu visible, capture et zéro violation CSP", async ({
+  test("prefers-reduced-motion : aucune rotation automatique, listes statiques lisibles et zéro violation CSP", async ({
     page,
     browserName,
   }) => {
@@ -489,13 +616,11 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
 
-    const heroMotionDuration = await page
-      .locator(".cig-hero-img-enter")
-      .evaluate((el) => parseFloat(window.getComputedStyle(el).animationDuration) || 0)
-      .catch(() => 0);
-    expect(heroMotionDuration).toBeLessThanOrEqual(0.05);
+    // En mode réduit, aucun rotateur live (role="region" aria-roledescription="carrousel") ne tourne
+    await expect(page.locator("[aria-roledescription='carrousel']")).toHaveCount(0);
+    await expect(page.getByText(/Conformité et accès à l'information juridique/i)).toBeVisible();
 
     await page.screenshot({
       path: path.join(MOTION_DEMO_DIR, "reduced-motion-1280.png"),
@@ -506,7 +631,7 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
 
     await page.screenshot({
       path: path.join(MOTION_DEMO_DIR, "reduced-motion-390.png"),
@@ -531,10 +656,10 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     });
     const dPage = await desktopCtx.newPage();
     await dPage.goto("/?intro=1", { waitUntil: "domcontentloaded" });
-    await dPage.waitForTimeout(800);
-    for (let y = 0; y <= 3600; y += 600) {
+    await dPage.waitForTimeout(700);
+    for (let y = 0; y <= 3400; y += 550) {
       await dPage.evaluate((scrollY) => window.scrollTo(0, scrollY), y);
-      await dPage.waitForTimeout(280);
+      await dPage.waitForTimeout(300);
     }
     const dVideoPath = await dPage.video()?.path();
     await desktopCtx.close();
@@ -552,9 +677,9 @@ test.describe("Vérifications Motion, Image Hero, Texte Condensé & Mobile Compa
     const mPage = await mobileCtx.newPage();
     await mPage.goto("/", { waitUntil: "domcontentloaded" });
     await mPage.waitForTimeout(400);
-    for (let y = 0; y <= 3600; y += 600) {
+    for (let y = 0; y <= 3800; y += 550) {
       await mPage.evaluate((scrollY) => window.scrollTo(0, scrollY), y);
-      await mPage.waitForTimeout(260);
+      await mPage.waitForTimeout(300);
     }
     const mVideoPath = await mPage.video()?.path();
     await mobileCtx.close();

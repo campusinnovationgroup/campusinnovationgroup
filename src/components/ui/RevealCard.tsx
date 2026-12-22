@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
+import React, { useId, useState } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -32,33 +32,36 @@ export function RevealCard({
   className,
 }: RevealCardProps) {
   const panelId = useId();
-  const [hovered, setHovered] = useState(false);
-  const dismissedHoverRef = useRef(false);
-
-  const isExpanded = open || (hovered && !dismissedHoverRef.current);
+  const [openedBy, setOpenedBy] = useState<"none" | "hover" | "click">("none");
 
   const handleClick = () => {
+    if (open && openedBy === "hover") {
+      // Sur ordinateur, un clic après survol verrouille l'ouverture au lieu de refermer immédiatement
+      setOpenedBy("click");
+      onOpen();
+      return;
+    }
+
     if (open) {
-      dismissedHoverRef.current = true;
-      setHovered(false);
+      setOpenedBy("none");
       onClose();
     } else {
-      dismissedHoverRef.current = false;
+      setOpenedBy("click");
       onOpen();
     }
   };
 
   const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse" && !dismissedHoverRef.current) {
-      setHovered(true);
-      if (!open) onOpen();
+    if (event.pointerType === "mouse" && !open) {
+      setOpenedBy("hover");
+      onOpen();
     }
   };
 
   const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse") {
-      setHovered(false);
-      dismissedHoverRef.current = false;
+    if (event.pointerType === "mouse" && open && openedBy === "hover") {
+      setOpenedBy("none");
+      onClose();
     }
   };
 
@@ -71,10 +74,10 @@ export function RevealCard({
       className={cn(
         "min-w-0 rounded-[14px] border transition-[border-color,background-color,box-shadow] duration-200",
         isDark
-          ? isExpanded
+          ? open
             ? "border-[#E5C178]/55 bg-white/[0.1]"
             : "border-white/15 bg-white/[0.05] hover:border-white/30"
-          : isExpanded
+          : open
             ? "border-[#6F42B8] bg-[#FBF9FE] shadow-[0_8px_24px_-12px_rgba(111,66,184,0.28)]"
             : "border-[#E6DDF5] bg-white hover:border-[#6F42B8]/55",
         className
@@ -82,7 +85,7 @@ export function RevealCard({
     >
       <button
         type="button"
-        aria-expanded={isExpanded}
+        aria-expanded={open}
         aria-controls={panelId}
         onClick={handleClick}
         className="flex min-h-[44px] w-full items-center justify-between gap-2.5 p-3 text-left cursor-pointer active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6F42B8] rounded-[14px]"
@@ -115,7 +118,7 @@ export function RevealCard({
             isDark
               ? "bg-white/10 text-[#E5C178]"
               : "bg-[#F6F4FA] text-[#6F42B8]",
-            isExpanded ? "rotate-45" : "rotate-0"
+            open ? "rotate-45" : "rotate-0"
           )}
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -124,17 +127,17 @@ export function RevealCard({
 
       <div
         id={panelId}
-        data-open={isExpanded ? "true" : "false"}
-        aria-hidden={!isExpanded}
+        data-open={open ? "true" : "false"}
+        aria-hidden={!open}
         className={cn(
           "cig-collapsible-panel grid transition-[grid-template-rows] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
-          isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
         )}
       >
         <div
           className={cn(
             "cig-collapsible-inner overflow-hidden transition-[opacity,transform] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
-            isExpanded
+            open
               ? "visible opacity-100 translate-y-0"
               : "invisible opacity-0 -translate-y-1"
           )}
