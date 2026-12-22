@@ -11,7 +11,8 @@ export type RevealVariantName =
   | "tiltReset"
   | "puzzle"
   | "growX"
-  | "circleReveal";
+  | "circleReveal"
+  | "blurReveal";
 
 interface MotionRevealProps {
   children?: React.ReactNode;
@@ -68,6 +69,11 @@ function getRevealCssVars(
     vars["--mr-dur"] = "600ms";
     vars["--mr-clip-from"] = "circle(0% at 50% 50%)";
     vars["--mr-clip-to"] = "circle(75% at 50% 50%)";
+  } else if (variant === "blurReveal") {
+    vars["--mr-y"] = "12px";
+    vars["--mr-dur"] = "560ms";
+    vars["--mr-filter-from"] = "blur(6px)";
+    vars["--mr-filter-to"] = "blur(0px)";
   }
 
   return vars as React.CSSProperties;

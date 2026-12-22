@@ -1,154 +1,166 @@
 {
   "360": {
-    "scrollHeight": 5875,
+    "scrollHeight": 5393,
     "scrollWidth": 360,
     "innerWidth": 360,
     "sections": [
       {
-        "id": "cig-hero-radial",
-        "height": 554
+        "id": "section-0",
+        "height": 619
       },
       {
-        "id": "_R_1p55fnjb_",
-        "height": 92
+        "id": "_R_d55flb_",
+        "height": 88
       },
       {
         "id": "section-2",
-        "height": 567
+        "height": 425
       },
       {
         "id": "programme",
-        "height": 699
+        "height": 650
       },
       {
         "id": "bootcamp",
-        "height": 809
+        "height": 686
       },
       {
         "id": "domaines",
-        "height": 483
+        "height": 387
       },
       {
-        "id": "_R_f5fnjb_",
-        "height": 349
+        "id": "section-6",
+        "height": 323
       },
       {
         "id": "fellows",
-        "height": 420
+        "height": 386
       },
       {
         "id": "partenaires",
-        "height": 581
+        "height": 497
       },
       {
         "id": "faq",
-        "height": 554
+        "height": 487
+      },
+      {
+        "id": "section-10",
+        "height": 148
       },
       {
         "id": "footer",
-        "height": 767
+        "height": 696
       }
     ]
   },
   "390": {
-    "scrollHeight": 5668,
+    "scrollHeight": 5249,
     "scrollWidth": 390,
     "innerWidth": 390,
     "sections": [
       {
-        "id": "cig-hero-radial",
-        "height": 521
+        "id": "section-0",
+        "height": 604
       },
       {
-        "id": "_R_1p55fnjb_",
-        "height": 92
+        "id": "_R_d55flb_",
+        "height": 88
       },
       {
         "id": "section-2",
-        "height": 544
+        "height": 403
       },
       {
         "id": "programme",
-        "height": 676
+        "height": 614
       },
       {
         "id": "bootcamp",
-        "height": 809
+        "height": 686
       },
       {
         "id": "domaines",
-        "height": 447
+        "height": 387
       },
       {
-        "id": "_R_f5fnjb_",
-        "height": 349
+        "id": "section-6",
+        "height": 285
       },
       {
         "id": "fellows",
-        "height": 420
+        "height": 386
       },
       {
         "id": "partenaires",
-        "height": 545
+        "height": 497
       },
       {
         "id": "faq",
-        "height": 532
+        "height": 487
+      },
+      {
+        "id": "section-10",
+        "height": 148
       },
       {
         "id": "footer",
-        "height": 735
+        "height": 664
       }
     ]
   },
   "414": {
-    "scrollHeight": 5617,
+    "scrollHeight": 5195,
     "scrollWidth": 414,
     "innerWidth": 414,
     "sections": [
       {
-        "id": "cig-hero-radial",
-        "height": 524
+        "id": "section-0",
+        "height": 595
       },
       {
-        "id": "_R_1p55fnjb_",
-        "height": 92
+        "id": "_R_d55flb_",
+        "height": 88
       },
       {
         "id": "section-2",
-        "height": 544
+        "height": 403
       },
       {
         "id": "programme",
-        "height": 660
+        "height": 594
       },
       {
         "id": "bootcamp",
-        "height": 793
+        "height": 686
       },
       {
         "id": "domaines",
-        "height": 447
+        "height": 387
       },
       {
-        "id": "_R_f5fnjb_",
-        "height": 349
+        "id": "section-6",
+        "height": 285
       },
       {
         "id": "fellows",
-        "height": 420
+        "height": 360
       },
       {
         "id": "partenaires",
-        "height": 522
+        "height": 497
       },
       {
         "id": "faq",
-        "height": 532
+        "height": 487
+      },
+      {
+        "id": "section-10",
+        "height": 148
       },
       {
         "id": "footer",
-        "height": 735
+        "height": 664
       }
     ]
   }

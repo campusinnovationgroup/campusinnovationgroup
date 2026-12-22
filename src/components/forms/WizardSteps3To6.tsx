@@ -26,6 +26,7 @@ import {
   FieldWrapper,
   RadioGroupField,
 } from "@/components/forms/FormFieldHelpers";
+import { Collapsible } from "@/components/ui/Collapsible";
 
 interface StepProps {
   form: UseFormReturn<FullApplicationFormValues, unknown, FullApplicationInput>;
@@ -43,10 +44,16 @@ export function Step3Experience({ form }: StepProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-3 text-sm text-[#6B6577]">
-        Section facultative : vous pouvez répondre aux questions pertinentes ou
-        passer directement à l&apos;étape suivante.
-      </div>
+      <Collapsible
+        label="À savoir sur cette étape"
+        mobileOnly={false}
+        triggerClassName="px-4 py-2 text-xs font-medium text-[#6B6577]"
+      >
+        <p className="mt-2 rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-3 text-sm text-[#6B6577]">
+          Section facultative : répondez aux questions utiles ou passez à
+          l&apos;étape suivante.
+        </p>
+      </Collapsible>
 
       <RadioGroupField
         name="q2_1"
@@ -182,10 +189,16 @@ export function Step4Diagnostic({ form }: StepProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-3 text-sm text-[#6B6577]">
-        Section facultative : votre analyse aide CIG à comprendre les besoins
-        réels de l&apos;écosystème universitaire béninois.
-      </div>
+      <Collapsible
+        label="À savoir sur cette section"
+        mobileOnly={false}
+        triggerClassName="px-4 py-2 text-xs font-medium text-[#6B6577]"
+      >
+        <p className="mt-2 rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-3 text-sm text-[#6B6577]">
+          Section facultative : votre analyse aide CIG à identifier les besoins
+          concrets dans les universités publiques.
+        </p>
+      </Collapsible>
 
       <FieldWrapper
         id="q3_1"
@@ -293,10 +306,16 @@ export function Step5Vision({ form }: StepProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-3 text-sm text-[#6B6577]">
-        Section facultative : partagez votre compréhension du rôle et des
-        priorités de Campus Innovation Group.
-      </div>
+      <Collapsible
+        label="À savoir sur cette étape"
+        mobileOnly={false}
+        triggerClassName="px-4 py-2 text-xs font-medium text-[#6B6577]"
+      >
+        <p className="mt-2 rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-3 text-sm text-[#6B6577]">
+          Section facultative : partagez votre compréhension des priorités de
+          Campus Innovation Group.
+        </p>
+      </Collapsible>
 
       <FieldWrapper
         id="q4_1"
@@ -362,13 +381,16 @@ export function Step6FellowsAmbition({ form }: StepProps) {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-[14px] border border-[#DDD2F2] bg-[#F6F4FA] p-4 sm:p-5 text-sm leading-relaxed text-[#2A1650]">
-        Nous ne cherchons pas uniquement des bénéficiaires du programme. Nous
-        recherchons aussi des personnes prêtes à contribuer à la construction de
-        cet écosystème. Participer au bootcamp et devenir Fellow sont deux
-        engagements distincts : tu peux choisir l&apos;un, l&apos;autre ou les
-        deux.
-      </div>
+      <Collapsible
+        label="À savoir sur les CIG Innovation Fellows"
+        mobileOnly={false}
+        triggerClassName="px-4 py-2 text-xs font-medium text-[#6B6577]"
+      >
+        <p className="mt-2 rounded-[14px] border border-[#DDD2F2] bg-[#F6F4FA] p-4 text-sm leading-relaxed text-[#2A1650]">
+          Participer au bootcamp et devenir Fellow sont deux engagements
+          distincts : tu peux choisir l&apos;un, l&apos;autre ou les deux.
+        </p>
+      </Collapsible>
 
       <div className="space-y-6">
         <h3 className="font-serif text-lg font-semibold text-[#2A1650] border-b border-[#EFEAF7] pb-2">

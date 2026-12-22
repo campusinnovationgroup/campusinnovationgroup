@@ -1,237 +1,73 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  Briefcase,
-  ChevronDown,
-  HeartPulse,
-  Sprout,
-  Landmark,
-  GraduationCap,
-  Scale,
-  Leaf,
-  Layers,
-} from "lucide-react";
+import { homeContent } from "@/content/fr";
 import { MotionReveal } from "@/components/motion/MotionReveal";
+import { RevealCard } from "@/components/ui/RevealCard";
 import { ShowMore } from "@/components/ui/ShowMore";
-import { useMotionPreferences } from "@/components/motion/MotionProvider";
-import { MOTION_DISTANCE } from "@/lib/motion";
-import { cn } from "@/lib/utils";
-
-const DOMAINS = [
-  {
-    icon: Briefcase,
-    title: "Gestion et finance",
-    subtitle: "Gestion d'entreprise et risques.",
-  },
-  {
-    icon: HeartPulse,
-    title: "Santé",
-    subtitle: "Accès aux soins et prévention.",
-  },
-  {
-    icon: Sprout,
-    title: "Agriculture",
-    subtitle: "Production et transformation locale.",
-  },
-  {
-    icon: Landmark,
-    title: "Administration",
-    subtitle: "Services aux usagers.",
-  },
-  {
-    icon: GraduationCap,
-    title: "Éducation",
-    subtitle: "Formation et insertion.",
-  },
-  {
-    icon: Scale,
-    title: "Droit",
-    subtitle: "Conformité et accès juridique.",
-  },
-  {
-    icon: Leaf,
-    title: "Énergie et environnement",
-    subtitle: "Déchets et énergie propre.",
-  },
-  {
-    icon: Layers,
-    title: "Autres",
-    subtitle: "Commerce, transport et services.",
-  },
-] as const;
-
-function DomainCard({
-  domain,
-  index,
-  mobileOpen,
-  onToggleMobile,
-}: {
-  domain: (typeof DOMAINS)[number];
-  index: number;
-  mobileOpen: boolean;
-  onToggleMobile: () => void;
-}) {
-  const { effectiveMode, isMobile, isTouchDevice, compactMobile } =
-    useMotionPreferences();
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-  const Icon = domain.icon;
-
-  const enableDesktopTilt =
-    effectiveMode === "full" && !isMobile && !isTouchDevice;
-
-  const row = Math.floor(index / 4);
-  const col = index % 4;
-  const diagonalDelay = (row + col) * 0.055;
-
-  const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!enableDesktopTilt) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    const maxDeg = MOTION_DISTANCE.tiltMaxDeg;
-    setTilt({
-      rx: Math.max(-maxDeg, Math.min(maxDeg, -ny * maxDeg * 2)),
-      ry: Math.max(-maxDeg, Math.min(maxDeg, nx * maxDeg * 2)),
-    });
-  };
-
-  const resetTilt = () => {
-    if (tilt.rx !== 0 || tilt.ry !== 0) {
-      setTilt({ rx: 0, ry: 0 });
-    }
-  };
-
-  return (
-    <MotionReveal delay={diagonalDelay} className="h-full">
-      <div
-        onPointerMove={handleMove}
-        onPointerLeave={resetTilt}
-        style={
-          enableDesktopTilt && (tilt.rx !== 0 || tilt.ry !== 0)
-            ? {
-                transform: `perspective(700px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
-                transition: "transform 160ms cubic-bezier(0.16, 1, 0.3, 1)",
-              }
-            : undefined
-        }
-        className="group h-full min-w-0 rounded-[14px] border border-[#E6DDF5] bg-white p-2.5 sm:p-4 transition-[border-color,background-color,box-shadow,transform] duration-200 hover:border-[#6F42B8] hover:bg-[#FBF9FE] hover:shadow-[0_8px_24px_-12px_rgba(111,66,184,0.28)]"
-      >
-        <h3 className="m-0">
-          <button
-            type="button"
-            aria-expanded={compactMobile ? mobileOpen : true}
-            onClick={onToggleMobile}
-            className="flex min-h-[44px] w-full items-center justify-between gap-1.5 text-left md:hidden cursor-pointer active:scale-[0.98]"
-          >
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#F6F4FA] text-[#6F42B8]">
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 font-serif text-[13px] font-semibold leading-tight text-[#2A1650]">
-                {domain.title}
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                "h-4 w-4 shrink-0 text-[#6F42B8] transition-transform duration-300",
-                mobileOpen && "rotate-180"
-              )}
-            />
-          </button>
-
-          <span className="hidden md:flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F6F4FA] text-[#6F42B8] transition-transform duration-200 group-hover:scale-110 group-hover:bg-[#6F42B8] group-hover:text-white">
-              <Icon className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="font-serif text-sm font-semibold text-[#2A1650]">
-              {domain.title}
-            </span>
-          </span>
-        </h3>
-
-        <div
-          data-open={mobileOpen ? "true" : "false"}
-          className={cn(
-            "cig-collapsible-panel grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden",
-            mobileOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-          )}
-        >
-          <div
-            className={cn(
-              "cig-collapsible-inner overflow-hidden transition-[opacity,transform] duration-300",
-              mobileOpen ? "visible opacity-100 translate-y-0" : "invisible opacity-0 -translate-y-1"
-            )}
-          >
-            <p className="pt-2 text-xs leading-relaxed text-[#6B6577]">
-              {domain.subtitle}
-            </p>
-          </div>
-        </div>
-      </div>
-    </MotionReveal>
-  );
-}
+import { Marquee } from "@/components/ui/Marquee";
+import { ContentIcon } from "@/components/ui/ContentIcon";
 
 export function DomainsSection() {
-  const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
+  const { domains } = homeContent;
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     const onOpenAnchor = (event: Event) => {
       const custom = event as CustomEvent<{ id?: string }>;
       if (custom.detail?.id === "domaines") {
-        setSelectedTitle(DOMAINS[0].title);
+        setOpenId(domains.items[0].id);
       }
     };
     window.addEventListener("cig-open-anchor", onOpenAnchor);
     return () => window.removeEventListener("cig-open-anchor", onOpenAnchor);
-  }, []);
+  }, [domains.items]);
 
   return (
     <section
       id="domaines"
       className="scroll-mt-20 overflow-x-clip bg-white py-5 md:py-16"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-4 md:space-y-6">
         <MotionReveal className="max-w-[70ch]">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
-            Domaines
+            {domains.eyebrow}
           </p>
           <h2 className="mt-1 font-serif text-[clamp(1.35rem,2.2vw+0.7rem,1.95rem)] font-semibold text-[#2A1650]">
-            Tous les domaines. Un seul critère : un vrai problème.
+            {domains.title}
           </h2>
-        </MotionReveal>
-
-        <div className="mt-4 md:mt-8">
-          <ShowMore
-            initialMobileCount={4}
-            moreLabel="Voir tous les domaines (4 autres)"
-            lessLabel="Réduire les domaines"
-            sectionAnchor="domaines"
-            gridClassName="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4 md:gap-3.5"
-          >
-            {DOMAINS.map((domain, idx) => (
-              <DomainCard
-                key={domain.title}
-                domain={domain}
-                index={idx}
-                mobileOpen={selectedTitle === domain.title}
-                onToggleMobile={() =>
-                  setSelectedTitle((prev) =>
-                    prev === domain.title ? null : domain.title
-                  )
-                }
-              />
-            ))}
-          </ShowMore>
-        </div>
-
-        <MotionReveal delay={0.08}>
-          <p className="mt-4 md:mt-6 text-sm font-medium text-[#6F42B8]">
-            Pas besoin de coder.
+          <p className="mt-1 text-xs sm:text-base font-medium text-[#6F42B8]">
+            {domains.subtitle}
           </p>
         </MotionReveal>
+
+        {/* Bandeau défilant léger des domaines en pause au survol et en mode réduit */}
+        <Marquee
+          items={domains.items.map((item) => item.short)}
+          label="Aperçu des domaines acceptés"
+        />
+
+        {/* Puce interactives : mot-clé visible, détail au toucher/clic/survol (1 ouvert à la fois) */}
+        <ShowMore
+          initialMobileCount={4}
+          moreLabel="Voir tous les domaines"
+          lessLabel="Réduire les domaines"
+          sectionAnchor="domaines"
+          gridClassName="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 md:gap-3"
+        >
+          {domains.items.map((domain) => (
+            <RevealCard
+              key={domain.id}
+              id={domain.id}
+              short={domain.short}
+              detail={domain.detail}
+              icon={<ContentIcon name={domain.icon} className="h-4 w-4" />}
+              open={openId === domain.id}
+              onOpen={() => setOpenId(domain.id)}
+              onClose={() => setOpenId(null)}
+            />
+          ))}
+        </ShowMore>
       </div>
     </section>
   );

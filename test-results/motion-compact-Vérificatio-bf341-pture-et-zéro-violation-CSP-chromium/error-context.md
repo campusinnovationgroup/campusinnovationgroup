@@ -1,0 +1,335 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: motion-compact.spec.ts >> Vérifications Motion, Image Hero & Pages courtes sur mobile >> prefers-reduced-motion : image visible instantanément, contenu visible, capture et zéro violation CSP
+- Location: tests\motion-compact.spec.ts:328:3
+
+# Error details
+
+```
+Test timeout of 45000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - link "Aller au contenu principal" [ref=e4] [cursor=pointer]:
+        - /url: "#contenu-principal"
+      - generic [ref=e5]:
+        - link "Campus Innovation Group — Retour à l'accueil" [ref=e6] [cursor=pointer]:
+          - /url: ""
+          - generic [ref=e7]: CAMPUS INNOVATION GROUP
+        - navigation "Navigation principale" [ref=e13]:
+          - link "Le programme" [ref=e14] [cursor=pointer]:
+            - /url: "#programme"
+          - link "Le bootcamp" [ref=e15] [cursor=pointer]:
+            - /url: "#bootcamp"
+          - link "Domaines" [ref=e16] [cursor=pointer]:
+            - /url: "#domaines"
+          - link "Fellows" [ref=e17] [cursor=pointer]:
+            - /url: "#fellows"
+          - link "Partenaires" [ref=e18] [cursor=pointer]:
+            - /url: "#partenaires"
+          - link "FAQ" [ref=e19] [cursor=pointer]:
+            - /url: "#faq"
+        - link "Postuler" [ref=e22] [cursor=pointer]:
+          - /url: postuler
+    - main [ref=e23]:
+      - generic [ref=e25]:
+        - generic [ref=e26]:
+          - img "Des étudiants et mentors de Campus Innovation Group travaillent ensemble autour d'un ordinateur portable." [ref=e28]
+          - generic: Image d'illustration
+        - generic [ref=e30]:
+          - paragraph [ref=e31]: ENEAM · PHASE PILOTE
+          - heading "Vos idées méritent de devenir des projets." [level=1] [ref=e32]:
+            - generic [ref=e33]: Vos
+            - generic [ref=e35]: idées
+            - generic [ref=e37]: méritent
+            - generic [ref=e39]: de
+            - generic [ref=e41]: devenir
+            - generic [ref=e43]: des
+            - generic [ref=e45]: projets.
+          - paragraph [ref=e47]: 3 jours. De vrais problèmes. Des mentors. Du 28 au 30 janvier 2027.
+          - generic [ref=e48]:
+            - link "Postuler" [ref=e49] [cursor=pointer]:
+              - /url: postuler
+            - link "Découvrir le programme" [ref=e53] [cursor=pointer]:
+              - /url: "#programme"
+          - generic [ref=e55]:
+            - generic [ref=e56]:
+              - text: Bootcamp dans
+              - strong [ref=e57]: 36 j 21 h
+            - generic [aria-hidden] [ref=e58]: ·
+            - paragraph [ref=e59]: Candidatures jusqu'au 20 janvier
+      - generic [ref=e62]:
+        - paragraph [ref=e67]: Avec l'accord de la Direction de l'ENEAM
+        - generic [aria-hidden] [ref=e68]: ·
+        - paragraph [ref=e72]: "Référents académiques : Dr Mebounou Crescent · Dr Chabi Taba Wahabou Kassim"
+      - generic [ref=e75]:
+        - generic [ref=e76]:
+          - paragraph [ref=e77]: Le constat
+          - heading "Des talents d'un côté. Des problèmes de l'autre." [level=2] [ref=e78]
+        - region "Les trois constats" [ref=e80]:
+          - generic [ref=e81]:
+            - group "Université et problèmes réels" [ref=e82]:
+              - article [ref=e83]:
+                - paragraph [ref=e88]: Des étudiants brillants, rarement face à de vrais problèmes.
+            - group "Université et organisations" [ref=e89]:
+              - article [ref=e90]:
+                - paragraph [ref=e96]: Des organisations qui cherchent des solutions, sans porte d'entrée.
+            - group "Projet et déploiement" [ref=e97]:
+              - article [ref=e98]:
+                - paragraph [ref=e105]: Des projets qui s'arrêtent à la soutenance.
+        - paragraph [ref=e107]:
+          - text: « Les idées ne manquent pas.
+          - generic [ref=e108]: Il manque le chemin
+          - text: pour les réaliser. »
+      - generic [ref=e111]:
+        - generic [ref=e112]:
+          - paragraph [ref=e113]: Notre réponse
+          - heading "Un chemin clair, de l'idée au projet." [level=2] [ref=e114]
+          - paragraph [ref=e115]: Un pilote d'un semestre à l'ENEAM, puis d'autres écoles.
+        - list [ref=e119]:
+          - listitem [ref=e120]:
+            - heading [level=3]
+            - generic [ref=e121]:
+              - generic [ref=e122]: "01"
+              - generic [ref=e127]: Explorer
+            - paragraph [ref=e130]: Comprendre le vrai problème.
+          - listitem [ref=e131]:
+            - heading [level=3]
+            - generic [ref=e132]:
+              - generic [ref=e133]: "02"
+              - generic [ref=e139]: Construire
+            - paragraph [ref=e142]: Former l'équipe, créer une première solution.
+          - listitem [ref=e143]:
+            - heading [level=3]
+            - generic [ref=e144]:
+              - generic [ref=e145]: "03"
+              - generic [ref=e149]: Tester
+            - paragraph [ref=e152]: Confronter la solution à de vrais utilisateurs.
+          - listitem [ref=e153]:
+            - heading [level=3]
+            - generic [ref=e154]:
+              - generic [ref=e155]: "04"
+              - generic [ref=e160]: Valider
+            - paragraph [ref=e163]: Décider sur des preuves.
+          - listitem [ref=e164]:
+            - heading [level=3]
+            - generic [ref=e165]:
+              - generic [ref=e166]: "05"
+              - generic [ref=e173]: Déployer
+            - paragraph [ref=e176]: Passer sur le terrain.
+          - listitem [ref=e177]:
+            - heading [level=3]
+            - generic [ref=e178]:
+              - generic [ref=e179]: "06"
+              - generic [ref=e184]: Lancer
+            - paragraph [ref=e187]: Créer l'entreprise si le potentiel est là.
+        - generic [ref=e188]:
+          - paragraph [ref=e189]: Un problème réel d'abord. Pas un concours d'idées.
+          - link "Voir le détail" [ref=e190] [cursor=pointer]:
+            - /url: programme
+      - generic [ref=e195]:
+        - generic [ref=e196]:
+          - paragraph [ref=e197]: Le bootcamp
+          - heading "3 jours pour passer à l'action." [level=2] [ref=e198]:
+            - generic [ref=e199]: "3"
+            - text: jours pour passer à l'action.
+        - generic [ref=e202]:
+          - generic [ref=e205]:
+            - generic [ref=e206]: Jeudi
+            - heading "Comprendre" [level=3] [ref=e211]
+            - list [ref=e212]:
+              - listitem [ref=e213]:
+                - generic [ref=e215]: Choisir un vrai problème
+              - listitem [ref=e216]:
+                - generic [ref=e218]: Former l'équipe
+              - listitem [ref=e219]:
+                - generic [ref=e221]: Écouter des entrepreneurs
+          - generic [ref=e224]:
+            - generic [ref=e225]: Vendredi
+            - heading "Construire" [level=3] [ref=e231]
+            - list [ref=e232]:
+              - listitem [ref=e233]:
+                - generic [ref=e235]: Concevoir la solution
+              - listitem [ref=e236]:
+                - generic [ref=e238]: Tester auprès d'utilisateurs
+              - listitem [ref=e239]:
+                - generic [ref=e241]: Être coaché par des mentors
+          - generic [ref=e244]:
+            - generic [ref=e245]: Samedi
+            - heading "Convaincre" [level=3] [ref=e250]
+            - list [ref=e251]:
+              - listitem [ref=e252]:
+                - generic [ref=e254]: Préparer le pitch
+              - listitem [ref=e255]:
+                - generic [ref=e257]: Passer devant le jury
+              - listitem [ref=e258]:
+                - generic [ref=e260]: Découvrir les projets lauréats
+        - generic [ref=e262]:
+          - generic [ref=e263]:
+            - heading "3 projets mis à l'honneur" [level=3] [ref=e269]
+            - link "Postuler" [ref=e270] [cursor=pointer]:
+              - /url: postuler
+          - generic [ref=e271]:
+            - generic [ref=e276]:
+              - paragraph [ref=e277]: Mentorat personnalisé
+              - paragraph [ref=e278]: Suivi concret par des entrepreneurs et praticiens.
+            - generic [ref=e283]:
+              - paragraph [ref=e284]: Accès à la 2e édition
+              - paragraph [ref=e285]: Passage vers l'ouverture aux autres écoles.
+            - generic [ref=e290]:
+              - paragraph [ref=e291]: Visibilité auprès des partenaires
+              - paragraph [ref=e292]: Mise en avant des lauréats devant les organisations.
+            - generic [ref=e297]:
+              - paragraph [ref=e298]: "Autres récompenses : annoncées prochainement"
+              - paragraph [ref=e299]: Détails annoncés prochainement.
+      - generic [ref=e301]:
+        - generic [ref=e302]:
+          - paragraph [ref=e303]: Domaines
+          - 'heading "Tous les domaines. Un seul critère : un vrai problème." [level=2] [ref=e304]'
+        - generic [ref=e307]:
+          - heading "Gestion et finance" [level=3] [ref=e311]
+          - heading "Santé" [level=3] [ref=e321]
+          - heading "Agriculture" [level=3] [ref=e331]
+          - heading "Administration" [level=3] [ref=e341]
+          - heading "Éducation" [level=3] [ref=e350]
+          - heading "Droit" [level=3] [ref=e360]
+          - heading "Énergie et environnement" [level=3] [ref=e371]
+          - heading "Autres" [level=3] [ref=e381]
+        - paragraph [ref=e390]: Pas besoin de coder.
+      - generic [ref=e392]:
+        - generic [ref=e393]:
+          - paragraph [ref=e394]: Mentors
+          - heading "Des entrepreneurs qui ont vécu le terrain." [level=2] [ref=e395]
+          - list [ref=e396]:
+            - listitem [ref=e397]: Des témoignages sans filtre.
+            - listitem [ref=e398]: Des conseils concrets.
+            - listitem [ref=e399]: Un réseau pour avancer.
+        - paragraph [ref=e403]: Mentors annoncés prochainement.
+      - generic [ref=e407]:
+        - generic [ref=e408]:
+          - generic [ref=e409]: CIG Innovation Fellows
+          - heading "Ne participez pas seulement. Construisez." [level=2] [ref=e416]
+          - list [ref=e417]:
+            - listitem [ref=e418]:
+              - generic [ref=e420]: Mobiliser les talents.
+            - listitem [ref=e421]:
+              - generic [ref=e423]: Organiser des activités.
+            - listitem [ref=e424]:
+              - generic [ref=e426]: Chercher des partenaires.
+          - paragraph [ref=e427]: "Bootcamp et Fellow : deux engagements distincts. Choisissez l'un, l'autre, ou les deux."
+        - link "Devenir Fellow" [ref=e471] [cursor=pointer]:
+          - /url: postuler?profil=fellow
+      - generic [ref=e476]:
+        - generic [ref=e477]:
+          - generic [ref=e478]:
+            - paragraph [ref=e479]: Entreprises
+            - 'heading "Entreprises : investissez dans la relève." [level=2] [ref=e480]'
+          - link "Devenir partenaire" [ref=e481] [cursor=pointer]:
+            - /url: partenaires
+        - generic [ref=e485]:
+          - generic [ref=e486]: Soutenir le bootcamp.
+          - generic [ref=e494]: Offrir des lots ou des services.
+          - generic [ref=e501]: Devenir mentor.
+          - generic [ref=e508]: Proposer un problème réel.
+      - generic [ref=e516]:
+        - generic [ref=e517]:
+          - paragraph [ref=e518]: FAQ
+          - heading "Questions fréquentes." [level=2] [ref=e519]
+        - generic [ref=e520]:
+          - generic [ref=e521]:
+            - heading [level=3] [ref=e522]:
+              - button "Faut-il savoir coder ?" [expanded] [ref=e523] [cursor=pointer]:
+                - generic [aria-hidden] [ref=e525]: +
+            - paragraph [ref=e528]: "Non. Gestion, finance, santé, droit, agriculture : chaque filière a sa place."
+          - heading [level=3] [ref=e530]:
+            - button "Faut-il avoir une startup ?" [ref=e531] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e533]: +
+          - heading [level=3] [ref=e535]:
+            - button "Est-ce payant ?" [ref=e536] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e538]: +
+          - heading [level=3] [ref=e540]:
+            - button "Qui peut candidater ?" [ref=e541] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e543]: +
+          - heading [level=3] [ref=e545]:
+            - button "Que devient mon projet ?" [ref=e546] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e548]: +
+          - heading [level=3] [ref=e550]:
+            - button "Quand sont les résultats ?" [ref=e551] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e553]: +
+      - generic [ref=e555]:
+        - heading "Prêt à lancer votre projet ?" [level=2] [ref=e556]
+        - link "Postuler" [ref=e557] [cursor=pointer]:
+          - /url: postuler
+    - contentinfo [ref=e561]:
+      - generic [ref=e562]:
+        - generic [ref=e563]:
+          - generic [ref=e564]:
+            - link "Campus Innovation Group — Accueil" [ref=e565] [cursor=pointer]:
+              - /url: ""
+              - generic [ref=e566]: CAMPUS INNOVATION GROUP
+            - paragraph [ref=e572]: Initiative d'étudiants béninois pour l'innovation universitaire.
+          - generic [ref=e573]:
+            - generic [ref=e578]:
+              - heading "Programme" [level=2] [ref=e579]
+              - list [ref=e580]:
+                - listitem [ref=e581]:
+                  - link "Programme" [ref=e582] [cursor=pointer]:
+                    - /url: programme
+                - listitem [ref=e583]:
+                  - link "Bootcamp" [ref=e584] [cursor=pointer]:
+                    - /url: "#bootcamp"
+                - listitem [ref=e585]:
+                  - link "Domaines" [ref=e586] [cursor=pointer]:
+                    - /url: "#domaines"
+                - listitem [ref=e587]:
+                  - link "FAQ" [ref=e588] [cursor=pointer]:
+                    - /url: "#faq"
+            - generic [ref=e593]:
+              - heading "Participer" [level=2] [ref=e594]
+              - list [ref=e595]:
+                - listitem [ref=e596]:
+                  - link "Postuler" [ref=e597] [cursor=pointer]:
+                    - /url: postuler
+                - listitem [ref=e598]:
+                  - link "Fellows" [ref=e599] [cursor=pointer]:
+                    - /url: postuler?profil=fellow
+                - listitem [ref=e600]:
+                  - link "Partenaires" [ref=e601] [cursor=pointer]:
+                    - /url: partenaires
+            - generic [ref=e606]:
+              - heading "Légal" [level=2] [ref=e607]
+              - list [ref=e608]:
+                - listitem [ref=e609]:
+                  - link "Mentions légales" [ref=e610] [cursor=pointer]:
+                    - /url: mentions-legales
+                - listitem [ref=e611]:
+                  - link "Confidentialité" [ref=e612] [cursor=pointer]:
+                    - /url: confidentialite
+          - generic [ref=e613]:
+            - heading "Contact" [level=2] [ref=e614]
+            - list [ref=e615]:
+              - listitem [ref=e616]:
+                - link "campusinnovationgroup@gmail.com" [ref=e617] [cursor=pointer]:
+                  - /url: mailto:campusinnovationgroup@gmail.com
+              - listitem [ref=e622]:
+                - link "WhatsApp étudiants (+229 01 56 72 22 57)" [ref=e623] [cursor=pointer]:
+                  - /url: https://wa.me/2290156722257
+              - listitem [ref=e627]:
+                - link "WhatsApp entreprises et partenaires (+229 01 61 13 50 08)" [ref=e628] [cursor=pointer]:
+                  - /url: https://wa.me/2290161135008
+        - generic [ref=e634]:
+          - paragraph [ref=e635]: © 2026 Campus Innovation Group (CIG) — Projet d'innovation universitaire en phase pilote (constitution juridique en cours).
+          - button "Réduire les animations" [ref=e637] [cursor=pointer]
+  - alert [ref=e642]
+```

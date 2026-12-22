@@ -321,6 +321,24 @@
   }
 }
 
+@keyframes cig-marquee-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-18px, 0, 0);
+  }
+}
+
+.cig-marquee-drift {
+  animation: cig-marquee-drift 10s ease-in-out infinite;
+}
+
+.group:hover .cig-marquee-drift,
+.group:focus-within .cig-marquee-drift {
+  animation-play-state: paused !important;
+}
+
 .cig-count-roll {
   display: inline-block;
   animation: cig-count-roll-anim 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -334,16 +352,19 @@
   opacity: 0;
   transform: translate3d(var(--mr-x, 0px), var(--mr-y, 28px), 0) rotate(var(--mr-rot, 0deg)) scaleX(var(--mr-sx, var(--mr-scale, 1))) scaleY(var(--mr-scale, 1));
   clip-path: var(--mr-clip-from, none);
+  filter: var(--mr-filter-from, none);
 }
 
 .cig-mr[data-mr="shown"] {
   opacity: 1;
   transform: translate3d(0, 0, 0) rotate(0deg) scaleX(1) scaleY(1);
   clip-path: var(--mr-clip-to, none);
+  filter: var(--mr-filter-to, none);
   transition:
     opacity var(--mr-dur, 480ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms),
     transform var(--mr-dur, 480ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms),
-    clip-path var(--mr-dur, 520ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms);
+    clip-path var(--mr-dur, 520ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms),
+    filter var(--mr-dur, 520ms) cubic-bezier(0.16, 1, 0.3, 1) var(--mr-delay, 0ms);
 }
 
 .cig-line-grow[data-mr="hidden"] {
@@ -441,9 +462,54 @@
     display: block !important;
   }
 
-  .cig-carousel-track {
+  .cig-carousel-track,
+  .cig-story-track {
     display: grid !important;
     overflow: visible !important;
+  }
+
+  .cig-story-slide,
+  .cig-stepper-panel,
+  .cig-tabpanel-item {
+    position: static !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .cig-info-drawer {
+    position: static !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    max-height: none !important;
+    margin-top: 1rem !important;
+  }
+}
+
+/* Révélation progressive liée au défilement natif quand supporté (sans bloquer la lecture) */
+@supports (animation-timeline: view()) {
+  @keyframes cig-view-line {
+    from {
+      opacity: 0.4;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .cig-scroll-view-line {
+    animation: cig-view-line linear both;
+    animation-timeline: view();
+    animation-range: entry 5% cover 28%;
   }
 }
 
@@ -481,10 +547,13 @@
   .cig-draw-c,
   .cig-banner-in,
   .cig-hero-img-enter,
-  .cig-hero-veil-reveal {
+  .cig-hero-veil-reveal,
+  .cig-marquee-drift,
+  .cig-scroll-view-line {
     animation: none !important;
     transform: none !important;
     clip-path: none !important;
+    filter: none !important;
   }
 
   .cig-mr[data-mr="hidden"],
@@ -529,6 +598,8 @@
 :root[data-cig-reduced="true"] .cig-banner-in,
 :root[data-cig-reduced="true"] .cig-hero-img-enter,
 :root[data-cig-reduced="true"] .cig-hero-veil-reveal,
+:root[data-cig-reduced="true"] .cig-marquee-drift,
+:root[data-cig-reduced="true"] .cig-scroll-view-line,
 :root[data-cig-motion="off"] .cig-cta-pulse,
 :root[data-cig-motion="off"] .cig-ambient-a,
 :root[data-cig-motion="off"] .cig-ambient-b,
@@ -548,10 +619,13 @@
 :root[data-cig-motion="off"] .cig-draw-c,
 :root[data-cig-motion="off"] .cig-banner-in,
 :root[data-cig-motion="off"] .cig-hero-img-enter,
-:root[data-cig-motion="off"] .cig-hero-veil-reveal {
+:root[data-cig-motion="off"] .cig-hero-veil-reveal,
+:root[data-cig-motion="off"] .cig-marquee-drift,
+:root[data-cig-motion="off"] .cig-scroll-view-line {
   animation: none !important;
   transform: none !important;
   clip-path: none !important;
+  filter: none !important;
 }
 
 :root[data-cig-reduced="true"] .cig-mr[data-mr="hidden"],

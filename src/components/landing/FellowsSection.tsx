@@ -1,166 +1,60 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Users } from "lucide-react";
+import { homeContent } from "@/content/fr";
 import { Button } from "@/components/ui/button";
 import { MotionReveal } from "@/components/motion/MotionReveal";
-import { ViewportPause } from "@/components/motion/ViewportPause";
-import { useMotionPreferences } from "@/components/motion/MotionProvider";
-import { cn } from "@/lib/utils";
-
-const FELLOW_POINTS = [
-  "Mobiliser les talents.",
-  "Organiser des activités.",
-  "Chercher des partenaires.",
-] as const;
-
-const NETWORK_NODES = [
-  { cx: 28, cy: 36, r: 4, mobile: true },
-  { cx: 74, cy: 20, r: 5, mobile: true },
-  { cx: 122, cy: 48, r: 4, mobile: true },
-  { cx: 168, cy: 24, r: 6, mobile: true },
-  { cx: 214, cy: 52, r: 4.5, mobile: true },
-  { cx: 262, cy: 22, r: 5, mobile: true },
-  { cx: 304, cy: 44, r: 4, mobile: true },
-  { cx: 98, cy: 76, r: 4.5, mobile: true },
-  { cx: 192, cy: 82, r: 5, mobile: true },
-  { cx: 246, cy: 74, r: 4, mobile: true },
-  { cx: 48, cy: 72, r: 3.5, mobile: false },
-  { cx: 146, cy: 14, r: 3.5, mobile: false },
-  { cx: 142, cy: 78, r: 3.5, mobile: false },
-  { cx: 286, cy: 78, r: 3.5, mobile: false },
-  { cx: 212, cy: 18, r: 3.5, mobile: false },
-  { cx: 56, cy: 16, r: 3.5, mobile: false },
-] as const;
-
-const NETWORK_LINKS = [
-  [0, 1],
-  [1, 2],
-  [2, 3],
-  [3, 4],
-  [4, 5],
-  [5, 6],
-  [1, 7],
-  [7, 2],
-  [2, 8],
-  [4, 8],
-  [8, 9],
-  [9, 6],
-  [0, 10],
-  [10, 7],
-  [1, 11],
-  [11, 3],
-  [7, 12],
-  [12, 8],
-  [9, 13],
-  [3, 14],
-  [14, 5],
-  [0, 15],
-  [15, 1],
-] as const;
-
-function FellowsNetwork({ paused }: { paused: boolean }) {
-  const { effectiveMode, isMobile } = useMotionPreferences();
-  const visibleNodes = isMobile
-    ? NETWORK_NODES.filter((n) => n.mobile)
-    : NETWORK_NODES;
-
-  return (
-    <MotionReveal variant="fadeIn">
-      <svg
-        viewBox="0 0 330 96"
-        fill="none"
-        aria-hidden="true"
-        className="mt-3 h-[76px] w-full max-w-[340px] md:h-[88px]"
-      >
-        {NETWORK_LINKS.map(([aIdx, bIdx]) => {
-          const a = NETWORK_NODES[aIdx];
-          const b = NETWORK_NODES[bIdx];
-          if (isMobile && (!a.mobile || !b.mobile)) return null;
-          return (
-            <line
-              key={`${aIdx}-${bIdx}`}
-              x1={a.cx}
-              y1={a.cy}
-              x2={b.cx}
-              y2={b.cy}
-              stroke="#8257C5"
-              strokeOpacity="0.32"
-              strokeWidth="1.25"
-            />
-          );
-        })}
-        {visibleNodes.map((node, idx) => (
-          <circle
-            key={`${node.cx}-${node.cy}`}
-            cx={node.cx}
-            cy={node.cy}
-            r={node.r}
-            fill={idx % 4 === 0 ? "#B8862D" : "#6F42B8"}
-            className={cn(
-              !paused && effectiveMode === "full"
-                ? idx % 2 === 0
-                  ? "cig-ambient-a"
-                  : "cig-ambient-b"
-                : undefined
-            )}
-          />
-        ))}
-      </svg>
-    </MotionReveal>
-  );
-}
+import { RevealCard } from "@/components/ui/RevealCard";
+import { ContentIcon } from "@/components/ui/ContentIcon";
 
 export function FellowsSection() {
+  const { fellows } = homeContent;
+  const [openId, setOpenId] = useState<string | null>(null);
+
   return (
     <section
       id="fellows"
       className="scroll-mt-20 overflow-x-clip bg-[#EFEAF8] py-5 md:py-16"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <MotionReveal className="rounded-[20px] border border-[#DDD2F2] bg-white/85 p-4 sm:p-8 lg:p-10 shadow-[0_10px_30px_-14px_rgba(42,22,80,0.12)]">
-          <div className="grid items-center gap-4 md:gap-6 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-8 space-y-2.5 md:space-y-3">
+        <MotionReveal className="rounded-[20px] border border-[#DDD2F2] bg-white/85 p-4 sm:p-8 lg:p-10 shadow-[0_10px_30px_-14px_rgba(42,22,80,0.12)] space-y-5">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div className="min-w-0 max-w-[70ch] space-y-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#E2D6F5] bg-[#F6F4FA] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#6F42B8]">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>CIG Innovation Fellows</span>
+                <span>{fellows.eyebrow}</span>
               </div>
-
               <h2 className="font-serif text-[clamp(1.35rem,2.2vw+0.7rem,1.95rem)] font-semibold text-[#2A1650]">
-                Ne participez pas seulement. Construisez.
+                {fellows.title}
               </h2>
-
-              <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-[#2A1650]">
-                {FELLOW_POINTS.map((pt) => (
-                  <li key={pt} className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-[#B8862D]"
-                    />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="max-w-[70ch] text-xs sm:text-sm leading-relaxed text-[#6B6577]">
-                Bootcamp et Fellow : deux engagements distincts. Choisissez
-                l&apos;un, l&apos;autre, ou les deux.
+              <p className="text-xs sm:text-base text-[#6B6577]">
+                {fellows.subtitle}
               </p>
-
-              <ViewportPause className="hidden md:block">
-                {(paused) => <FellowsNetwork paused={paused} />}
-              </ViewportPause>
             </div>
 
-            <div className="lg:col-span-4 flex lg:justify-end">
-              <Button asChild size="lg" className="w-full sm:w-auto">
-                <Link href="/postuler?profil=fellow">
-                  <span>Devenir Fellow</span>
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
+            <Button asChild size="lg" className="w-full sm:w-auto shrink-0">
+              <Link href="/postuler?profil=fellow">
+                <span>{fellows.cta}</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {fellows.items.map((item) => (
+              <RevealCard
+                key={item.id}
+                id={item.id}
+                short={item.short}
+                detail={item.detail}
+                icon={<ContentIcon name={item.icon} className="h-4 w-4" />}
+                open={openId === item.id}
+                onOpen={() => setOpenId(item.id)}
+                onClose={() => setOpenId(null)}
+              />
+            ))}
           </div>
         </MotionReveal>
       </div>
