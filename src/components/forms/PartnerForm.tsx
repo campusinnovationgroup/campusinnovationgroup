@@ -25,6 +25,18 @@ interface PartnerFormProps {
   turnstileSiteKey?: string;
 }
 
+const PARTNER_FIELD_ID_MAP: Record<string, string> = {
+  organization_name: "organization_name",
+  sector: "sector",
+  contact_name: "contact_name",
+  contact_role: "contact_role",
+  email: "partner_email",
+  phone: "partner_phone",
+  support_types: `support_types-${PARTNER_SUPPORT_OPTIONS[0].replace(/[^a-zA-Z0-9]/g, "_")}`,
+  message: "partner_message",
+  consent_privacy: "partner_consent",
+};
+
 export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -49,45 +61,64 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
       honeypot: "",
       turnstile_token: "",
     },
-    mode: "onTouched",
+    mode: "onChange",
   });
 
   const { errors } = form.formState;
   const values = form.watch();
 
-  const onSubmit = form.handleSubmit(async (data) => {
-    setSubmitError(null);
-    setIsSubmitting(true);
+  const onSubmit = form.handleSubmit(
+    async (data) => {
+      setSubmitError(null);
+      setIsSubmitting(true);
 
-    try {
-      const response = await fetch("/api/partners", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
+      try {
+        const response = await fetch("/api/partners", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
 
-      const payload = (await response.json()) as {
-        ok?: boolean;
-        error?: string;
-      };
+        const payload = (await response.json()) as {
+          ok?: boolean;
+          error?: string;
+        };
 
-      if (!response.ok || !payload.ok) {
+        if (!response.ok || !payload.ok) {
+          setSubmitError(
+            payload.error ||
+              "L'envoi n'a pas pu aboutir. Veuillez vérifier vos informations."
+          );
+          return;
+        }
+
+        setSubmitted(true);
+      } catch {
         setSubmitError(
-          payload.error ||
-            "L'envoi n'a pas pu aboutir. Veuillez vérifier vos informations."
+          "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
         );
-        return;
+      } finally {
+        setIsSubmitting(false);
       }
-
-      setSubmitted(true);
-    } catch {
-      setSubmitError(
-        "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
-      );
-    } finally {
-      setIsSubmitting(false);
+    },
+    (invalidErrors) => {
+      for (const key of Object.keys(invalidErrors)) {
+        const id = PARTNER_FIELD_ID_MAP[key];
+        const el = id ? document.getElementById(id) : null;
+        if (el) {
+          el.focus({ preventScroll: true });
+          const reduceMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+          ).matches;
+          el.scrollIntoView({
+            behavior: reduceMotion ? "auto" : "smooth",
+            block: "center",
+          });
+          break;
+        }
+      }
     }
-  });
+  );
 
   if (submitted) {
     return (
@@ -98,7 +129,7 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
         <h2 className="mt-4 font-serif text-2xl font-semibold text-[#2A1650]">
           Demande de partenariat reçue
         </h2>
-        <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#6B6577]">
+        <p className="mt-3 max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
           Merci pour votre démarche. Un e-mail de confirmation vous a été
           envoyé et l&apos;équipe coordinatrice de Campus Innovation Group vous
           recontactera très prochainement.
@@ -116,7 +147,29 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="space-y-6 rounded-[18px] border border-[#E6DDF5] bg-white p-6 sm:p-8 shadow-[0_6px_28px_-12px_rgba(42,22,80,0.09)]"
+      onFocusCapture={(event) => {
+        const target = event.target;
+        if (
+          !(
+            target instanceof HTMLInputElement ||
+            target instanceof HTMLTextAreaElement ||
+            target instanceof HTMLSelectElement
+          )
+        ) {
+          return;
+        }
+        window.requestAnimationFrame(() => {
+          const rect = target.getBoundingClientRect();
+          const headerEl = document.querySelector("header");
+          const topLimit = headerEl
+            ? Math.max(0, headerEl.getBoundingClientRect().bottom)
+            : 0;
+          if (rect.top < topLimit + 8 || rect.bottom > window.innerHeight - 16) {
+            target.scrollIntoView({ block: "center", behavior: "auto" });
+          }
+        });
+      }}
+      className="space-y-6 rounded-[18px] border border-[#E6DDF5] bg-white p-5 sm:p-8 shadow-[0_6px_28px_-12px_rgba(42,22,80,0.09)]"
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <FieldWrapper
@@ -127,6 +180,7 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
         >
           <Input
             id="organization_name"
+            enterKeyHint="next"
             aria-invalid={Boolean(errors.organization_name)}
             {...form.register("organization_name")}
           />
@@ -140,6 +194,7 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
         >
           <Input
             id="sector"
+            enterKeyHint="next"
             aria-invalid={Boolean(errors.sector)}
             {...form.register("sector")}
             placeholder="Ex. Finance, Santé, Agroalimentaire, Public..."
@@ -157,6 +212,7 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
           <Input
             id="contact_name"
             autoComplete="name"
+            enterKeyHint="next"
             aria-invalid={Boolean(errors.contact_name)}
             {...form.register("contact_name")}
           />
@@ -170,6 +226,7 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
         >
           <Input
             id="contact_role"
+            enterKeyHint="next"
             aria-invalid={Boolean(errors.contact_role)}
             {...form.register("contact_role")}
           />
@@ -186,6 +243,8 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
           <Input
             id="partner_email"
             type="email"
+            inputMode="email"
+            enterKeyHint="next"
             autoComplete="email"
             aria-invalid={Boolean(errors.email)}
             {...form.register("email")}
@@ -201,6 +260,8 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
           <Input
             id="partner_phone"
             type="tel"
+            inputMode="tel"
+            enterKeyHint="next"
             autoComplete="tel"
             aria-invalid={Boolean(errors.phone)}
             {...form.register("phone")}
@@ -255,7 +316,10 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
       </div>
 
       <div className="rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] p-4 space-y-2">
-        <label className="flex items-start gap-3 text-sm text-[#2A1650] cursor-pointer">
+        <label
+          htmlFor="partner_consent"
+          className="flex min-h-[48px] items-start gap-3 text-sm text-[#2A1650] cursor-pointer"
+        >
           <Checkbox
             id="partner_consent"
             checked={Boolean(values.consent_privacy)}
@@ -266,7 +330,7 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
             }
             className="mt-0.5"
           />
-          <span className="leading-relaxed">
+          <span className="min-w-0 break-words leading-relaxed">
             J&apos;accepte que ces informations soient traitées par Campus
             Innovation Group pour répondre à cette demande de partenariat,
             conformément à la{" "}
@@ -274,7 +338,7 @@ export function PartnerForm({ turnstileSiteKey }: PartnerFormProps) {
               href="/confidentialite"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-[#6F42B8] underline"
+              className="inline-block py-1 font-medium text-[#6F42B8] underline underline-offset-2"
             >
               politique de confidentialité
             </Link>

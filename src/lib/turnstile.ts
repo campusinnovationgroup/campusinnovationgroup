@@ -3,16 +3,25 @@ export interface TurnstileVerificationResult {
   errorMessage?: string;
 }
 
+const PLACEHOLDER_SECRETS = new Set(["votre_cle_secrete_turnstile"]);
+
+export function getTurnstileSecretKey(): string | null {
+  const key = process.env.TURNSTILE_SECRET_KEY?.trim() ?? "";
+  if (!key || PLACEHOLDER_SECRETS.has(key)) {
+    return null;
+  }
+  return key;
+}
+
 /**
  * Vérifie côté serveur le jeton Cloudflare Turnstile.
- * En production, TURNSTILE_SECRET_KEY est obligatoire.
- * En développement local sans clé configurée, la vérification est journalisée et tolérée.
+ * En production, TURNSTILE_SECRET_KEY valide est obligatoire.
  */
 export async function verifyTurnstileToken(
   token: string | undefined,
   remoteIp?: string
 ): Promise<TurnstileVerificationResult> {
-  const secretKey = process.env.TURNSTILE_SECRET_KEY;
+  const secretKey = getTurnstileSecretKey();
 
   if (!secretKey) {
     if (process.env.NODE_ENV === "production") {
@@ -70,13 +79,14 @@ export async function verifyTurnstileToken(
       console.warn("[Turnstile] Échec validation:", data["error-codes"]);
       return {
         success: false,
-        errorMessage: "La vérification anti-robot n'a pas abouti. Veuillez actualiser et réessayer.",
+        errorMessage:
+          "La vérification anti-robot n'a pas abouti. Veuillez actualiser et réessayer.",
       };
     }
 
     return { success: true };
-  } catch (error) {
-    console.error("[Turnstile] Exception lors de la vérification:", error);
+  } catch {
+    console.error("[Turnstile] Exception lors de la vérification.");
     return {
       success: false,
       errorMessage: "Erreur temporaire lors de la vérification anti-robot.",

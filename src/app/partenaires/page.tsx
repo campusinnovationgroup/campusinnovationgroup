@@ -21,24 +21,27 @@ export default function PartenairesPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-[#F6F4FA] pt-28 pb-16 sm:pt-32 sm:pb-24">
+      <main
+        id="contenu-principal"
+        className="flex-1 bg-[#F6F4FA] pt-28 pb-16 sm:pt-32 sm:pb-24"
+      >
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Retour à l&apos;accueil</span>
           </Link>
 
-          <div className="mt-5 mb-8 space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8E6316]">
+          <div className="mt-4 mb-8 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
               Partenariats entreprises &amp; institutions
             </p>
-            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#2A1650]">
+            <h1 className="font-serif text-[clamp(1.65rem,2.5vw+0.85rem,2.25rem)] font-semibold text-[#2A1650]">
               Contribuer au programme pilote CIG
             </h1>
-            <p className="text-sm sm:text-base leading-relaxed text-[#6B6577]">
+            <p className="max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
               Soumettez une problématique réelle rencontrée par votre
               organisation, proposez un accompagnement d&apos;experts, dotez les
               lauréats ou soutenez financièrement l&apos;initiative à l&apos;ENEAM.

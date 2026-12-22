@@ -8,14 +8,12 @@ import { BrandLogo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getSupabaseBrowserAuthClient } from "@/lib/supabase/browser";
-import { useAdminSupabaseConfig } from "@/components/admin/AdminSupabaseContext";
 
 function AdminLoginForm() {
-  const supabaseConfig = useAdminSupabaseConfig();
   const router = useRouter();
   const searchParams = useSearchParams();
   const reason = searchParams.get("reason");
+  const nextPath = searchParams.get("next") ?? undefined;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,38 +32,47 @@ function AdminLoginForm() {
     setLoading(true);
 
     try {
-      const supabase = getSupabaseBrowserAuthClient(supabaseConfig);
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      const response = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          ...(nextPath ? { next: nextPath } : {}),
+        }),
       });
 
-      if (error) {
-        setErrorMessage("Identifiants incorrects ou compte non activé.");
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        redirectTo?: string;
+      };
+
+      if (!response.ok || !payload.ok) {
+        setErrorMessage(
+          payload.error ?? "Identifiants incorrects ou compte non activé."
+        );
         return;
       }
 
-      const { data: aal } =
-        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-
-      if (aal?.currentLevel === "aal2") {
-        router.push("/admin");
-      } else {
-        router.push("/admin/mfa");
-      }
+      router.push(payload.redirectTo || "/admin/mfa");
       router.refresh();
     } catch {
-      setErrorMessage("Connexion impossible. Vérifiez la configuration Supabase.");
+      setErrorMessage("Connexion impossible. Vérifiez votre connexion réseau.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F6F4FA] px-4 py-12">
+    <main className="min-h-dvh flex flex-col items-center justify-center bg-[#F6F4FA] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <Link href="/" aria-label="Campus Innovation Group — Accueil">
+          <Link
+            href="/"
+            aria-label="Campus Innovation Group — Accueil"
+            className="inline-flex min-h-[44px] items-center rounded-lg px-2 py-1"
+          >
             <BrandLogo variant="color" layout="stacked" />
           </Link>
         </div>
@@ -89,6 +96,8 @@ function AdminLoginForm() {
               <Input
                 id="admin-email"
                 type="email"
+                inputMode="email"
+                enterKeyHint="next"
                 required
                 autoComplete="email"
                 value={email}
@@ -101,6 +110,7 @@ function AdminLoginForm() {
               <Input
                 id="admin-password"
                 type="password"
+                enterKeyHint="done"
                 required
                 autoComplete="current-password"
                 value={password}
@@ -130,13 +140,13 @@ function AdminLoginForm() {
           </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function AdminLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F6F4FA]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[#F6F4FA]" />}>
       <AdminLoginForm />
     </Suspense>
   );

@@ -91,19 +91,19 @@ export function BrandLogo({
   }
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5 sm:gap-3", className)}>
+    <span className={cn("inline-flex items-center gap-2 sm:gap-3", className)}>
       <BrandEmblem
         variant={variant}
-        className={cn("h-9 w-9 sm:h-10 sm:w-10", emblemClassName)}
+        className={cn("h-8 w-8 sm:h-10 sm:w-10", emblemClassName)}
       />
       <span
         className={cn(
-          "font-serif text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] leading-tight",
+          "font-serif text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em] leading-tight",
           textColor
         )}
       >
-        CAMPUS INNOVATION
-        <span className="block sm:inline sm:ml-1.5">GROUP</span>
+        CAMPUS INNOVATION{" "}
+        <span className="block sm:inline">GROUP</span>
       </span>
     </span>
   );

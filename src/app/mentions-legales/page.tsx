@@ -15,26 +15,29 @@ export default function MentionsLegalesPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-white pt-28 pb-16 sm:pt-32 sm:pb-24">
+      <main
+        id="contenu-principal"
+        className="flex-1 bg-white pt-28 pb-16 sm:pt-32 sm:pb-24"
+      >
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Retour à l&apos;accueil</span>
           </Link>
 
-          <h1 className="mt-6 font-serif text-3xl sm:text-4xl font-semibold text-[#2A1650]">
+          <h1 className="mt-4 font-serif text-[clamp(1.65rem,2.5vw+0.85rem,2.25rem)] font-semibold text-[#2A1650]">
             Mentions légales
           </h1>
-          <p className="mt-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-3 text-sm text-[#8E6316]">
+          <p className="mt-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-3 text-sm text-[#78520E]">
             Document de départ à faire relire et valider juridiquement avant le
             lancement public officiel.
           </p>
 
           <div className="mt-8 space-y-8 text-sm sm:text-[15px] leading-relaxed text-[#2A1650]">
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 1. Éditeur du site
               </h2>
@@ -55,13 +58,13 @@ export default function MentionsLegalesPage() {
               </p>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">2. Contact</h2>
               <p className="text-[#6B6577]">
                 Adresse e-mail :{" "}
                 <a
                   href={`mailto:${siteConfig.contact.email}`}
-                  className="text-[#6F42B8] hover:underline"
+                  className="inline-block py-2 break-all text-[#6F42B8] hover:underline"
                 >
                   {siteConfig.contact.email}
                 </a>
@@ -75,7 +78,7 @@ export default function MentionsLegalesPage() {
               </p>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 3. Hébergement et traitement technique
               </h2>
@@ -87,7 +90,7 @@ export default function MentionsLegalesPage() {
               </p>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 4. Propriété intellectuelle et projets des candidats
               </h2>

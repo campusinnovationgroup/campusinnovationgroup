@@ -2,7 +2,16 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Loader2, Mail, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  Loader2,
+  Mail,
+  Save,
+  Trash2,
+} from "lucide-react";
 import {
   ADMIN_TAGS,
   APPLICATION_STATUS_OPTIONS,
@@ -46,7 +55,9 @@ function QuestionBlock({
   return (
     <div className="space-y-1 border-b border-[#EFEAF7] pb-3.5 last:border-b-0 last:pb-0">
       <dt className="text-xs font-medium text-[#6B6577]">{label}</dt>
-      <dd className="whitespace-pre-line text-sm text-[#2A1650]">{formatted}</dd>
+      <dd className="whitespace-pre-line break-words text-sm text-[#2A1650]">
+        {formatted}
+      </dd>
     </div>
   );
 }
@@ -55,6 +66,7 @@ export function CandidateDetailClient({
   application,
   emailLogs: initialLogs,
 }: CandidateDetailClientProps) {
+  const router = useRouter();
   const [status, setStatus] = useState<ApplicationStatus>(application.status);
   const [tags, setTags] = useState<AdminTag[]>(application.admin_tags ?? []);
   const [internalNotes, setInternalNotes] = useState(
@@ -76,6 +88,10 @@ export function CandidateDetailClient({
   const [emailFeedback, setEmailFeedback] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [emailLogs, setEmailLogs] = useState<EmailLogRow[]>(initialLogs);
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const toggleTag = (tag: AdminTag) => {
     setTags((prev) =>
@@ -101,7 +117,9 @@ export function CandidateDetailClient({
       });
       const payload = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !payload.ok) {
-        setSaveError(payload.error || "Impossible d'enregistrer les modifications.");
+        setSaveError(
+          payload.error || "Impossible d'enregistrer les modifications."
+        );
         return;
       }
       setSaveMessage("Dossier mis à jour et journalisé.");
@@ -181,6 +199,30 @@ export function CandidateDetailClient({
     }
   };
 
+  const handleDeleteApplication = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const response = await fetch(`/api/admin/applications/${application.id}`, {
+        method: "DELETE",
+      });
+      const payload = (await response.json()) as { ok?: boolean; error?: string };
+      if (!response.ok || !payload.ok) {
+        setDeleteError(
+          payload.error || "Impossible de supprimer ce dossier."
+        );
+        return;
+      }
+      setDeleteOpen(false);
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setDeleteError("Erreur réseau lors de la suppression.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const s2 = application.section2_experience ?? {};
   const s3 = application.section3_diagnostic ?? {};
   const s4 = application.section4_vision ?? {};
@@ -189,56 +231,80 @@ export function CandidateDetailClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 space-y-1.5">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#6F42B8] hover:underline"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[#6F42B8] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Retour aux candidatures</span>
           </Link>
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#2A1650]">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#2A1650] break-words">
             {application.full_name}
           </h1>
-          <p className="text-sm text-[#6B6577]">
+          <p className="text-sm text-[#6B6577] break-all">
             {application.email} · {application.phone} · Reçue le{" "}
             {new Date(application.created_at).toLocaleString("fr-FR")}
           </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {tags.map((tag) => (
+              <Badge key={tag} variant="purple">
+                {tag}
+              </Badge>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {tags.map((tag) => (
-            <Badge key={tag} variant="purple">
-              {tag}
-            </Badge>
-          ))}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Button asChild variant="outline" size="sm">
+            <a href={`/api/admin/applications/${application.id}/export`}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>Exporter JSON</span>
+            </a>
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <span>Supprimer</span>
+          </Button>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Colonne principale : réponses complètes */}
-        <div className="lg:col-span-8 space-y-6">
-          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-6">
+        <div className="lg:col-span-8 min-w-0 space-y-6">
+          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
               Section 1 — Identité académique
             </h2>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2 text-sm">
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs text-[#6B6577]">Sexe</dt>
-                <dd className="font-medium text-[#2A1650]">{application.gender}</dd>
+                <dd className="font-medium text-[#2A1650] break-words">
+                  {application.gender}
+                </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs text-[#6B6577]">Université</dt>
-                <dd className="font-medium text-[#2A1650]">{application.university}</dd>
+                <dd className="font-medium text-[#2A1650] break-words">
+                  {application.university}
+                </dd>
               </div>
-              <div>
-                <dt className="text-xs text-[#6B6577]">Établissement / Faculté</dt>
-                <dd className="font-medium text-[#2A1650]">{application.faculty}</dd>
+              <div className="min-w-0">
+                <dt className="text-xs text-[#6B6577]">
+                  Établissement / Faculté
+                </dt>
+                <dd className="font-medium text-[#2A1650] break-words">
+                  {application.faculty}
+                </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs text-[#6B6577]">Filière et niveau</dt>
-                <dd className="font-medium text-[#2A1650]">
+                <dd className="font-medium text-[#2A1650] break-words">
                   {application.field_of_study} — {application.study_level} (
                   {application.academic_year})
                 </dd>
@@ -246,7 +312,7 @@ export function CandidateDetailClient({
             </dl>
           </section>
 
-          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-6">
+          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
               Étape 2 — Candidature au bootcamp
             </h2>
@@ -263,7 +329,10 @@ export function CandidateDetailClient({
                     : "Je participe sans idée précise"
                 }
               />
-              <QuestionBlock label="Domaines d'intérêt" value={application.domains} />
+              <QuestionBlock
+                label="Domaines d'intérêt"
+                value={application.domains}
+              />
               <QuestionBlock
                 label="Problème à résoudre"
                 value={application.problem_statement}
@@ -272,9 +341,18 @@ export function CandidateDetailClient({
                 label="Qui rencontre ce problème et comment le candidat le sait"
                 value={application.problem_evidence}
               />
-              <QuestionBlock label="Idée de solution" value={application.solution_idea} />
-              <QuestionBlock label="Compétences apportées" value={application.skills} />
-              <QuestionBlock label="Motivation" value={application.motivation} />
+              <QuestionBlock
+                label="Idée de solution"
+                value={application.solution_idea}
+              />
+              <QuestionBlock
+                label="Compétences apportées"
+                value={application.skills}
+              />
+              <QuestionBlock
+                label="Motivation"
+                value={application.motivation}
+              />
               <QuestionBlock
                 label="Format de candidature"
                 value={
@@ -290,7 +368,7 @@ export function CandidateDetailClient({
             </dl>
           </section>
 
-          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-6">
+          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
               Section 2 — Expérience entrepreneuriale et projets
             </h2>
@@ -301,17 +379,22 @@ export function CandidateDetailClient({
               <QuestionBlock label={QUESTION_LABELS.q2_4} value={s2.q2_4} />
               <QuestionBlock label={QUESTION_LABELS.q2_5} value={s2.q2_5} />
               <QuestionBlock label={QUESTION_LABELS.q2_6} value={s2.q2_6} />
-              <QuestionBlock label={QUESTION_LABELS.q2_6_other} value={s2.q2_6_other} />
+              <QuestionBlock
+                label={QUESTION_LABELS.q2_6_other}
+                value={s2.q2_6_other}
+              />
               <QuestionBlock label={QUESTION_LABELS.q2_7} value={s2.q2_7} />
               <QuestionBlock label={QUESTION_LABELS.q2_8} value={s2.q2_8} />
               <QuestionBlock label={QUESTION_LABELS.q2_9} value={s2.q2_9} />
               {!s2.q2_1 && !s2.q2_8 && (
-                <p className="text-sm text-[#6B6577]">Étape passée ou non renseignée.</p>
+                <p className="text-sm text-[#6B6577]">
+                  Étape passée ou non renseignée.
+                </p>
               )}
             </dl>
           </section>
 
-          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-6">
+          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
               Section 3 — Diagnostic de l&apos;écosystème universitaire
             </h2>
@@ -319,18 +402,23 @@ export function CandidateDetailClient({
               <QuestionBlock label={QUESTION_LABELS.q3_1} value={s3.q3_1} />
               <QuestionBlock label={QUESTION_LABELS.q3_2} value={s3.q3_2} />
               <QuestionBlock label={QUESTION_LABELS.q3_3} value={s3.q3_3} />
-              <QuestionBlock label={QUESTION_LABELS.q3_3_other} value={s3.q3_3_other} />
+              <QuestionBlock
+                label={QUESTION_LABELS.q3_3_other}
+                value={s3.q3_3_other}
+              />
               <QuestionBlock label={QUESTION_LABELS.q3_4} value={s3.q3_4} />
               <QuestionBlock label={QUESTION_LABELS.q3_5} value={s3.q3_5} />
               <QuestionBlock label={QUESTION_LABELS.q3_6} value={s3.q3_6} />
               <QuestionBlock label={QUESTION_LABELS.q3_7} value={s3.q3_7} />
               {!s3.q3_1 && !s3.q3_2 && !(s3.q3_3?.length) && !s3.q3_4 && (
-                <p className="text-sm text-[#6B6577]">Étape passée ou non renseignée.</p>
+                <p className="text-sm text-[#6B6577]">
+                  Étape passée ou non renseignée.
+                </p>
               )}
             </dl>
           </section>
 
-          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-6">
+          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
               Section 4 — Vision de Campus Innovation Group
             </h2>
@@ -341,37 +429,46 @@ export function CandidateDetailClient({
               <QuestionBlock label={QUESTION_LABELS.q4_4} value={s4.q4_4} />
               <QuestionBlock label={QUESTION_LABELS.q4_5} value={s4.q4_5} />
               {!s4.q4_1 && !s4.q4_2 && !(s4.q4_3?.length) && !s4.q4_4 && (
-                <p className="text-sm text-[#6B6577]">Étape passée ou non renseignée.</p>
+                <p className="text-sm text-[#6B6577]">
+                  Étape passée ou non renseignée.
+                </p>
               )}
             </dl>
           </section>
 
-          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-6">
+          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
               Sections 5 &amp; 6 — Engagement Fellows &amp; Vision personnelle
             </h2>
             <dl className="mt-4 space-y-4">
               <QuestionBlock label={QUESTION_LABELS.q5_1} value={s5.q5_1} />
               <QuestionBlock label={QUESTION_LABELS.q5_2} value={s5.q5_2} />
-              <QuestionBlock label={QUESTION_LABELS.q5_2_other} value={s5.q5_2_other} />
+              <QuestionBlock
+                label={QUESTION_LABELS.q5_2_other}
+                value={s5.q5_2_other}
+              />
               <QuestionBlock label={QUESTION_LABELS.q5_3} value={s5.q5_3} />
               <QuestionBlock label={QUESTION_LABELS.q5_4} value={s5.q5_4} />
               <QuestionBlock label={QUESTION_LABELS.q5_5} value={s5.q5_5} />
               <QuestionBlock label={QUESTION_LABELS.q5_6} value={s5.q5_6} />
-              <QuestionBlock label={QUESTION_LABELS.q5_6_other} value={s5.q5_6_other} />
+              <QuestionBlock
+                label={QUESTION_LABELS.q5_6_other}
+                value={s5.q5_6_other}
+              />
               <QuestionBlock label={QUESTION_LABELS.q6_1} value={s6.q6_1} />
               <QuestionBlock label={QUESTION_LABELS.q6_2} value={s6.q6_2} />
               <QuestionBlock label={QUESTION_LABELS.q6_3} value={s6.q6_3} />
               <QuestionBlock label={QUESTION_LABELS.q6_4} value={s6.q6_4} />
               {!s5.q5_1 && !s6.q6_1 && !s6.q6_4 && (
-                <p className="text-sm text-[#6B6577]">Étape passée ou non renseignée.</p>
+                <p className="text-sm text-[#6B6577]">
+                  Étape passée ou non renseignée.
+                </p>
               )}
             </dl>
           </section>
         </div>
 
-        {/* Colonne latérale : évaluation manuelle & e-mail de décision */}
-        <aside className="lg:col-span-4 space-y-6">
+        <aside className="lg:col-span-4 min-w-0 space-y-6">
           <form
             onSubmit={handleSaveEvaluation}
             className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 space-y-5"
@@ -386,7 +483,7 @@ export function CandidateDetailClient({
                 id="admin-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
-                className="flex h-11 w-full rounded-[12px] border border-[#D9D1E8] bg-white px-3 text-sm text-[#2A1650]"
+                className="flex h-11 min-h-[44px] w-full rounded-[12px] border border-[#D9D1E8] bg-white px-3 text-base text-[#2A1650]"
               >
                 {APPLICATION_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -396,26 +493,28 @@ export function CandidateDetailClient({
               </select>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <Label>Étiquettes manuelles</Label>
               <p className="text-xs text-[#6B6577]">
                 Attribution exclusivement manuelle par l&apos;équipe.
               </p>
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {ADMIN_TAGS.map((tag) => {
                   const checked = tags.includes(tag.value);
                   return (
                     <label
                       key={tag.value}
-                      className="flex items-start gap-2.5 rounded-[10px] border border-[#EFEAF7] p-2.5 text-xs cursor-pointer hover:bg-[#FBF9FE]"
+                      className="flex min-h-[44px] items-start gap-2.5 rounded-[10px] border border-[#EFEAF7] p-3 text-xs cursor-pointer hover:bg-[#FBF9FE]"
                     >
                       <Checkbox
                         checked={checked}
                         onCheckedChange={() => toggleTag(tag.value)}
                         className="mt-0.5"
                       />
-                      <span>
-                        <strong className="block text-[#2A1650]">{tag.value}</strong>
+                      <span className="min-w-0 break-words">
+                        <strong className="block text-[#2A1650]">
+                          {tag.value}
+                        </strong>
                         <span className="text-[#6B6577]">{tag.description}</span>
                       </span>
                     </label>
@@ -462,7 +561,6 @@ export function CandidateDetailClient({
             </Button>
           </form>
 
-          {/* Envoi d'e-mail de décision individuel avec confirmation */}
           <div className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 space-y-4">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
               E-mail de décision individuel
@@ -474,7 +572,7 @@ export function CandidateDetailClient({
                 id="email-template"
                 value={templateKey}
                 onChange={(e) => handleTemplateChange(e.target.value)}
-                className="flex h-10 w-full rounded-[10px] border border-[#D9D1E8] bg-white px-3 text-sm text-[#2A1650]"
+                className="flex h-11 min-h-[44px] w-full rounded-[10px] border border-[#D9D1E8] bg-white px-3 text-base text-[#2A1650]"
               >
                 <option value="retenue">Candidature retenue</option>
                 <option value="preselectionnee">Candidature présélectionnée</option>
@@ -509,7 +607,9 @@ export function CandidateDetailClient({
               </p>
             )}
             {emailFeedback && (
-              <p className="text-xs font-medium text-[#065F46]">{emailFeedback}</p>
+              <p className="text-xs font-medium text-[#065F46] break-all">
+                {emailFeedback}
+              </p>
             )}
 
             <Button
@@ -531,9 +631,11 @@ export function CandidateDetailClient({
                   {emailLogs.map((log) => (
                     <li
                       key={log.id}
-                      className="rounded-lg bg-[#FBF9FE] p-2.5 border border-[#EFEAF7]"
+                      className="rounded-lg bg-[#FBF9FE] p-2.5 border border-[#EFEAF7] break-words"
                     >
-                      <p className="font-medium text-[#2A1650]">{log.subject}</p>
+                      <p className="font-medium text-[#2A1650]">
+                        {log.subject}
+                      </p>
                       <p>
                         Le {new Date(log.created_at).toLocaleString("fr-FR")} par{" "}
                         {log.sent_by_email}
@@ -547,21 +649,25 @@ export function CandidateDetailClient({
         </aside>
       </div>
 
-      {/* Confirmation explicite avant envoi */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogTitle>Confirmer l&apos;envoi de l&apos;e-mail</DialogTitle>
           <DialogDescription>
             Vous êtes sur le point d&apos;envoyer cet e-mail uniquement à{" "}
-            <strong className="text-[#2A1650]">{application.email}</strong>.
+            <strong className="break-all text-[#2A1650]">
+              {application.email}
+            </strong>
+            .
           </DialogDescription>
           <div className="mt-4 rounded-[12px] border border-[#EFEAF7] bg-[#FBF9FE] p-3.5 text-xs text-[#2A1650] space-y-1">
-            <p>
+            <p className="break-words">
               <strong>Objet :</strong> {emailSubject}
             </p>
-            <p className="line-clamp-4 text-[#6B6577]">{emailBody}</p>
+            <p className="line-clamp-4 text-[#6B6577] break-words">
+              {emailBody}
+            </p>
           </div>
-          <div className="mt-5 flex justify-end gap-3">
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
             <Button
               type="button"
               variant="secondary"
@@ -581,6 +687,47 @@ export function CandidateDetailClient({
                 </>
               ) : (
                 <span>Confirmer et envoyer</span>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogTitle>Supprimer définitivement ce dossier</DialogTitle>
+          <DialogDescription>
+            Cette action supprime la candidature de{" "}
+            <strong className="text-[#2A1650]">{application.full_name}</strong>{" "}
+            ainsi que l&apos;historique d&apos;e-mails associé (conformité
+            APDP). L&apos;opération est irréversible et journalisée.
+          </DialogDescription>
+          {deleteError && (
+            <p role="alert" className="mt-3 text-xs font-medium text-[#991B1B]">
+              {deleteError}
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setDeleteOpen(false)}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deleting}
+              onClick={handleDeleteApplication}
+            >
+              {deleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Suppression...</span>
+                </>
+              ) : (
+                <span>Supprimer définitivement</span>
               )}
             </Button>
           </div>

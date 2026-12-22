@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 import { verifyAdminSession, logAdminAudit } from "@/lib/admin-auth";
+import {
+  handleStrictCorsPreflight,
+  readJsonBodyWithLimit,
+  UUID_REGEX,
+  validateCsrfOrigin,
+} from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import { adminApplicationUpdateSchema } from "@/lib/validation";
 import { getClientIp } from "@/lib/utils";
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function OPTIONS(request: Request) {
+  return handleStrictCorsPreflight(request);
+}
 
 export async function PATCH(
   request: Request,
@@ -19,6 +26,14 @@ export async function PATCH(
     );
   }
 
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { ok: false, error: csrf.error },
+      { status: 403 }
+    );
+  }
+
   const { id } = await context.params;
   if (!UUID_REGEX.test(id)) {
     return NextResponse.json(
@@ -27,17 +42,15 @@ export async function PATCH(
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
+  const bodyResult = await readJsonBodyWithLimit(request, 32_768);
+  if (!bodyResult.ok) {
     return NextResponse.json(
-      { ok: false, error: "Corps de requête invalide." },
-      { status: 400 }
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status }
     );
   }
 
-  const parsed = adminApplicationUpdateSchema.safeParse(body);
+  const parsed = adminApplicationUpdateSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -63,7 +76,7 @@ export async function PATCH(
       .single();
 
     if (error || !updated) {
-      console.error("[Admin Update Application] Erreur:", error);
+      console.error("[Admin Update Application] Échec:", error?.code ?? "not_found");
       return NextResponse.json(
         { ok: false, error: "Impossible de mettre à jour ce dossier." },
         { status: 404 }
@@ -84,10 +97,73 @@ export async function PATCH(
     });
 
     return NextResponse.json({ ok: true, application: updated });
-  } catch (err) {
-    console.error("[Admin Update Application] Exception:", err);
+  } catch {
+    console.error("[Admin Update Application] Exception serveur.");
     return NextResponse.json(
       { ok: false, error: "Erreur serveur lors de la sauvegarde." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await verifyAdminSession();
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { ok: false, error: "Accès non autorisé." },
+      { status: auth.statusCode }
+    );
+  }
+
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { ok: false, error: csrf.error },
+      { status: 403 }
+    );
+  }
+
+  const { id } = await context.params;
+  if (!UUID_REGEX.test(id)) {
+    return NextResponse.json(
+      { ok: false, error: "Identifiant de dossier invalide." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const supabase = getSupabaseServiceClient();
+    const { data: deleted, error } = await supabase
+      .from("applications")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .single();
+
+    if (error || !deleted) {
+      return NextResponse.json(
+        { ok: false, error: "Dossier introuvable ou déjà supprimé." },
+        { status: 404 }
+      );
+    }
+
+    await logAdminAudit({
+      adminUserId: auth.user.id,
+      adminEmail: auth.email,
+      action: "delete_application",
+      targetType: "application",
+      targetId: id,
+      ipAddress: getClientIp(request),
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch {
+    console.error("[Admin Delete Application] Exception serveur.");
+    return NextResponse.json(
+      { ok: false, error: "Erreur serveur lors de la suppression." },
       { status: 500 }
     );
   }

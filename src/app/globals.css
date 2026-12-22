@@ -5,7 +5,7 @@
   --color-violet-light: #8257C5;
   --color-violet-dark: #2A1650;
   --color-gold: #B8862D;
-  --color-gold-accessible: #8E6316;
+  --color-gold-accessible: #78520E;
   --color-surface: #FFFFFF;
   --color-surface-soft: #F6F4FA;
   --color-muted-text: #6B6577;
@@ -21,12 +21,6 @@
     background-color: #FFFFFF;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-  }
-
   body {
     font-family: var(--font-sans);
     color: #2A1650;
@@ -34,11 +28,17 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     line-height: 1.65;
+    overflow-wrap: break-word;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-serif);
     letter-spacing: -0.015em;
+  }
+
+  input, textarea, select, [id] {
+    scroll-margin-top: 6.5rem;
+    scroll-margin-bottom: 6.5rem;
   }
 
   :focus-visible {
@@ -59,11 +59,18 @@
 }
 
 .cig-reveal {
-  animation: cig-fade-up 0.45s ease-out both;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .cig-reveal {
-    animation: none;
+    animation: none !important;
   }
 }

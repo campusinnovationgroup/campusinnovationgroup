@@ -10,6 +10,7 @@ declare global {
         options: {
           sitekey: string;
           theme?: "light" | "dark" | "auto";
+          size?: "normal" | "compact" | "flexible";
           language?: string;
           callback: (token: string) => void;
           "expired-callback"?: () => void;
@@ -52,9 +53,13 @@ export function TurnstileWidget({
       if (widgetIdRef.current) {
         window.turnstile.remove(widgetIdRef.current);
       }
+      const availableWidth = containerRef.current.clientWidth || window.innerWidth;
+      const widgetSize = availableWidth < 310 ? "compact" : "normal";
+
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: resolvedSiteKey,
         theme: "light",
+        size: widgetSize,
         language: "fr",
         callback: (token) => {
           setStatusMessage(null);
@@ -123,8 +128,8 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="space-y-2">
-      <div ref={containerRef} className="min-h-[65px]" />
+    <div className="max-w-full overflow-x-auto space-y-2">
+      <div ref={containerRef} className="min-h-[65px] max-w-full" />
       {statusMessage && (
         <p className="text-xs text-[#B91C1C]" role="alert">
           {statusMessage}

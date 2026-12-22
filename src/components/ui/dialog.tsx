@@ -18,7 +18,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[16px] border border-[#E5DFF0] bg-white p-6 shadow-xl focus:outline-none",
+        "fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] border border-[#E5DFF0] bg-white p-6 shadow-xl focus:outline-none",
         className
       )}
       {...props}
@@ -26,7 +26,7 @@ export const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Fermer la fenêtre"
-        className="absolute right-4 top-4 rounded-lg p-1.5 text-[#6B6577] hover:bg-[#F6F4FA] hover:text-[#2A1650]"
+        className="absolute right-3 top-3 inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#6B6577] hover:bg-[#F6F4FA] hover:text-[#2A1650] cursor-pointer"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </DialogPrimitive.Close>
@@ -41,7 +41,10 @@ export function DialogTitle({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("font-serif text-xl font-semibold text-[#2A1650]", className)}
+      className={cn(
+        "font-serif text-xl font-semibold text-[#2A1650] pr-10",
+        className
+      )}
       {...props}
     />
   );

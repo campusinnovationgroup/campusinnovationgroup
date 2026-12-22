@@ -7,18 +7,38 @@ import {
   sendAdminNotificationEmail,
   sendPartnerConfirmationEmail,
 } from "@/lib/email";
+import {
+  DEFAULT_MAX_JSON_BODY_BYTES,
+  handleStrictCorsPreflight,
+  readJsonBodyWithLimit,
+  validateCsrfOrigin,
+} from "@/lib/request-security";
 import { getClientIp } from "@/lib/utils";
 
+export function OPTIONS(request: Request) {
+  return handleStrictCorsPreflight(request);
+}
+
 export async function POST(request: Request) {
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) {
     return NextResponse.json(
-      { ok: false, error: "Format de requête invalide." },
-      { status: 400 }
+      { ok: false, error: csrf.error },
+      { status: 403 }
     );
   }
+
+  const bodyResult = await readJsonBodyWithLimit(
+    request,
+    DEFAULT_MAX_JSON_BODY_BYTES
+  );
+  if (!bodyResult.ok) {
+    return NextResponse.json(
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status }
+    );
+  }
+  const rawBody = bodyResult.data;
 
   if (
     typeof rawBody === "object" &&
@@ -92,10 +112,12 @@ export async function POST(request: Request) {
       support_types: data.support_types,
       message: data.message,
       consent_privacy: data.consent_privacy,
+      consent_at: new Date().toISOString(),
+      consent_version: "2026-12-v1",
     });
 
     if (error) {
-      console.error("[Partners] Erreur Supabase insert:", error);
+      console.error("[Partners] Échec insertion Supabase:", error.code ?? "unknown");
       return NextResponse.json(
         {
           ok: false,
@@ -123,8 +145,8 @@ export async function POST(request: Request) {
     ]);
 
     return NextResponse.json({ ok: true }, { status: 201 });
-  } catch (err) {
-    console.error("[Partners] Exception serveur:", err);
+  } catch {
+    console.error("[Partners] Exception serveur lors de l'enregistrement.");
     return NextResponse.json(
       {
         ok: false,

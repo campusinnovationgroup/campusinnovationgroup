@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { headers } from "next/headers";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
@@ -17,6 +18,14 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#FFFFFF",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -54,23 +63,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim();
+  // Lecture systématique de x-nonce pour forcer le rendu dynamique et injecter le nonce CSP sur tous les scripts Next.js
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
     <html
       lang="fr"
       className={`${fraunces.variable} ${plusJakarta.variable}`}
     >
-      <body className="min-h-screen flex flex-col bg-white text-[#2A1650] antialiased">
+      <body className="min-h-dvh flex flex-col bg-white text-[#2A1650] antialiased">
         {children}
         {plausibleDomain ? (
           <Script
             defer
+            nonce={nonce}
             data-domain={plausibleDomain}
             src="https://plausible.io/js/script.js"
             strategy="afterInteractive"

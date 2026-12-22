@@ -39,11 +39,11 @@ export function ApproachSection() {
   return (
     <section id="programme" className="scroll-mt-20 bg-white py-16 sm:py-22">
       <RevealOnScroll className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8E6316]">
+        <div className="max-w-[70ch]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
             Notre réponse
           </p>
-          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#2A1650]">
+          <h2 className="mt-2 font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-[#2A1650]">
             Un mécanisme structuré, du terrain jusqu&apos;au déploiement.
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[#6B6577]">
@@ -58,7 +58,6 @@ export function ApproachSection() {
         </div>
 
         <div className="relative mt-12">
-          {/* Ligne de liaison horizontale sur desktop */}
           <div
             aria-hidden="true"
             className="hidden lg:block absolute top-5 left-6 right-6 h-[2px] bg-[#E5DFF0]"
@@ -68,10 +67,10 @@ export function ApproachSection() {
             {PIPELINE_STEPS.map((step, index) => (
               <li
                 key={step.code}
-                className="relative flex flex-col rounded-[14px] border border-[#EFEAF7] bg-[#FBF9FE] p-5 lg:border-0 lg:bg-transparent lg:p-0"
+                className="relative flex min-w-0 flex-col rounded-[14px] border border-[#EFEAF7] bg-[#FBF9FE] p-5 lg:border-0 lg:bg-transparent lg:p-0"
               >
                 <div className="relative z-10 flex items-center gap-3 lg:flex-col lg:items-start">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#6F42B8] bg-white text-xs font-bold text-[#6F42B8]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#6F42B8] bg-white text-xs font-bold text-[#6F42B8]">
                     0{index + 1}
                   </span>
                   <h3 className="font-serif text-lg font-semibold text-[#2A1650] lg:mt-3">

@@ -1,10 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 /**
  * Client Supabase SSR destiné exclusivement à la gestion de session Auth / MFA de l'espace /admin.
- * Aucune table métier n'est lisible via la clé anon grâce au verrouillage RLS.
+ * Tous les cookies d'authentification sont forcés en HttpOnly + SameSite=Lax (+ Secure sous HTTPS).
  */
 export async function getSupabaseServerAuthClient() {
   const { url, anonKey } = getSupabasePublicConfig();
@@ -15,9 +15,23 @@ export async function getSupabaseServerAuthClient() {
     );
   }
 
-  const cookieStore = await cookies();
+  const [cookieStore, reqHeaders] = await Promise.all([cookies(), headers()]);
+  const forwardedProto = reqHeaders
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  const isHttps = forwardedProto
+    ? forwardedProto === "https"
+    : process.env.VERCEL === "1";
 
   return createServerClient(url, anonKey, {
+    cookieOptions: {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+    },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -25,7 +39,13 @@ export async function getSupabaseServerAuthClient() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, {
+              ...options,
+              path: "/",
+              httpOnly: true,
+              sameSite: "lax",
+              secure: isHttps,
+            });
           });
         } catch {
           // Appelé depuis un Server Component en lecture seule : ignoré sans danger

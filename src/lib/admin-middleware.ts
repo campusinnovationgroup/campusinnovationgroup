@@ -22,6 +22,14 @@ export function resolveAdminRouteDecision(params: {
   const isApiRoute = pathname.startsWith("/api/admin");
   const isLoginPage = pathname === "/admin/login";
   const isMfaPage = pathname === "/admin/mfa";
+  const isAuthPublicApi =
+    pathname === "/api/admin/auth/login" ||
+    pathname === "/api/admin/auth/logout";
+  const isMfaApi = pathname === "/api/admin/auth/mfa";
+
+  if (isAuthPublicApi) {
+    return { action: "allow" };
+  }
 
   const access = evaluateAdminAccess({
     user: params.user,
@@ -40,6 +48,10 @@ export function resolveAdminRouteDecision(params: {
 
   if (!access.authorized) {
     if (isApiRoute) {
+      if (isMfaApi && access.reason === "mfa_required") {
+        return { action: "allow" };
+      }
+
       const errorMessages: Record<typeof access.reason, string> = {
         unauthenticated: "Authentification requise.",
         not_allowlisted: "Accès refusé pour ce compte.",
@@ -69,7 +81,10 @@ export function resolveAdminRouteDecision(params: {
       };
     }
 
-    if (access.reason === "not_allowlisted" || access.reason === "misconfigured") {
+    if (
+      access.reason === "not_allowlisted" ||
+      access.reason === "misconfigured"
+    ) {
       return {
         action: "redirect",
         pathname: "/admin/login",

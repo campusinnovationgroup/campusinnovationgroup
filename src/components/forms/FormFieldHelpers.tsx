@@ -25,9 +25,9 @@ export function FieldWrapper({
   children,
 }: FieldWrapperProps) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <Label htmlFor={id}>
+        <Label htmlFor={id} className="min-w-0 break-words leading-snug">
           {label}
           {required ? (
             <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
@@ -59,7 +59,11 @@ export function FieldWrapper({
       )}
       {children}
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-[#B91C1C]">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-xs font-medium text-[#B91C1C]"
+        >
           {error}
         </p>
       )}
@@ -87,7 +91,7 @@ export function RadioGroupField({
   error,
 }: RadioGroupFieldProps) {
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="min-w-0 space-y-2.5">
       <legend className="text-sm font-medium text-[#2A1650] leading-snug">
         {label}
         {required ? (
@@ -100,7 +104,7 @@ export function RadioGroupField({
           </span>
         )}
       </legend>
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {options.map((opt) => {
           const optVal = typeof opt === "string" ? opt : opt.value;
           const optLabel = typeof opt === "string" ? opt : opt.label;
@@ -112,7 +116,7 @@ export function RadioGroupField({
               key={optVal}
               htmlFor={inputId}
               className={cn(
-                "flex items-center gap-3 rounded-[12px] border px-3.5 py-3 text-sm cursor-pointer transition-colors",
+                "flex min-h-[48px] min-w-0 items-center gap-3 rounded-[12px] border px-3.5 py-3 text-sm sm:text-[15px] cursor-pointer transition-colors",
                 checked
                   ? "border-[#6F42B8] bg-[#F6F4FA] text-[#2A1650] font-medium"
                   : "border-[#E1D8F0] bg-white text-[#2A1650] hover:border-[#6F42B8]/50"
@@ -125,9 +129,9 @@ export function RadioGroupField({
                 value={optVal}
                 checked={checked}
                 onChange={() => onChange(optVal)}
-                className="h-4 w-4 accent-[#6F42B8] shrink-0"
+                className="h-5 w-5 accent-[#6F42B8] shrink-0"
               />
-              <span className="leading-snug">{optLabel}</span>
+              <span className="min-w-0 break-words leading-snug">{optLabel}</span>
             </label>
           );
         })}
@@ -171,7 +175,7 @@ export function CheckboxGroupField({
   };
 
   return (
-    <fieldset className="space-y-2.5">
+    <fieldset className="min-w-0 space-y-2.5">
       <legend className="text-sm font-medium text-[#2A1650] leading-snug">
         {label}
         {required ? (
@@ -186,7 +190,7 @@ export function CheckboxGroupField({
       </legend>
       {hint && <p className="text-xs text-[#6B6577]">{hint}</p>}
 
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {options.map((option) => {
           const checked = values.includes(option);
           const id = `${name}-${option.replace(/[^a-zA-Z0-9]/g, "_")}`;
@@ -195,7 +199,7 @@ export function CheckboxGroupField({
               key={option}
               htmlFor={id}
               className={cn(
-                "flex items-start gap-3 rounded-[12px] border px-3.5 py-3 text-sm cursor-pointer transition-colors",
+                "flex min-h-[48px] min-w-0 items-start gap-3 rounded-[12px] border px-3.5 py-3 text-sm sm:text-[15px] cursor-pointer transition-colors",
                 checked
                   ? "border-[#6F42B8] bg-[#F6F4FA] text-[#2A1650]"
                   : "border-[#E1D8F0] bg-white text-[#2A1650] hover:border-[#6F42B8]/50"
@@ -207,7 +211,7 @@ export function CheckboxGroupField({
                 onCheckedChange={() => toggleOption(option)}
                 className="mt-0.5"
               />
-              <span className="leading-snug">{option}</span>
+              <span className="min-w-0 break-words leading-snug">{option}</span>
             </label>
           );
         })}

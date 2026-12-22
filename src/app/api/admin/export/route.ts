@@ -1,9 +1,28 @@
 import { NextResponse } from "next/server";
 import { verifyAdminSession, logAdminAudit } from "@/lib/admin-auth";
+import {
+  ADMIN_TAGS,
+  APPLICATION_DOMAINS,
+  APPLICATION_STATUS_OPTIONS,
+  STUDY_LEVEL_OPTIONS,
+} from "@/lib/form-options";
+import { checkSubmissionRateLimit } from "@/lib/rate-limit";
+import { handleStrictCorsPreflight } from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import { buildApplicationsCsv } from "@/lib/csv";
 import type { ApplicationRow } from "@/lib/types";
 import { getClientIp } from "@/lib/utils";
+
+const ALLOWED_STATUSES = new Set<string>(
+  APPLICATION_STATUS_OPTIONS.map((o) => o.value)
+);
+const ALLOWED_DOMAINS = new Set<string>(APPLICATION_DOMAINS);
+const ALLOWED_LEVELS = new Set<string>(STUDY_LEVEL_OPTIONS);
+const ALLOWED_TAGS = new Set<string>(ADMIN_TAGS.map((t) => t.value));
+
+export function OPTIONS(request: Request) {
+  return handleStrictCorsPreflight(request);
+}
 
 export async function GET(request: Request) {
   const auth = await verifyAdminSession();
@@ -14,12 +33,42 @@ export async function GET(request: Request) {
     );
   }
 
+  const ip = getClientIp(request);
+  const rateLimit = await checkSubmissionRateLimit(
+    "admin_export",
+    ip,
+    auth.email
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Trop d'exports demandés récemment. Veuillez patienter avant de réessayer.",
+      },
+      {
+        status: 429,
+        headers: rateLimit.retryAfterSeconds
+          ? { "Retry-After": String(rateLimit.retryAfterSeconds) }
+          : undefined,
+      }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
-  const status = searchParams.get("status")?.trim() || "";
-  const domain = searchParams.get("domain")?.trim() || "";
-  const studyLevel = searchParams.get("study_level")?.trim() || "";
-  const tag = searchParams.get("tag")?.trim() || "";
-  const search = searchParams.get("search")?.trim().toLowerCase() || "";
+  const rawStatus = searchParams.get("status")?.trim() || "";
+  const rawDomain = searchParams.get("domain")?.trim() || "";
+  const rawStudyLevel = searchParams.get("study_level")?.trim() || "";
+  const rawTag = searchParams.get("tag")?.trim() || "";
+  const search = (searchParams.get("search")?.trim() || "")
+    .slice(0, 120)
+    .toLowerCase();
+
+  const status = rawStatus && ALLOWED_STATUSES.has(rawStatus) ? rawStatus : "";
+  const domain = rawDomain && ALLOWED_DOMAINS.has(rawDomain) ? rawDomain : "";
+  const studyLevel =
+    rawStudyLevel && ALLOWED_LEVELS.has(rawStudyLevel) ? rawStudyLevel : "";
+  const tag = rawTag && ALLOWED_TAGS.has(rawTag) ? rawTag : "";
 
   try {
     const supabase = getSupabaseServiceClient();
@@ -43,7 +92,7 @@ export async function GET(request: Request) {
 
     const { data, error } = await query;
     if (error) {
-      console.error("[Admin Export CSV] Erreur Supabase:", error);
+      console.error("[Admin Export CSV] Échec lecture:", error.code ?? "unknown");
       return NextResponse.json(
         { ok: false, error: "Erreur lors de la préparation de l'export." },
         { status: 500 }
@@ -75,7 +124,7 @@ export async function GET(request: Request) {
         row_count: rows.length,
         filters: { status, domain, studyLevel, tag, hasSearch: Boolean(search) },
       },
-      ipAddress: getClientIp(request),
+      ipAddress: ip,
     });
 
     const csv = buildApplicationsCsv(rows);
@@ -89,8 +138,8 @@ export async function GET(request: Request) {
         "Cache-Control": "no-store, no-cache, must-revalidate",
       },
     });
-  } catch (err) {
-    console.error("[Admin Export CSV] Exception:", err);
+  } catch {
+    console.error("[Admin Export CSV] Exception serveur.");
     return NextResponse.json(
       { ok: false, error: "Erreur serveur lors de l'export CSV." },
       { status: 500 }

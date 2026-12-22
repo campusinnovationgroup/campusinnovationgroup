@@ -37,9 +37,12 @@ export default async function AdminPartnersPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#F6F4FA]">
+    <div className="min-h-dvh bg-[#F6F4FA]">
       <AdminNav adminEmail={auth.email} />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main
+        id="contenu-principal"
+        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
+      >
         <PartnersAdminClient partners={(data ?? []) as PartnerInquiryRow[]} />
       </main>
     </div>

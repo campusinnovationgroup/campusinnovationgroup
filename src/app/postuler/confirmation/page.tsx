@@ -14,25 +14,38 @@ export const metadata: Metadata = {
 
 export default function ApplicationConfirmationPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F4FA]">
-      <header className="border-b border-[#E6DDF5] bg-white">
+    <div className="min-h-dvh flex flex-col bg-[#F6F4FA]">
+      <header className="border-b border-[#E6DDF5] bg-white pt-[env(safe-area-inset-top)]">
+        <a
+          href="#contenu-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[10px] focus:bg-[#6F42B8] focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+        >
+          Aller au contenu principal
+        </a>
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" aria-label="Campus Innovation Group — Accueil">
+          <Link
+            href="/"
+            aria-label="Campus Innovation Group — Accueil"
+            className="inline-flex min-h-[44px] items-center rounded-lg px-1"
+          >
             <BrandLogo variant="color" layout="horizontal" />
           </Link>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6">
-        <div className="w-full max-w-xl rounded-[20px] border border-[#E6DDF5] bg-white p-7 sm:p-10 shadow-[0_10px_32px_-14px_rgba(42,22,80,0.12)]">
+      <main
+        id="contenu-principal"
+        className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6"
+      >
+        <div className="w-full max-w-xl rounded-[20px] border border-[#E6DDF5] bg-white p-6 sm:p-10 shadow-[0_10px_32px_-14px_rgba(42,22,80,0.12)]">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] text-[#065F46]">
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </div>
 
-          <h1 className="mt-5 font-serif text-2xl sm:text-3xl font-semibold text-[#2A1650]">
+          <h1 className="mt-5 font-serif text-[clamp(1.5rem,2.2vw+0.8rem,1.9rem)] font-semibold text-[#2A1650]">
             Merci pour votre candidature
           </h1>
-          <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#6B6577]">
+          <p className="mt-3 max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
             Votre dossier a bien été enregistré auprès de l&apos;équipe{" "}
             <strong className="text-[#2A1650]">Campus Innovation Group</strong>.
             Un e-mail de confirmation automatique vient d&apos;être envoyé à
@@ -68,21 +81,24 @@ export default function ApplicationConfirmationPage() {
           </div>
 
           <div className="mt-6 flex flex-col gap-3 rounded-[12px] border border-[#EFEAF7] px-4 py-3 text-xs sm:text-sm text-[#6B6577]">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <Mail className="h-4 w-4 shrink-0 text-[#6F42B8]" aria-hidden="true" />
-              <span>
+              <span className="min-w-0">
                 Contact :{" "}
                 <a
                   href={`mailto:${siteConfig.contact.email}`}
-                  className="font-medium text-[#6F42B8] underline"
+                  className="inline-flex min-h-[44px] items-center break-all font-medium text-[#6F42B8] underline"
                 >
                   {siteConfig.contact.email}
                 </a>
               </span>
             </div>
-            <p>
+            <p className="min-w-0">
               Site officiel :{" "}
-              <Link href="/" className="font-medium text-[#2A1650] underline">
+              <Link
+                href="/"
+                className="inline-flex min-h-[44px] items-center break-all font-medium text-[#2A1650] underline"
+              >
                 {siteConfig.url}
               </Link>
             </p>

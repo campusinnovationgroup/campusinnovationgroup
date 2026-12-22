@@ -1,0 +1,399 @@
+import fs from "fs";
+import path from "path";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import {
+  adminApplicationUpdateSchema,
+  adminLoginSchema,
+  fullApplicationSchema,
+  partnerInquirySchema,
+  privacyRequestSchema,
+} from "@/lib/validation";
+import {
+  buildStrictCorsHeaders,
+  handleStrictCorsPreflight,
+  readJsonBodyWithLimit,
+  validateCsrfOrigin,
+} from "@/lib/request-security";
+import {
+  normalizeSingleRecipientEmail,
+  sanitizeEmailHeaderValue,
+} from "@/lib/email";
+import { sanitizeCsvCell } from "@/lib/csv";
+import {
+  _clearMemoryRateLimitsForTest,
+  checkSubmissionRateLimit,
+} from "@/lib/rate-limit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
+import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
+import { CandidateDetailClient } from "@/components/admin/CandidateDetailClient";
+import type { ApplicationRow } from "@/lib/types";
+import { GET as getSecurityTxt } from "@/app/.well-known/security.txt/route";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/admin",
+}));
+
+function buildValidApplicationPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    full_name: "Ahouansou Kossi Jean-Marc",
+    gender: "Homme",
+    email: "kossi.ahouansou@example.bj",
+    phone: "+229 01 56 72 22 57",
+    university: "Université d'Abomey-Calavi (UAC)",
+    faculty: "ENEAM",
+    field_of_study: "Gestion financière",
+    study_level: "Licence 3",
+    academic_year: "2026-2027",
+    available_all_three_days: "Oui",
+    participation_mode: "avec_idee",
+    domains: ["Santé"],
+    problem_statement:
+      "Les cliniques rurales perdent des dossiers médicaux papier faute d'outil simple.",
+    problem_evidence:
+      "Enquête terrain menée auprès de 12 centres de santé communaux au Bénin.",
+    solution_idea: "Carnet numérique léger consultable hors ligne.",
+    skills: "Analyse, enquêtes terrain, coordination.",
+    motivation:
+      "Je souhaite structurer ce projet avec des mentors expérimentés.",
+    team_status: "seul",
+    team_members_names: "",
+    section2: {},
+    section3: {},
+    section4: {},
+    section5_6: {},
+    consent_privacy: true,
+    consent_second_edition: false,
+    skipped_sections: ["section2"],
+    honeypot: "",
+    turnstile_token: "",
+    ...overrides,
+  };
+}
+
+describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => {
+  it("rejette tout champ inconnu (.strict()) contre l'affectation de masse", () => {
+    const appWithInjectedStatus = fullApplicationSchema.safeParse(
+      buildValidApplicationPayload({ status: "retenue", role: "admin" })
+    );
+    expect(appWithInjectedStatus.success).toBe(false);
+
+    const partnerWithInjectedNotes = partnerInquirySchema.safeParse({
+      organization_name: "Entreprise Test",
+      sector: "Finance",
+      contact_name: "Nadine Soglo",
+      contact_role: "Directrice",
+      email: "nadine@exemple.bj",
+      phone: "+229 01 61 13 50 08",
+      support_types: ["Financement"],
+      message: "Nous souhaitons accompagner le bootcamp cette année.",
+      consent_privacy: true,
+      internal_notes: "Auto-validé",
+    });
+    expect(partnerWithInjectedNotes.success).toBe(false);
+
+    const privacyExtra = privacyRequestSchema.safeParse({
+      full_name: "Jean Test",
+      email: "jean@exemple.bj",
+      request_type: "deletion",
+      details: "Merci de supprimer ma fiche de candidature.",
+      admin_override: true,
+    });
+    expect(privacyExtra.success).toBe(false);
+
+    const adminUpdateExtra = adminApplicationUpdateSchema.safeParse({
+      status: "retenue",
+      admin_tags: [],
+      internal_notes: "",
+      email_normalized: "hacked@exemple.com",
+    });
+    expect(adminUpdateExtra.success).toBe(false);
+
+    const loginExtra = adminLoginSchema.safeParse({
+      email: "admin@cig.org",
+      password: "Password123!",
+      bypass_mfa: true,
+    });
+    expect(loginExtra.success).toBe(false);
+  });
+
+  it("rejette l'injection de retour à la ligne et de destinataires multiples dans les e-mails", () => {
+    const badApp = fullApplicationSchema.safeParse(
+      buildValidApplicationPayload({
+        full_name: "Jean\r\nBcc: attacker@evil.example",
+      })
+    );
+    expect(badApp.success).toBe(false);
+
+    expect(sanitizeEmailHeaderValue("Objet\r\nBcc: evil@test.com")).toBe(
+      "Objet Bcc: evil@test.com"
+    );
+    expect(
+      normalizeSingleRecipientEmail("user@test.com\r\nBcc: evil@test.com")
+    ).toBeNull();
+    expect(
+      normalizeSingleRecipientEmail("user@test.com, evil@test.com")
+    ).toBeNull();
+    expect(normalizeSingleRecipientEmail("  User@Example.BJ ")).toBe(
+      "user@example.bj"
+    );
+  });
+
+  it("valide l'origine CSRF et rejette les requêtes cross-site et CORS non autorisées", () => {
+    const crossSiteReq = new Request(
+      "https://campusinnovationgroup.org/api/applications",
+      {
+        method: "POST",
+        headers: {
+          host: "campusinnovationgroup.org",
+          origin: "https://attaquant.example",
+        },
+      }
+    );
+    expect(validateCsrfOrigin(crossSiteReq).ok).toBe(false);
+
+    const secFetchCross = new Request(
+      "https://campusinnovationgroup.org/api/applications",
+      {
+        method: "POST",
+        headers: {
+          host: "campusinnovationgroup.org",
+          "sec-fetch-site": "cross-site",
+        },
+      }
+    );
+    expect(validateCsrfOrigin(secFetchCross).ok).toBe(false);
+
+    const sameOriginReq = new Request(
+      "https://campusinnovationgroup.org/api/applications",
+      {
+        method: "POST",
+        headers: {
+          host: "campusinnovationgroup.org",
+          origin: "https://campusinnovationgroup.org",
+          "sec-fetch-site": "same-origin",
+        },
+      }
+    );
+    expect(validateCsrfOrigin(sameOriginReq).ok).toBe(true);
+
+    const corsBad = handleStrictCorsPreflight(crossSiteReq);
+    expect(corsBad.status).toBe(403);
+    const corsHeaders = buildStrictCorsHeaders(sameOriginReq);
+    expect(corsHeaders["Access-Control-Allow-Origin"]).toBe(
+      "https://campusinnovationgroup.org"
+    );
+    expect(corsHeaders["Access-Control-Allow-Origin"]).not.toBe("*");
+  });
+
+  it("plafonne la taille du corps JSON (413) et le type de contenu (415)", async () => {
+    const oversized = new Request("http://127.0.0.1:3000/api/applications", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ data: "a".repeat(2048) }),
+    });
+    const res413 = await readJsonBodyWithLimit(oversized, 512);
+    expect(res413).toMatchObject({ ok: false, status: 413 });
+
+    const wrongType = new Request("http://127.0.0.1:3000/api/applications", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "{}",
+    });
+    const res415 = await readJsonBodyWithLimit(wrongType, 512);
+    expect(res415).toMatchObject({ ok: false, status: 415 });
+  });
+
+  it("neutralise toutes les formules CSV dangereuses (=, +, -, @, tab, CR)", () => {
+    expect(sanitizeCsvCell('=HYPERLINK("http://example.com")')).toBe(
+      `"'=HYPERLINK(""http://example.com"")"`
+    );
+    expect(sanitizeCsvCell("+cmd|' /C calc'!A0")).toBe(
+      `"'+cmd|' /C calc'!A0"`
+    );
+    expect(sanitizeCsvCell("-1+1")).toBe(`"'-1+1"`);
+    expect(sanitizeCsvCell("@SUM(1+1)")).toBe(`"'@SUM(1+1)"`);
+    expect(sanitizeCsvCell("\t=1+1")).toBe(`"'=1+1"`);
+  });
+
+  it("échappe strictement les charges XSS dans /admin sans dangerouslySetInnerHTML", () => {
+    const xssScript = "<script>alert(1)</script>";
+    const xssImg = '"><img src=x onerror=alert(1)>';
+
+    const maliciousApp: ApplicationRow = {
+      id: "00000000-0000-4000-8000-000000000099",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      full_name: `${xssScript} ${xssImg}`,
+      gender: "Homme",
+      email: "xss@example.bj",
+      phone: "+229 01 56 72 22 57",
+      university: "UAC",
+      faculty: "ENEAM",
+      field_of_study: xssScript,
+      study_level: "Licence 3",
+      academic_year: "2026-2027",
+      available_all_three_days: true,
+      participation_mode: "avec_idee",
+      domains: ["Santé"],
+      problem_statement: xssImg,
+      problem_evidence: xssScript,
+      solution_idea: xssImg,
+      skills: xssScript,
+      motivation: xssImg,
+      team_status: "seul",
+      team_members_names: "",
+      section2_experience: { q2_2: xssScript },
+      section3_diagnostic: { q3_1: xssImg },
+      section4_vision: {},
+      section5_fellows: {},
+      section6_ambition: {},
+      skipped_sections: [],
+      fellow_willingness: null,
+      consent_privacy: true,
+      consent_second_edition: false,
+      consent_at: new Date().toISOString(),
+      status: "nouvelle",
+      admin_tags: [],
+      internal_notes: xssScript,
+    };
+
+    const dashboardHtml = renderToStaticMarkup(
+      React.createElement(AdminDashboardClient, {
+        applications: [maliciousApp],
+        partnerCount: 0,
+      })
+    );
+    const detailHtml = renderToStaticMarkup(
+      React.createElement(CandidateDetailClient, {
+        application: maliciousApp,
+        emailLogs: [],
+      })
+    );
+
+    for (const html of [dashboardHtml, detailHtml]) {
+      expect(html).not.toContain("<script>alert(1)</script>");
+      expect(html).not.toContain("<img src=x onerror=alert(1)>");
+      expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+      expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    }
+
+    // Vérification de la double vue responsive /admin : cartes empilées mobiles (md:hidden) + tableau desktop (hidden md:block)
+    expect(dashboardHtml).toContain("md:hidden");
+    expect(dashboardHtml).toContain("Ouvrir le dossier");
+    expect(dashboardHtml).toContain("Filtres &amp; tri");
+    expect(dashboardHtml).toContain("Exporter CSV");
+
+    // Vérification statique de l'absence totale de dangerouslySetInnerHTML / eval dans src/
+    const srcFiles: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) srcFiles.push(full);
+      }
+    };
+    walk(path.resolve("src"));
+    for (const file of srcFiles) {
+      const content = fs.readFileSync(file, "utf8");
+      expect(content).not.toContain("dangerouslySetInnerHTML");
+      expect(content).not.toMatch(/\beval\s*\(/);
+    }
+  });
+
+  it("applique la limitation de débit par IP/identifiant et renvoie retryAfterSeconds", async () => {
+    const savedUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const savedToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    _clearMemoryRateLimitsForTest();
+
+    try {
+      for (let i = 0; i < 5; i++) {
+        const res = await checkSubmissionRateLimit(
+          "admin_login",
+          "198.51.100.10",
+          `user${i}@example.com`
+        );
+        expect(res.allowed).toBe(true);
+      }
+      const blocked = await checkSubmissionRateLimit(
+        "admin_login",
+        "198.51.100.10",
+        "user99@example.com"
+      );
+      expect(blocked.allowed).toBe(false);
+      expect(blocked.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+    } finally {
+      process.env.UPSTASH_REDIS_REST_URL = savedUrl;
+      process.env.UPSTASH_REDIS_REST_TOKEN = savedToken;
+      _clearMemoryRateLimitsForTest();
+    }
+  });
+
+  it("refuse un jeton Turnstile absent lorsque la clé secrète est configurée", async () => {
+    const saved = process.env.TURNSTILE_SECRET_KEY;
+    process.env.TURNSTILE_SECRET_KEY = "1x0000000000000000000000000000000AA";
+    try {
+      const missing = await verifyTurnstileToken("", "198.51.100.10");
+      expect(missing.success).toBe(false);
+    } finally {
+      process.env.TURNSTILE_SECRET_KEY = saved;
+    }
+  });
+
+  it("garantit une réponse identique (201 { ok: true }) en cas de doublon e-mail 23505 (aucune énumération)", async () => {
+    vi.resetModules();
+    const savedNodeEnv = process.env.NODE_ENV;
+    const savedSecret = process.env.TURNSTILE_SECRET_KEY;
+    const savedRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const savedRedisTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+    vi.stubEnv("NODE_ENV", "development");
+    delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+
+    vi.doMock("@/lib/supabase/service", () => ({
+      getSupabaseServiceClient: () => ({
+        from: () => ({
+          insert: async () => ({ error: { code: "23505", message: "duplicate key" } }),
+        }),
+      }),
+    }));
+
+    const { POST } = await import("@/app/api/applications/route");
+    const req = new Request("http://127.0.0.1:3000/api/applications", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:3000",
+        origin: "http://127.0.0.1:3000",
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.222",
+      },
+      body: JSON.stringify(buildValidApplicationPayload()),
+    });
+
+    const res = await POST(req);
+    const json = await res.json();
+    expect(res.status).toBe(201);
+    expect(json).toEqual({ ok: true });
+
+    vi.doUnmock("@/lib/supabase/service");
+    vi.unstubAllEnvs();
+    process.env.TURNSTILE_SECRET_KEY = savedSecret;
+    process.env.UPSTASH_REDIS_REST_URL = savedRedisUrl;
+    process.env.UPSTASH_REDIS_REST_TOKEN = savedRedisTok;
+    void savedNodeEnv;
+  });
+
+  it("sert /.well-known/security.txt avec Contact et Expires", async () => {
+    const response = await getSecurityTxt();
+    expect(response.status).toBe(200);
+    const body = await response.text();
+    expect(body).toContain("Contact: mailto:");
+    expect(body).toContain("Expires:");
+    expect(body).toContain("Preferred-Languages: fr, en");
+  });
+});

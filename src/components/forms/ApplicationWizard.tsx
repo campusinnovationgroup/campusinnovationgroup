@@ -128,6 +128,45 @@ interface ApplicationWizardProps {
   turnstileSiteKey?: string;
 }
 
+function getScrollBehavior(): ScrollBehavior {
+  if (typeof window === "undefined") return "auto";
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+}
+
+function focusFieldByKey(fieldKey: string) {
+  window.setTimeout(() => {
+    const candidateIds = [fieldKey];
+    if (fieldKey === "gender") candidateIds.push("gender-Femme");
+    if (fieldKey === "available_all_three_days")
+      candidateIds.push("available_all_three_days-Oui");
+    if (fieldKey === "participation_mode")
+      candidateIds.push("participation_mode-avec_idee");
+    if (fieldKey === "team_status") candidateIds.push("team_status-seul");
+    if (fieldKey === "domains") {
+      candidateIds.push(
+        `domains-${APPLICATION_DOMAINS[0].replace(/[^a-zA-Z0-9]/g, "_")}`
+      );
+    }
+
+    for (const id of candidateIds) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
+        return;
+      }
+    }
+
+    const fallback = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (fallback) {
+      fallback.focus({ preventScroll: true });
+      fallback.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
+    }
+  }, 30);
+}
+
 export function ApplicationWizard({
   focusFellow = false,
   turnstileSiteKey,
@@ -146,10 +185,9 @@ export function ApplicationWizard({
   >({
     resolver: zodResolver(fullApplicationSchema),
     defaultValues: DEFAULT_VALUES,
-    mode: "onTouched",
+    mode: "onChange",
   });
 
-  // Restauration du brouillon non sensible depuis localStorage
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
@@ -159,16 +197,11 @@ export function ApplicationWizard({
         _skippedSteps?: string[];
       };
 
-      const {
-        _stepIndex,
-        _skippedSteps,
-        ...rest
-      } = parsed;
+      const { _stepIndex, _skippedSteps, ...rest } = parsed;
 
       form.reset({
         ...DEFAULT_VALUES,
         ...rest,
-        // Par sécurité, les données personnelles sensibles et consentements ne sont jamais restaurés automatiquement
         full_name: "",
         email: "",
         phone: "",
@@ -178,21 +211,25 @@ export function ApplicationWizard({
         honeypot: "",
       });
 
-      if (typeof _stepIndex === "number" && _stepIndex >= 0 && _stepIndex < STEPS.length) {
-        setStepIndex(_stepIndex);
-      }
+      setDraftRestored(true);
+      // Conserve l'étape 0 par sécurité afin que le candidat ressaisisse son identité effacée du brouillon
+      void _stepIndex;
       if (Array.isArray(_skippedSteps)) {
         setSkippedSteps(_skippedSteps);
       }
-      setDraftRestored(true);
     } catch {
       // Ignore les brouillons corrompus
     }
   }, [form]);
 
-  // Sauvegarde automatique du brouillon (hors données personnelles sensibles)
   useEffect(() => {
-    const subscription = form.watch((value) => {
+    const subscription = form.watch((value, info) => {
+      // Supprime immédiatement l'erreur d'un champ lorsqu'il est modifié afin
+      // d'éviter tout décalage vertical au moment du clic/tap sur le champ suivant.
+      if (info?.name) {
+        form.clearErrors(info.name);
+      }
+
       try {
         const safeDraft = {
           university: value.university,
@@ -238,24 +275,49 @@ export function ApplicationWizard({
     form.clearErrors();
 
     if (stepIndex === 0) {
-      const result = step1IdentitySchema.safeParse(values);
+      const result = step1IdentitySchema.safeParse({
+        full_name: values.full_name,
+        gender: values.gender,
+        email: values.email,
+        phone: values.phone,
+        university: values.university,
+        faculty: values.faculty,
+        field_of_study: values.field_of_study,
+        study_level: values.study_level,
+        academic_year: values.academic_year,
+      });
       if (!result.success) {
         for (const issue of result.error.issues) {
           const field = issue.path[0] as keyof FullApplicationFormValues;
           form.setError(field, { message: issue.message });
         }
+        const firstField = String(result.error.issues[0]?.path[0] ?? "");
+        if (firstField) focusFieldByKey(firstField);
         return false;
       }
       return true;
     }
 
     if (stepIndex === 1) {
-      const result = step2BootcampSchema.safeParse(values);
+      const result = step2BootcampSchema.safeParse({
+        available_all_three_days: values.available_all_three_days,
+        participation_mode: values.participation_mode,
+        domains: values.domains,
+        problem_statement: values.problem_statement,
+        problem_evidence: values.problem_evidence,
+        solution_idea: values.solution_idea,
+        skills: values.skills,
+        motivation: values.motivation,
+        team_status: values.team_status,
+        team_members_names: values.team_members_names,
+      });
       if (!result.success) {
         for (const issue of result.error.issues) {
           const field = issue.path[0] as keyof FullApplicationFormValues;
           form.setError(field, { message: issue.message });
         }
+        const firstField = String(result.error.issues[0]?.path[0] ?? "");
+        if (firstField) focusFieldByKey(firstField);
         return false;
       }
       return true;
@@ -265,10 +327,13 @@ export function ApplicationWizard({
       const res = step3ExperienceSchema.safeParse(values.section2);
       if (!res.success) {
         for (const issue of res.error.issues) {
-          form.setError(`section2.${String(issue.path[0])}` as keyof FullApplicationFormValues, {
-            message: issue.message,
-          });
+          form.setError(
+            `section2.${String(issue.path[0])}` as keyof FullApplicationFormValues,
+            { message: issue.message }
+          );
         }
+        const firstSubKey = String(res.error.issues[0]?.path[0] ?? "");
+        if (firstSubKey) focusFieldByKey(firstSubKey);
         return false;
       }
       return true;
@@ -278,10 +343,13 @@ export function ApplicationWizard({
       const res = step4DiagnosticSchema.safeParse(values.section3);
       if (!res.success) {
         for (const issue of res.error.issues) {
-          form.setError(`section3.${String(issue.path[0])}` as keyof FullApplicationFormValues, {
-            message: issue.message,
-          });
+          form.setError(
+            `section3.${String(issue.path[0])}` as keyof FullApplicationFormValues,
+            { message: issue.message }
+          );
         }
+        const firstSubKey = String(res.error.issues[0]?.path[0] ?? "");
+        if (firstSubKey) focusFieldByKey(firstSubKey);
         return false;
       }
       return true;
@@ -291,10 +359,13 @@ export function ApplicationWizard({
       const res = step5VisionSchema.safeParse(values.section4);
       if (!res.success) {
         for (const issue of res.error.issues) {
-          form.setError(`section4.${String(issue.path[0])}` as keyof FullApplicationFormValues, {
-            message: issue.message,
-          });
+          form.setError(
+            `section4.${String(issue.path[0])}` as keyof FullApplicationFormValues,
+            { message: issue.message }
+          );
         }
+        const firstSubKey = String(res.error.issues[0]?.path[0] ?? "");
+        if (firstSubKey) focusFieldByKey(firstSubKey);
         return false;
       }
       return true;
@@ -304,10 +375,13 @@ export function ApplicationWizard({
       const res = step6FellowsAmbitionSchema.safeParse(values.section5_6);
       if (!res.success) {
         for (const issue of res.error.issues) {
-          form.setError(`section5_6.${String(issue.path[0])}` as keyof FullApplicationFormValues, {
-            message: issue.message,
-          });
+          form.setError(
+            `section5_6.${String(issue.path[0])}` as keyof FullApplicationFormValues,
+            { message: issue.message }
+          );
         }
+        const firstSubKey = String(res.error.issues[0]?.path[0] ?? "");
+        if (firstSubKey) focusFieldByKey(firstSubKey);
         return false;
       }
       return true;
@@ -323,7 +397,7 @@ export function ApplicationWizard({
     const currentId = STEPS[stepIndex].id;
     setSkippedSteps((prev) => prev.filter((item) => item !== currentId));
     setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   const handleSkipOptionalStep = () => {
@@ -332,51 +406,59 @@ export function ApplicationWizard({
       prev.includes(currentId) ? prev : [...prev, currentId]
     );
     setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   const handlePrev = () => {
     setStepIndex((prev) => Math.max(0, prev - 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
-  const onSubmit = form.handleSubmit(async (data) => {
-    setSubmitError(null);
-    setIsSubmitting(true);
+  const onSubmit = form.handleSubmit(
+    async (data) => {
+      setSubmitError(null);
+      setIsSubmitting(true);
 
-    try {
-      const response = await fetch("/api/applications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...data,
-          skipped_sections: skippedSteps,
-        }),
-      });
+      try {
+        const response = await fetch("/api/applications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...data,
+            skipped_sections: skippedSteps,
+          }),
+        });
 
-      const payload = (await response.json()) as {
-        ok?: boolean;
-        error?: string;
-      };
+        const payload = (await response.json()) as {
+          ok?: boolean;
+          error?: string;
+        };
 
-      if (!response.ok || !payload.ok) {
+        if (!response.ok || !payload.ok) {
+          setSubmitError(
+            payload.error ||
+              "L'envoi n'a pas abouti. Veuillez vérifier vos réponses et réessayer."
+          );
+          return;
+        }
+
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        router.push("/postuler/confirmation");
+      } catch {
         setSubmitError(
-          payload.error ||
-            "L'envoi n'a pas abouti. Veuillez vérifier vos réponses et réessayer."
+          "Impossible de joindre le serveur. Vérifiez votre connexion Internet et réessayez."
         );
-        return;
+      } finally {
+        setIsSubmitting(false);
       }
-
-      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
-      router.push("/postuler/confirmation");
-    } catch {
-      setSubmitError(
-        "Impossible de joindre le serveur. Vérifiez votre connexion Internet et réessayez."
-      );
-    } finally {
-      setIsSubmitting(false);
+    },
+    (invalidErrors) => {
+      const firstKey = Object.keys(invalidErrors)[0];
+      if (firstKey) {
+        focusFieldByKey(firstKey);
+      }
     }
-  });
+  );
 
   const currentStep = STEPS[stepIndex];
   const progressPct = Math.round(((stepIndex + 1) / STEPS.length) * 100);
@@ -394,7 +476,7 @@ export function ApplicationWizard({
       )}
 
       {draftRestored && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-2.5 text-xs sm:text-sm text-[#8E6316]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-2.5 text-xs sm:text-sm text-[#78520E]">
           <span>
             Brouillon restauré (vos coordonnées personnelles doivent être
             ressaisies par sécurité).
@@ -402,7 +484,7 @@ export function ApplicationWizard({
           <button
             type="button"
             onClick={clearDraft}
-            className="inline-flex items-center gap-1 font-medium underline underline-offset-2 cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 font-medium underline underline-offset-2 cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Effacer le brouillon</span>
@@ -412,16 +494,19 @@ export function ApplicationWizard({
 
       {/* Barre de progression */}
       <div className="rounded-[16px] border border-[#E6DDF5] bg-white p-4 sm:p-5">
-        <div className="flex items-center justify-between text-xs sm:text-sm">
-          <span className="font-semibold text-[#6F42B8]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <span className="font-semibold text-[#6F42B8] break-words">
             Étape {stepIndex + 1} sur {STEPS.length} — {currentStep.title}
           </span>
-          <span className="tabular-nums text-[#6B6577]">{progressPct}%</span>
+          <span className="tabular-nums text-[#6B6577] shrink-0">
+            {progressPct}%
+          </span>
         </div>
 
         <div
-          className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EFEAF7]"
+          className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#EFEAF7]"
           role="progressbar"
+          aria-label="Progression du formulaire de candidature"
           aria-valuenow={progressPct}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -459,16 +544,41 @@ export function ApplicationWizard({
       <form
         onSubmit={onSubmit}
         noValidate
+        onFocusCapture={(event) => {
+          const target = event.target;
+          if (
+            !(
+              target instanceof HTMLInputElement ||
+              target instanceof HTMLTextAreaElement ||
+              target instanceof HTMLSelectElement
+            )
+          ) {
+            return;
+          }
+          window.requestAnimationFrame(() => {
+            const rect = target.getBoundingClientRect();
+            const stickyBar = document.getElementById("wizard-sticky-actions");
+            const bottomSafeLimit = stickyBar
+              ? stickyBar.getBoundingClientRect().top
+              : window.innerHeight;
+            const headerEl = document.querySelector("header");
+            const headerBottom = headerEl
+              ? Math.max(0, headerEl.getBoundingClientRect().bottom)
+              : 0;
+            if (rect.top < headerBottom + 8 || rect.bottom > bottomSafeLimit - 8) {
+              target.scrollIntoView({ block: "center", behavior: "auto" });
+            }
+          });
+        }}
         className="rounded-[18px] border border-[#E6DDF5] bg-white p-5 sm:p-8 shadow-[0_6px_28px_-12px_rgba(42,22,80,0.09)]"
       >
         <div className="mb-6 border-b border-[#EFEAF7] pb-4">
-          <h1 className="font-serif text-2xl sm:text-[1.7rem] font-semibold text-[#2A1650]">
+          <h1 className="font-serif text-[clamp(1.45rem,2vw+0.8rem,1.7rem)] font-semibold text-[#2A1650]">
             {currentStep.title}
           </h1>
           <p className="mt-1 text-sm text-[#6B6577]">{currentStep.subtitle}</p>
         </div>
 
-        {/* ÉTAPE 1 : Identité */}
         {stepIndex === 0 && (
           <div className="space-y-5">
             <FieldWrapper
@@ -480,6 +590,7 @@ export function ApplicationWizard({
               <Input
                 id="full_name"
                 autoComplete="name"
+                enterKeyHint="next"
                 aria-invalid={Boolean(errors.full_name)}
                 {...form.register("full_name")}
                 placeholder="Ex. Kossi Jean-Marc Ahouansou"
@@ -508,6 +619,8 @@ export function ApplicationWizard({
                 <Input
                   id="email"
                   type="email"
+                  inputMode="email"
+                  enterKeyHint="next"
                   autoComplete="email"
                   aria-invalid={Boolean(errors.email)}
                   {...form.register("email")}
@@ -525,6 +638,8 @@ export function ApplicationWizard({
                 <Input
                   id="phone"
                   type="tel"
+                  inputMode="tel"
+                  enterKeyHint="next"
                   autoComplete="tel"
                   aria-invalid={Boolean(errors.phone)}
                   {...form.register("phone")}
@@ -542,6 +657,7 @@ export function ApplicationWizard({
               >
                 <Input
                   id="university"
+                  enterKeyHint="next"
                   aria-invalid={Boolean(errors.university)}
                   {...form.register("university")}
                 />
@@ -555,6 +671,7 @@ export function ApplicationWizard({
               >
                 <Input
                   id="faculty"
+                  enterKeyHint="next"
                   aria-invalid={Boolean(errors.faculty)}
                   {...form.register("faculty")}
                 />
@@ -562,7 +679,7 @@ export function ApplicationWizard({
             </div>
 
             <div className="grid gap-5 sm:grid-cols-3">
-              <div className="sm:col-span-1">
+              <div className="min-w-0 sm:col-span-1">
                 <FieldWrapper
                   id="field_of_study"
                   label="Filière de formation"
@@ -571,6 +688,7 @@ export function ApplicationWizard({
                 >
                   <Input
                     id="field_of_study"
+                    enterKeyHint="next"
                     aria-invalid={Boolean(errors.field_of_study)}
                     {...form.register("field_of_study")}
                     placeholder="Ex. Gestion financière, Statistique..."
@@ -578,7 +696,7 @@ export function ApplicationWizard({
                 </FieldWrapper>
               </div>
 
-              <div className="sm:col-span-1">
+              <div className="min-w-0 sm:col-span-1">
                 <FieldWrapper
                   id="study_level"
                   label="Niveau d'études"
@@ -589,7 +707,7 @@ export function ApplicationWizard({
                     id="study_level"
                     aria-invalid={Boolean(errors.study_level)}
                     {...form.register("study_level")}
-                    className="flex h-11 w-full rounded-[12px] border border-[#D9D1E8] bg-white px-3.5 text-sm text-[#2A1650] focus-visible:border-[#6F42B8] focus-visible:outline-2 focus-visible:outline-[#6F42B8]/30"
+                    className="flex min-h-[44px] h-11 w-full rounded-[12px] border border-[#D9D1E8] bg-white px-3.5 text-base text-[#2A1650] focus-visible:border-[#6F42B8] focus-visible:outline-2 focus-visible:outline-[#6F42B8]/30"
                   >
                     <option value="">Sélectionner...</option>
                     {STUDY_LEVEL_OPTIONS.map((level) => (
@@ -601,7 +719,7 @@ export function ApplicationWizard({
                 </FieldWrapper>
               </div>
 
-              <div className="sm:col-span-1">
+              <div className="min-w-0 sm:col-span-1">
                 <FieldWrapper
                   id="academic_year"
                   label="Année académique"
@@ -610,6 +728,7 @@ export function ApplicationWizard({
                 >
                   <Input
                     id="academic_year"
+                    enterKeyHint="done"
                     aria-invalid={Boolean(errors.academic_year)}
                     {...form.register("academic_year")}
                     placeholder="2026-2027"
@@ -620,7 +739,6 @@ export function ApplicationWizard({
           </div>
         )}
 
-        {/* ÉTAPE 2 : Candidature au bootcamp */}
         {stepIndex === 1 && (
           <div className="space-y-6">
             <RadioGroupField
@@ -782,6 +900,7 @@ export function ApplicationWizard({
               >
                 <Input
                   id="team_members_names"
+                  enterKeyHint="done"
                   aria-invalid={Boolean(errors.team_members_names)}
                   {...form.register("team_members_names")}
                   placeholder="Nom 1, Nom 2, Nom 3..."
@@ -813,11 +932,19 @@ export function ApplicationWizard({
           </div>
         )}
 
-        {/* Barre d'actions */}
-        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-[#EFEAF7] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        {/* Barre d'actions collante en bas sur mobile et accessible au pouce */}
+        <div
+          id="wizard-sticky-actions"
+          className="sticky bottom-0 z-20 -mx-5 mt-8 flex flex-col-reverse gap-3 rounded-b-[18px] border-t border-[#EFEAF7] bg-white/95 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:bg-transparent sm:px-0 sm:pt-6 sm:pb-0 sm:backdrop-blur-none"
+        >
           <div className="flex items-center gap-3">
             {stepIndex > 0 && (
-              <Button type="button" variant="secondary" onClick={handlePrev}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handlePrev}
+                className="w-full sm:w-auto"
+              >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Précédent</span>
               </Button>
@@ -836,12 +963,20 @@ export function ApplicationWizard({
             )}
 
             {stepIndex < STEPS.length - 1 ? (
-              <Button type="button" onClick={handleNext}>
+              <Button
+                type="button"
+                onClick={handleNext}
+                className="w-full sm:w-auto"
+              >
                 <span>Suivant</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             ) : (
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full sm:w-auto"
+              >
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

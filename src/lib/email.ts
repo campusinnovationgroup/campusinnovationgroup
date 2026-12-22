@@ -1,6 +1,24 @@
 import { Resend } from "resend";
 import { siteConfig } from "@/config/site";
 
+const STRICT_SINGLE_EMAIL_REGEX =
+  /^[^\s@<>(),;:"\\[\]\r\n]+@[^\s@<>(),;:"\\[\]\r\n]+\.[^\s@<>(),;:"\\[\]\r\n]{2,}$/;
+
+export function sanitizeEmailHeaderValue(input: string): string {
+  return input
+    .replace(/[\r\n\0]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+export function normalizeSingleRecipientEmail(input: string): string | null {
+  const cleaned = sanitizeEmailHeaderValue(input).toLowerCase();
+  if (!STRICT_SINGLE_EMAIL_REGEX.test(cleaned)) {
+    return null;
+  }
+  return cleaned;
+}
+
 function escapeHtml(input: string): string {
   return input
     .replace(/&/g, "&amp;")
@@ -15,7 +33,7 @@ function getResendClient(): { resend: Resend; from: string } | null {
   if (!apiKey) {
     return null;
   }
-  const rawFrom = process.env.RESEND_FROM_EMAIL?.trim() || "";
+  const rawFrom = sanitizeEmailHeaderValue(process.env.RESEND_FROM_EMAIL ?? "");
   const isPlaceholder = rawFrom.includes("votre-domaine.org");
   if (isPlaceholder) {
     console.warn(
@@ -73,8 +91,16 @@ export async function sendApplicationConfirmationEmail(params: {
     return;
   }
 
-  const safeName = escapeHtml(params.fullName);
-  const subject = "Confirmation de réception — Candidature Campus Innovation Group";
+  const recipient = normalizeSingleRecipientEmail(params.to);
+  if (!recipient) {
+    console.warn("[Email] Destinataire invalide ignoré.");
+    return;
+  }
+
+  const safeName = escapeHtml(sanitizeEmailHeaderValue(params.fullName));
+  const subject = sanitizeEmailHeaderValue(
+    "Confirmation de réception — Candidature Campus Innovation Group"
+  );
   const bodyHtml = `
     <p>Bonjour ${safeName},</p>
     <p>Nous confirmons la bonne réception de votre candidature pour la phase pilote de <strong>Campus Innovation Group</strong> à l'ENEAM (Université d'Abomey-Calavi).</p>
@@ -91,15 +117,15 @@ export async function sendApplicationConfirmationEmail(params: {
   try {
     const { error } = await client.resend.emails.send({
       from: client.from,
-      to: params.to,
+      to: recipient,
       subject,
       html: renderEmailShell("Candidature enregistrée", bodyHtml),
     });
     if (error) {
-      console.error("[Email] Refus Resend confirmation candidature:", error);
+      console.error("[Email] Refus Resend confirmation candidature.");
     }
-  } catch (error) {
-    console.error("[Email] Échec envoi confirmation candidature:", error);
+  } catch {
+    console.error("[Email] Échec envoi confirmation candidature.");
   }
 }
 
@@ -114,10 +140,18 @@ export async function sendPartnerConfirmationEmail(params: {
     return;
   }
 
-  const subject = "Demande de partenariat reçue — Campus Innovation Group";
+  const recipient = normalizeSingleRecipientEmail(params.to);
+  if (!recipient) {
+    console.warn("[Email] Destinataire partenaire invalide ignoré.");
+    return;
+  }
+
+  const subject = sanitizeEmailHeaderValue(
+    "Demande de partenariat reçue — Campus Innovation Group"
+  );
   const bodyHtml = `
-    <p>Bonjour ${escapeHtml(params.contactName)},</p>
-    <p>Nous vous remercions pour l'intérêt porté par <strong>${escapeHtml(params.organizationName)}</strong> à l'initiative <strong>Campus Innovation Group</strong>.</p>
+    <p>Bonjour ${escapeHtml(sanitizeEmailHeaderValue(params.contactName))},</p>
+    <p>Nous vous remercions pour l'intérêt porté par <strong>${escapeHtml(sanitizeEmailHeaderValue(params.organizationName))}</strong> à l'initiative <strong>Campus Innovation Group</strong>.</p>
     <p>Votre proposition de partenariat a bien été transmise à notre équipe coordinatrice. Nous vous recontacterons prochainement afin d'échanger sur les modalités de collaboration.</p>
     <p style="margin-top:20px;">Cordialement,<br><strong>L'équipe Campus Innovation Group</strong></p>
   `;
@@ -125,15 +159,15 @@ export async function sendPartnerConfirmationEmail(params: {
   try {
     const { error } = await client.resend.emails.send({
       from: client.from,
-      to: params.to,
+      to: recipient,
       subject,
       html: renderEmailShell("Proposition de partenariat reçue", bodyHtml),
     });
     if (error) {
-      console.error("[Email] Refus Resend confirmation partenaire:", error);
+      console.error("[Email] Refus Resend confirmation partenaire.");
     }
-  } catch (error) {
-    console.error("[Email] Échec envoi confirmation partenaire:", error);
+  } catch {
+    console.error("[Email] Échec envoi confirmation partenaire.");
   }
 }
 
@@ -142,9 +176,12 @@ export async function sendAdminNotificationEmail(params: {
   summaryLines: string[];
 }): Promise<void> {
   const client = getResendClient();
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+  const adminEmail = normalizeSingleRecipientEmail(
+    process.env.ADMIN_NOTIFICATION_EMAIL ?? ""
+  );
   if (!client || !adminEmail) return;
 
+  const safeSubject = sanitizeEmailHeaderValue(params.subject).slice(0, 180);
   const listItems = params.summaryLines
     .map((line) => `<li>${escapeHtml(line)}</li>`)
     .join("");
@@ -153,17 +190,17 @@ export async function sendAdminNotificationEmail(params: {
     const { error } = await client.resend.emails.send({
       from: client.from,
       to: adminEmail,
-      subject: params.subject,
+      subject: safeSubject,
       html: renderEmailShell(
-        params.subject,
+        safeSubject,
         `<p>Une nouvelle soumission vient d'être enregistrée sur la plateforme CIG :</p><ul style="padding-left:20px;">${listItems}</ul><p>Consultez l'espace <a href="${escapeHtml(siteConfig.url)}/admin" style="color:#6F42B8;">/admin</a> pour voir le dossier complet.</p>`
       ),
     });
     if (error) {
-      console.error("[Email] Refus Resend notification interne:", error);
+      console.error("[Email] Refus Resend notification interne.");
     }
-  } catch (error) {
-    console.error("[Email] Échec notification interne:", error);
+  } catch {
+    console.error("[Email] Échec notification interne.");
   }
 }
 
@@ -172,30 +209,61 @@ export async function sendDecisionEmail(params: {
   subject: string;
   bodyText: string;
 }): Promise<{ id: string | null; simulated: boolean }> {
+  const recipient = normalizeSingleRecipientEmail(params.to);
+  if (!recipient) {
+    throw new Error("Adresse e-mail du destinataire invalide.");
+  }
+
+  const safeSubject = sanitizeEmailHeaderValue(params.subject);
+  if (safeSubject.length < 3) {
+    throw new Error("Objet du message invalide.");
+  }
+
   const client = getResendClient();
   if (!client) {
     if (process.env.NODE_ENV === "production") {
-      throw new Error("RESEND_API_KEY manquante pour envoyer un e-mail de décision.");
+      throw new Error(
+        "RESEND_API_KEY manquante pour envoyer un e-mail de décision."
+      );
     }
-    console.info("[Email DEV] Simulation d'envoi de décision vers:", params.to);
+    console.info("[Email DEV] Simulation d'envoi de décision exécutée.");
     return { id: "dev-simulated", simulated: true };
   }
 
   const paragraphs = params.bodyText
     .split(/\n{2,}/)
-    .map((p) => `<p style="margin:0 0 14px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
+    .map(
+      (p) =>
+        `<p style="margin:0 0 14px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`
+    )
     .join("");
 
   const { data, error } = await client.resend.emails.send({
     from: client.from,
-    to: params.to,
-    subject: params.subject,
-    html: renderEmailShell(params.subject, paragraphs),
+    to: recipient,
+    subject: safeSubject,
+    html: renderEmailShell(safeSubject, paragraphs),
   });
 
   if (error) {
-    throw new Error(`Resend error: ${error.message}`);
+    throw new Error("Échec d'envoi via Resend.");
   }
 
   return { id: data?.id ?? null, simulated: false };
+}
+
+export async function sendPrivacyRequestAdminEmail(params: {
+  fullName: string;
+  requesterEmail: string;
+  requestTypeLabel: string;
+  details: string;
+}): Promise<void> {
+  await sendAdminNotificationEmail({
+    subject: `Demande APDP (${params.requestTypeLabel}) — CIG`,
+    summaryLines: [
+      `Type : ${params.requestTypeLabel}`,
+      `Demandeur : ${params.fullName} (${params.requesterEmail})`,
+      `Précisions : ${params.details.slice(0, 600)}`,
+    ],
+  });
 }

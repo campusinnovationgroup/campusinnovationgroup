@@ -51,7 +51,7 @@ export default function OpenGraphImage() {
                 fontSize: "15px",
                 fontWeight: 600,
                 letterSpacing: "2.5px",
-                color: "#8E6316",
+                color: "#78520E",
               }}
             >
               {siteConfig.hero.eyebrow}

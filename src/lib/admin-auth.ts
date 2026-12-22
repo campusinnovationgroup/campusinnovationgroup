@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseServerAuthClient } from "@/lib/supabase/server";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
+import { UUID_REGEX } from "@/lib/request-security";
 
 export const DEFAULT_ADMIN_SESSION_MAX_AGE_SECONDS = 3600; // 1 heure
 
@@ -42,6 +43,39 @@ export function isSessionExpired(
   return nowMs - signedInMs > maxAgeSeconds * 1000;
 }
 
+/**
+ * Empêche toute redirection ouverte sur /admin/login ou /admin/mfa :
+ * seules les routes internes connues de l'administration sont acceptées.
+ */
+export function sanitizeAdminRedirectPath(
+  rawNext: string | null | undefined
+): string {
+  if (!rawNext || typeof rawNext !== "string") {
+    return "/admin";
+  }
+  const trimmed = rawNext.trim();
+  if (!trimmed.startsWith("/admin") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return "/admin";
+  }
+  if (trimmed === "/admin" || trimmed === "/admin/partenaires" || trimmed === "/admin/audit") {
+    return trimmed;
+  }
+  const candidateMatch = /^\/admin\/candidats\/([0-9a-f-]+)$/i.exec(trimmed);
+  if (candidateMatch && UUID_REGEX.test(candidateMatch[1])) {
+    return `/admin/candidats/${candidateMatch[1]}`;
+  }
+  return "/admin";
+}
+
+export function getAdminCookieOptions(isHttps: boolean) {
+  return {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: isHttps,
+  };
+}
+
 export type AdminAuthCheckResult =
   | {
       authorized: true;
@@ -50,7 +84,12 @@ export type AdminAuthCheckResult =
     }
   | {
       authorized: false;
-      reason: "unauthenticated" | "not_allowlisted" | "mfa_required" | "session_expired" | "misconfigured";
+      reason:
+        | "unauthenticated"
+        | "not_allowlisted"
+        | "mfa_required"
+        | "session_expired"
+        | "misconfigured";
       statusCode: 401 | 403 | 500;
     };
 
@@ -76,7 +115,13 @@ export function evaluateAdminAccess(params: {
     return { authorized: false, reason: "not_allowlisted", statusCode: 403 };
   }
 
-  if (isSessionExpired(params.user.last_sign_in_at, params.nowMs, params.maxAgeSeconds)) {
+  if (
+    isSessionExpired(
+      params.user.last_sign_in_at,
+      params.nowMs,
+      params.maxAgeSeconds
+    )
+  ) {
     return { authorized: false, reason: "session_expired", statusCode: 401 };
   }
 
@@ -121,14 +166,19 @@ export async function logAdminAudit(params: {
   adminUserId?: string | null;
   adminEmail: string;
   action:
+    | "login_success"
+    | "login_failed"
+    | "logout"
     | "view_dashboard"
     | "view_application"
     | "update_application"
+    | "delete_application"
+    | "export_candidate_data"
     | "export_csv"
     | "send_decision_email"
     | "view_partners"
     | "update_partner";
-  targetType: "application" | "partner" | "export" | "dashboard";
+  targetType: "application" | "partner" | "export" | "dashboard" | "auth";
   targetId?: string | null;
   metadata?: Record<string, unknown>;
   ipAddress?: string | null;
@@ -144,7 +194,7 @@ export async function logAdminAudit(params: {
       metadata: params.metadata ?? {},
       ip_address: params.ipAddress ?? null,
     });
-  } catch (error) {
-    console.error("[Audit] Erreur lors de l'enregistrement du journal d'audit:", error);
+  } catch {
+    console.error("[Audit] Erreur lors de l'enregistrement du journal d'audit.");
   }
 }

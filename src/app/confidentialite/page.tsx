@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { PrivacyRequestForm } from "@/components/legal/PrivacyRequestForm";
 
 export const metadata: Metadata = {
   title: "Politique de confidentialité",
@@ -11,24 +12,34 @@ export const metadata: Metadata = {
     "Politique de protection des données personnelles de Campus Innovation Group, conforme au cadre légal béninois (Code du numérique, APDP).",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function ConfidentialitePage() {
+  const turnstileSiteKey =
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+    process.env.TURNSTILE_SITE_KEY ||
+    "";
+
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-white pt-28 pb-16 sm:pt-32 sm:pb-24">
+      <main
+        id="contenu-principal"
+        className="flex-1 bg-white pt-28 pb-16 sm:pt-32 sm:pb-24"
+      >
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Retour à l&apos;accueil</span>
           </Link>
 
-          <h1 className="mt-6 font-serif text-3xl sm:text-4xl font-semibold text-[#2A1650]">
+          <h1 className="mt-4 font-serif text-[clamp(1.65rem,2.5vw+0.85rem,2.25rem)] font-semibold text-[#2A1650]">
             Politique de confidentialité
           </h1>
-          <p className="mt-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-3 text-sm text-[#8E6316]">
+          <p className="mt-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-3 text-sm text-[#78520E]">
             Texte de départ établi dans l&apos;esprit du Code du numérique de la
             République du Bénin (Livre V relatif à la protection des données à
             caractère personnel, sous le contrôle de l&apos;APDP). À faire
@@ -36,7 +47,7 @@ export default function ConfidentialitePage() {
           </p>
 
           <div className="mt-8 space-y-8 text-sm sm:text-[15px] leading-relaxed text-[#2A1650]">
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 1. Responsable de la collecte
               </h2>
@@ -46,7 +57,7 @@ export default function ConfidentialitePage() {
                 phase pilote dont la constitution juridique est en cours). Contact :{" "}
                 <a
                   href={`mailto:${siteConfig.contact.email}`}
-                  className="text-[#6F42B8] hover:underline"
+                  className="inline-block py-2 break-all text-[#6F42B8] hover:underline"
                 >
                   {siteConfig.contact.email}
                 </a>
@@ -54,7 +65,7 @@ export default function ConfidentialitePage() {
               </p>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 2. Données collectées et finalités
               </h2>
@@ -86,7 +97,7 @@ export default function ConfidentialitePage() {
               </p>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 3. Sécurité et confidentialité des accès
               </h2>
@@ -101,7 +112,7 @@ export default function ConfidentialitePage() {
               </p>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 4. Durée de conservation
               </h2>
@@ -113,22 +124,24 @@ export default function ConfidentialitePage() {
               </p>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
                 5. Vos droits (Code du numérique / APDP Bénin)
               </h2>
               <p className="text-[#6B6577]">
                 Vous disposez d&apos;un droit d&apos;accès, de rectification,
                 d&apos;opposition et de suppression des données vous concernant.
-                Pour exercer ces droits, écrivez à{" "}
+                Pour exercer ces droits, utilisez le formulaire ci-dessous ou écrivez
+                à{" "}
                 <a
                   href={`mailto:${siteConfig.contact.email}`}
-                  className="text-[#6F42B8] hover:underline"
+                  className="inline-block py-2 break-all text-[#6F42B8] hover:underline"
                 >
                   {siteConfig.contact.email}
                 </a>
                 .
               </p>
+              <PrivacyRequestForm turnstileSiteKey={turnstileSiteKey} />
             </section>
           </div>
         </div>

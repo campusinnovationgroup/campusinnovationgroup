@@ -1,12 +1,20 @@
 import { NextResponse } from "next/server";
 import { verifyAdminSession, logAdminAudit } from "@/lib/admin-auth";
+import { checkSubmissionRateLimit } from "@/lib/rate-limit";
+import {
+  handleStrictCorsPreflight,
+  readJsonBodyWithLimit,
+  UUID_REGEX,
+  validateCsrfOrigin,
+} from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import { adminDecisionEmailSchema } from "@/lib/validation";
 import { sendDecisionEmail } from "@/lib/email";
 import { getClientIp } from "@/lib/utils";
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function OPTIONS(request: Request) {
+  return handleStrictCorsPreflight(request);
+}
 
 export async function POST(
   request: Request,
@@ -20,6 +28,14 @@ export async function POST(
     );
   }
 
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { ok: false, error: csrf.error },
+      { status: 403 }
+    );
+  }
+
   const { id } = await context.params;
   if (!UUID_REGEX.test(id)) {
     return NextResponse.json(
@@ -28,17 +44,32 @@ export async function POST(
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
+  const ip = getClientIp(request);
+  const rateLimit = await checkSubmissionRateLimit("admin_email", ip, auth.email);
+  if (!rateLimit.allowed) {
     return NextResponse.json(
-      { ok: false, error: "Corps de requête invalide." },
-      { status: 400 }
+      {
+        ok: false,
+        error: "Trop d'e-mails envoyés récemment. Merci de patienter.",
+      },
+      {
+        status: 429,
+        headers: rateLimit.retryAfterSeconds
+          ? { "Retry-After": String(rateLimit.retryAfterSeconds) }
+          : undefined,
+      }
     );
   }
 
-  const parsed = adminDecisionEmailSchema.safeParse(body);
+  const bodyResult = await readJsonBodyWithLimit(request, 32_768);
+  if (!bodyResult.ok) {
+    return NextResponse.json(
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status }
+    );
+  }
+
+  const parsed = adminDecisionEmailSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -88,19 +119,18 @@ export async function POST(
       targetType: "application",
       targetId: application.id,
       metadata: {
-        recipient_email: application.email,
-        subject: parsed.data.subject,
+        decision_status: parsed.data.decision_status ?? application.status,
         simulated: sendResult.simulated,
       },
-      ipAddress: getClientIp(request),
+      ipAddress: ip,
     });
 
     return NextResponse.json({
       ok: true,
       simulated: sendResult.simulated,
     });
-  } catch (err) {
-    console.error("[Admin Decision Email] Exception:", err);
+  } catch {
+    console.error("[Admin Decision Email] Exception serveur.");
     return NextResponse.json(
       {
         ok: false,

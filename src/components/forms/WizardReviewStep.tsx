@@ -42,31 +42,33 @@ export function WizardReviewStep({
             <button
               type="button"
               onClick={() => onJumpToStep(0)}
-              className="text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
+              className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
             >
               Modifier
             </button>
           </div>
-          <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-            <div>
+          <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+            <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">Nom et prénoms</dt>
-              <dd className="font-medium text-[#2A1650]">{values.full_name || "—"}</dd>
+              <dd className="break-words font-medium text-[#2A1650]">
+                {values.full_name || "—"}
+              </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">E-mail / Téléphone</dt>
-              <dd className="font-medium text-[#2A1650]">
+              <dd className="break-all font-medium text-[#2A1650]">
                 {values.email || "—"} · {values.phone || "—"}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">Établissement</dt>
-              <dd className="font-medium text-[#2A1650]">
+              <dd className="break-words font-medium text-[#2A1650]">
                 {values.faculty} — {values.university}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">Filière et niveau</dt>
-              <dd className="font-medium text-[#2A1650]">
+              <dd className="break-words font-medium text-[#2A1650]">
                 {values.field_of_study} ({values.study_level}, {values.academic_year})
               </dd>
             </div>
@@ -81,17 +83,17 @@ export function WizardReviewStep({
             <button
               type="button"
               onClick={() => onJumpToStep(1)}
-              className="text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
+              className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
             >
               Modifier
             </button>
           </div>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div>
+          <dl className="mt-2 space-y-2 text-sm">
+            <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">
                 Disponibilité 3 jours / Participation
               </dt>
-              <dd className="font-medium text-[#2A1650]">
+              <dd className="break-words font-medium text-[#2A1650]">
                 {values.available_all_three_days} ·{" "}
                 {values.participation_mode === "avec_idee"
                   ? "Avec une idée"
@@ -102,15 +104,17 @@ export function WizardReviewStep({
                   : "Seul(e)"}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">Domaines sélectionnés</dt>
-              <dd className="font-medium text-[#2A1650]">
+              <dd className="break-words font-medium text-[#2A1650]">
                 {values.domains.join(", ") || "—"}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">Problème à résoudre</dt>
-              <dd className="text-[#2A1650]">{values.problem_statement || "—"}</dd>
+              <dd className="break-words text-[#2A1650]">
+                {values.problem_statement || "—"}
+              </dd>
             </div>
           </dl>
         </div>
@@ -119,7 +123,7 @@ export function WizardReviewStep({
           <h3 className="font-serif text-base font-semibold text-[#2A1650]">
             Étapes facultatives (Sections 2 à 6)
           </h3>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 text-xs sm:text-sm">
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 text-xs sm:text-sm">
             {[
               { key: "section2", label: "Étape 3 — Parcours entrepreneurial", idx: 2 },
               { key: "section3", label: "Étape 4 — Diagnostic écosystème", idx: 3 },
@@ -130,9 +134,9 @@ export function WizardReviewStep({
               return (
                 <div
                   key={item.key}
-                  className="flex items-center justify-between rounded-[10px] border border-[#EFEAF7] px-3 py-2"
+                  className="flex min-h-[48px] items-center justify-between gap-2 rounded-[10px] border border-[#EFEAF7] px-3 py-2"
                 >
-                  <span className="text-[#2A1650]">
+                  <span className="min-w-0 break-words text-[#2A1650]">
                     {item.label}{" "}
                     <span className="text-xs text-[#6B6577]">
                       ({skipped ? "passée" : "renseignée ou ouverte"})
@@ -141,7 +145,7 @@ export function WizardReviewStep({
                   <button
                     type="button"
                     onClick={() => onJumpToStep(item.idx)}
-                    className="text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
+                    className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
                   >
                     Ouvrir
                   </button>
@@ -166,7 +170,10 @@ export function WizardReviewStep({
 
       {/* Consentements */}
       <div className="space-y-4 rounded-[14px] border border-[#DDD2F2] bg-[#F6F4FA] p-4 sm:p-5">
-        <label className="flex items-start gap-3 text-sm text-[#2A1650] cursor-pointer">
+        <label
+          htmlFor="consent_privacy"
+          className="flex min-h-[48px] items-start gap-3 text-sm text-[#2A1650] cursor-pointer"
+        >
           <Checkbox
             id="consent_privacy"
             checked={Boolean(values.consent_privacy)}
@@ -177,7 +184,7 @@ export function WizardReviewStep({
             }
             className="mt-0.5"
           />
-          <span className="leading-relaxed">
+          <span className="min-w-0 break-words leading-relaxed">
             J&apos;accepte que mes données personnelles soient collectées et
             traitées par Campus Innovation Group dans le cadre de la sélection et
             de l&apos;organisation du programme, conformément à la{" "}
@@ -185,7 +192,7 @@ export function WizardReviewStep({
               href="/confidentialite"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-[#6F42B8] underline underline-offset-2"
+              className="inline-block py-1 font-medium text-[#6F42B8] underline underline-offset-2"
             >
               politique de confidentialité
             </Link>
@@ -198,7 +205,10 @@ export function WizardReviewStep({
           </p>
         )}
 
-        <label className="flex items-start gap-3 text-sm text-[#2A1650] cursor-pointer">
+        <label
+          htmlFor="consent_second_edition"
+          className="flex min-h-[48px] items-start gap-3 text-sm text-[#2A1650] cursor-pointer"
+        >
           <Checkbox
             id="consent_second_edition"
             checked={Boolean(values.consent_second_edition)}
@@ -207,7 +217,7 @@ export function WizardReviewStep({
             }
             className="mt-0.5"
           />
-          <span className="leading-relaxed text-[#6B6577]">
+          <span className="min-w-0 break-words leading-relaxed text-[#6B6577]">
             J&apos;accepte d&apos;être recontacté(e) par Campus Innovation Group
             lors du lancement de la 2e édition et des activités de la communauté
             (facultatif).

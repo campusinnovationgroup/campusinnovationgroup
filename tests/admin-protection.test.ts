@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { User } from "@supabase/supabase-js";
 import { resolveAdminRouteDecision } from "@/lib/admin-middleware";
-import { parseAdminAllowlist } from "@/lib/admin-auth";
+import {
+  parseAdminAllowlist,
+  sanitizeAdminRedirectPath,
+} from "@/lib/admin-auth";
 
 function createMockUser(overrides: Partial<User> = {}): User {
   return {
@@ -29,16 +32,22 @@ describe("Protection des routes /admin et /api/admin", () => {
     expect(decision).toEqual({ action: "redirect", pathname: "/admin/login" });
   });
 
-  it("renvoie 401 sur /api/admin/* sans session", () => {
-    const decision = resolveAdminRouteDecision({
-      pathname: "/api/admin/export",
-      user: null,
-      aal: null,
-      allowlist,
-    });
-    expect(decision.action).toBe("json_error");
-    if (decision.action === "json_error") {
-      expect(decision.status).toBe(401);
+  it("renvoie 401 sur /api/admin/* sans session (y compris /api/admin/auth/mfa)", () => {
+    for (const pathname of [
+      "/api/admin/export",
+      "/api/admin/applications/00000000-0000-4000-8000-000000000002",
+      "/api/admin/auth/mfa",
+    ]) {
+      const decision = resolveAdminRouteDecision({
+        pathname,
+        user: null,
+        aal: null,
+        allowlist,
+      });
+      expect(decision.action).toBe("json_error");
+      if (decision.action === "json_error") {
+        expect(decision.status).toBe(401);
+      }
     }
   });
 
@@ -58,7 +67,8 @@ describe("Protection des routes /admin et /api/admin", () => {
     });
 
     const apiDecision = resolveAdminRouteDecision({
-      pathname: "/api/admin/applications/123",
+      pathname:
+        "/api/admin/applications/00000000-0000-4000-8000-000000000002",
       user,
       aal: "aal2",
       allowlist,
@@ -69,24 +79,32 @@ describe("Protection des routes /admin et /api/admin", () => {
     }
   });
 
-  it("exige le niveau MFA aal2 avant d'accéder aux données /admin", () => {
+  it("exige le niveau MFA aal2 pour les données /admin mais autorise la vérification sur /admin/mfa et /api/admin/auth/mfa", () => {
     const user = createMockUser();
 
     const pageDecision = resolveAdminRouteDecision({
-      pathname: "/admin/candidats/abc",
+      pathname: "/admin/candidats/00000000-0000-4000-8000-000000000002",
       user,
       aal: "aal1",
       allowlist,
     });
     expect(pageDecision).toEqual({ action: "redirect", pathname: "/admin/mfa" });
 
-    const mfaDecision = resolveAdminRouteDecision({
+    const mfaPageDecision = resolveAdminRouteDecision({
       pathname: "/admin/mfa",
       user,
       aal: "aal1",
       allowlist,
     });
-    expect(mfaDecision).toEqual({ action: "allow" });
+    expect(mfaPageDecision).toEqual({ action: "allow" });
+
+    const mfaApiDecision = resolveAdminRouteDecision({
+      pathname: "/api/admin/auth/mfa",
+      user,
+      aal: "aal1",
+      allowlist,
+    });
+    expect(mfaApiDecision).toEqual({ action: "allow" });
 
     const apiDecision = resolveAdminRouteDecision({
       pathname: "/api/admin/export",
@@ -136,6 +154,20 @@ describe("Protection des routes /admin et /api/admin", () => {
       allowlist,
     });
     expect(apiDecision).toEqual({ action: "allow" });
+  });
+
+  it("empêche toute redirection ouverte sur le paramètre next", () => {
+    expect(sanitizeAdminRedirectPath("https://evil.example")).toBe("/admin");
+    expect(sanitizeAdminRedirectPath("//evil.example/admin")).toBe("/admin");
+    expect(sanitizeAdminRedirectPath("/postuler")).toBe("/admin");
+    expect(sanitizeAdminRedirectPath("/admin/partenaires")).toBe(
+      "/admin/partenaires"
+    );
+    expect(
+      sanitizeAdminRedirectPath(
+        "/admin/candidats/00000000-0000-4000-8000-000000000002"
+      )
+    ).toBe("/admin/candidats/00000000-0000-4000-8000-000000000002");
   });
 
   it("parse correctement ADMIN_EMAIL_ALLOWLIST", () => {

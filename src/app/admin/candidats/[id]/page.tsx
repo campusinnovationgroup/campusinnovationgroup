@@ -2,6 +2,7 @@ import React from "react";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { logAdminAudit, verifyAdminSession } from "@/lib/admin-auth";
+import { UUID_REGEX } from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import type { ApplicationRow, EmailLogRow } from "@/lib/types";
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -21,6 +22,10 @@ export default async function CandidateDetailPage({
   }
 
   const { id } = await params;
+  if (!UUID_REGEX.test(id)) {
+    notFound();
+  }
+
   const supabase = getSupabaseServiceClient();
 
   const [appRes, logsRes] = await Promise.all([
@@ -52,9 +57,12 @@ export default async function CandidateDetailPage({
   });
 
   return (
-    <div className="min-h-screen bg-[#F6F4FA]">
+    <div className="min-h-dvh bg-[#F6F4FA]">
       <AdminNav adminEmail={auth.email} />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main
+        id="contenu-principal"
+        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
+      >
         <CandidateDetailClient
           application={appRes.data as ApplicationRow}
           emailLogs={(logsRes.data ?? []) as EmailLogRow[]}

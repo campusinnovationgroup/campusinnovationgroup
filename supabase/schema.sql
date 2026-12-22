@@ -18,6 +18,22 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC, anon, authenticated;
+
+-- Fonction empêchant toute modification ou suppression du journal d'audit
+CREATE OR REPLACE FUNCTION public.prevent_audit_log_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Le journal d''audit est immuable : modification et suppression interdites.';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prevent_audit_log_mutation() FROM PUBLIC, anon, authenticated;
+
 -- ============================================================================
 -- 1. Table des candidatures étudiantes (Bootcamp & CIG Innovation Fellows)
 -- ============================================================================
@@ -41,14 +57,14 @@ CREATE TABLE IF NOT EXISTS public.applications (
   -- Étape 2 : Candidature au bootcamp (obligatoire)
   available_all_three_days BOOLEAN NOT NULL,
   participation_mode TEXT NOT NULL CHECK (participation_mode IN ('avec_idee', 'sans_idee')),
-  domains TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(domains) >= 1),
+  domains TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(domains) BETWEEN 1 AND 8),
   problem_statement TEXT NOT NULL CHECK (char_length(trim(problem_statement)) BETWEEN 10 AND 600),
   problem_evidence TEXT NOT NULL CHECK (char_length(trim(problem_evidence)) BETWEEN 10 AND 1000),
-  solution_idea TEXT DEFAULT '',
+  solution_idea TEXT DEFAULT '' CHECK (char_length(solution_idea) <= 1000),
   skills TEXT NOT NULL CHECK (char_length(trim(skills)) BETWEEN 2 AND 1000),
   motivation TEXT NOT NULL CHECK (char_length(trim(motivation)) BETWEEN 10 AND 1000),
   team_status TEXT NOT NULL CHECK (team_status IN ('seul', 'en_equipe')),
-  team_members_names TEXT DEFAULT '',
+  team_members_names TEXT DEFAULT '' CHECK (char_length(team_members_names) <= 500),
 
   -- Étapes 3 à 6 (Sections 2 à 6, facultatives, stockées en JSONB structuré)
   section2_experience JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -56,7 +72,7 @@ CREATE TABLE IF NOT EXISTS public.applications (
   section4_vision JSONB NOT NULL DEFAULT '{}'::jsonb,
   section5_fellows JSONB NOT NULL DEFAULT '{}'::jsonb,
   section6_ambition JSONB NOT NULL DEFAULT '{}'::jsonb,
-  skipped_sections TEXT[] NOT NULL DEFAULT '{}',
+  skipped_sections TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(skipped_sections) <= 6),
 
   -- Champ indexé facilitant le filtrage des volontaires Fellows dans /admin
   fellow_willingness TEXT DEFAULT NULL,
@@ -65,13 +81,14 @@ CREATE TABLE IF NOT EXISTS public.applications (
   consent_privacy BOOLEAN NOT NULL CHECK (consent_privacy = true),
   consent_second_edition BOOLEAN NOT NULL DEFAULT false,
   consent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  consent_version TEXT NOT NULL DEFAULT '2026-12-v1',
 
   -- Suivi administratif interne (jamais accessible au public)
   status TEXT NOT NULL DEFAULT 'nouvelle' CHECK (
     status IN ('nouvelle', 'preselectionnee', 'retenue', 'liste_attente', 'refusee')
   ),
-  admin_tags TEXT[] NOT NULL DEFAULT '{}',
-  internal_notes TEXT NOT NULL DEFAULT '',
+  admin_tags TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(admin_tags) <= 5),
+  internal_notes TEXT NOT NULL DEFAULT '' CHECK (char_length(internal_notes) <= 5000),
 
   CONSTRAINT applications_email_unique UNIQUE (email_normalized)
 );
@@ -103,14 +120,16 @@ CREATE TABLE IF NOT EXISTS public.partner_inquiries (
   contact_role TEXT NOT NULL CHECK (char_length(trim(contact_role)) BETWEEN 2 AND 150),
   email TEXT NOT NULL CHECK (char_length(trim(email)) BETWEEN 5 AND 254),
   phone TEXT NOT NULL CHECK (char_length(trim(phone)) BETWEEN 8 AND 30),
-  support_types TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(support_types) >= 1),
+  support_types TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(support_types) BETWEEN 1 AND 4),
   message TEXT NOT NULL CHECK (char_length(trim(message)) BETWEEN 10 AND 2000),
   consent_privacy BOOLEAN NOT NULL CHECK (consent_privacy = true),
+  consent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  consent_version TEXT NOT NULL DEFAULT '2026-12-v1',
 
   status TEXT NOT NULL DEFAULT 'nouvelle' CHECK (
     status IN ('nouvelle', 'en_cours', 'confirmee', 'archivee')
   ),
-  internal_notes TEXT NOT NULL DEFAULT ''
+  internal_notes TEXT NOT NULL DEFAULT '' CHECK (char_length(internal_notes) <= 5000)
 );
 
 CREATE INDEX IF NOT EXISTS idx_partner_inquiries_created_at ON public.partner_inquiries (created_at DESC);
@@ -123,7 +142,7 @@ CREATE TRIGGER trg_partner_inquiries_updated_at
   EXECUTE FUNCTION public.set_updated_at();
 
 -- ============================================================================
--- 3. Journal d'audit des accès et actions administratives
+-- 3. Journal d'audit immuable des accès et actions administratives
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -132,16 +151,21 @@ CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
   admin_email TEXT NOT NULL,
   action TEXT NOT NULL CHECK (
     action IN (
+      'login_success',
+      'login_failed',
+      'logout',
       'view_dashboard',
       'view_application',
       'update_application',
+      'delete_application',
+      'export_candidate_data',
       'export_csv',
       'send_decision_email',
       'view_partners',
       'update_partner'
     )
   ),
-  target_type TEXT NOT NULL CHECK (target_type IN ('application', 'partner', 'export', 'dashboard')),
+  target_type TEXT NOT NULL CHECK (target_type IN ('application', 'partner', 'export', 'dashboard', 'auth')),
   target_id UUID,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   ip_address TEXT
@@ -149,6 +173,12 @@ CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
 
 CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created_at ON public.admin_audit_logs (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_admin_email ON public.admin_audit_logs (admin_email);
+
+DROP TRIGGER IF EXISTS trg_audit_logs_immutable ON public.admin_audit_logs;
+CREATE TRIGGER trg_audit_logs_immutable
+  BEFORE UPDATE OR DELETE ON public.admin_audit_logs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.prevent_audit_log_mutation();
 
 -- ============================================================================
 -- 4. Historique des e-mails de décision envoyés depuis /admin
@@ -178,12 +208,12 @@ ALTER TABLE public.partner_inquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_logs ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.applications FROM anon, authenticated;
-REVOKE ALL ON public.partner_inquiries FROM anon, authenticated;
-REVOKE ALL ON public.admin_audit_logs FROM anon, authenticated;
-REVOKE ALL ON public.email_logs FROM anon, authenticated;
+REVOKE ALL ON public.applications FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.partner_inquiries FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.admin_audit_logs FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.email_logs FROM PUBLIC, anon, authenticated;
 
 COMMENT ON TABLE public.applications IS 'Candidatures CIG (accès exclusif serveur via service_role).';
 COMMENT ON TABLE public.partner_inquiries IS 'Demandes de partenariat entreprises CIG (accès exclusif serveur via service_role).';
-COMMENT ON TABLE public.admin_audit_logs IS 'Journal d''audit des consultations, exports CSV et modifications admin.';
+COMMENT ON TABLE public.admin_audit_logs IS 'Journal d''audit immuable des connexions, consultations, exports et modifications admin.';
 COMMENT ON TABLE public.email_logs IS 'Traçabilité des e-mails de décision envoyés individuellement depuis /admin.';

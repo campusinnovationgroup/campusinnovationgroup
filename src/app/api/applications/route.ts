@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isApplicationClosed, siteConfig } from "@/config/site";
+import { isApplicationClosed } from "@/config/site";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import { fullApplicationSchema } from "@/lib/validation";
 import { verifyTurnstileToken } from "@/lib/turnstile";
@@ -8,9 +8,27 @@ import {
   sendAdminNotificationEmail,
   sendApplicationConfirmationEmail,
 } from "@/lib/email";
+import {
+  DEFAULT_MAX_JSON_BODY_BYTES,
+  handleStrictCorsPreflight,
+  readJsonBodyWithLimit,
+  validateCsrfOrigin,
+} from "@/lib/request-security";
 import { getClientIp } from "@/lib/utils";
 
+export function OPTIONS(request: Request) {
+  return handleStrictCorsPreflight(request);
+}
+
 export async function POST(request: Request) {
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { ok: false, error: csrf.error },
+      { status: 403 }
+    );
+  }
+
   if (isApplicationClosed()) {
     return NextResponse.json(
       {
@@ -21,15 +39,17 @@ export async function POST(request: Request) {
     );
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
+  const bodyResult = await readJsonBodyWithLimit(
+    request,
+    DEFAULT_MAX_JSON_BODY_BYTES
+  );
+  if (!bodyResult.ok) {
     return NextResponse.json(
-      { ok: false, error: "Format de requête invalide." },
-      { status: 400 }
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status }
     );
   }
+  const rawBody = bodyResult.data;
 
   if (
     typeof rawBody === "object" &&
@@ -183,21 +203,21 @@ export async function POST(request: Request) {
       consent_privacy: data.consent_privacy,
       consent_second_edition: data.consent_second_edition,
       consent_at: new Date().toISOString(),
+      consent_version: "2026-12-v1",
     });
 
     if (error) {
-      // Contrainte UNIQUE sur email_normalized : message neutre sans révéler les données existantes
+      // Prévention stricte de l'énumération d'e-mails :
+      // si l'adresse existe déjà (contrainte UNIQUE 23505), retourner une réponse
+      // rigoureusement identique (statut 201 et corps { ok: true }) sans exposer l'existence.
       if (error.code === "23505") {
-        return NextResponse.json(
-          {
-            ok: false,
-            error: `Cette candidature ne peut pas être enregistrée à nouveau. Si vous avez déjà soumis votre dossier, il est bien pris en compte. En cas de besoin, contactez ${siteConfig.contact.email}.`,
-          },
-          { status: 409 }
+        console.info(
+          "[Applications] Doublon e-mail ignoré sans divulgation d'existence."
         );
+        return NextResponse.json({ ok: true }, { status: 201 });
       }
 
-      console.error("[Applications] Erreur Supabase insert:", error);
+      console.error("[Applications] Échec insertion Supabase:", error.code ?? "unknown");
       return NextResponse.json(
         {
           ok: false,
@@ -225,8 +245,8 @@ export async function POST(request: Request) {
     ]);
 
     return NextResponse.json({ ok: true }, { status: 201 });
-  } catch (err) {
-    console.error("[Applications] Exception serveur:", err);
+  } catch {
+    console.error("[Applications] Exception serveur lors de l'enregistrement.");
     return NextResponse.json(
       {
         ok: false,

@@ -39,17 +39,17 @@ function PartnerCard({ partner }: { partner: PartnerInquiryRow }) {
   };
 
   return (
-    <article className="rounded-[16px] border border-[#E6DDF5] bg-white p-6 space-y-4">
+    <article className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="font-serif text-xl font-semibold text-[#2A1650]">
+        <div className="min-w-0 space-y-1">
+          <h2 className="font-serif text-xl font-semibold text-[#2A1650] break-words">
             {partner.organization_name}
           </h2>
-          <p className="text-sm text-[#6B6577]">
+          <p className="text-sm text-[#6B6577] break-words">
             {partner.sector} · Contact : {partner.contact_name} (
             {partner.contact_role})
           </p>
-          <p className="text-xs text-[#6B6577]">
+          <p className="text-xs text-[#6B6577] break-all">
             {partner.email} · {partner.phone} · Reçue le{" "}
             {new Date(partner.created_at).toLocaleDateString("fr-FR")}
           </p>
@@ -63,12 +63,12 @@ function PartnerCard({ partner }: { partner: PartnerInquiryRow }) {
         </div>
       </div>
 
-      <p className="rounded-[12px] bg-[#FBF9FE] border border-[#EFEAF7] p-4 text-sm whitespace-pre-line text-[#2A1650]">
+      <p className="rounded-[12px] bg-[#FBF9FE] border border-[#EFEAF7] p-4 text-sm whitespace-pre-line break-words text-[#2A1650]">
         {partner.message}
       </p>
 
       <div className="grid gap-4 sm:grid-cols-12 items-end">
-        <div className="sm:col-span-3 space-y-1">
+        <div className="min-w-0 sm:col-span-3 space-y-1">
           <label
             htmlFor={`partner-status-${partner.id}`}
             className="block text-xs font-medium text-[#6B6577]"
@@ -79,7 +79,7 @@ function PartnerCard({ partner }: { partner: PartnerInquiryRow }) {
             id={`partner-status-${partner.id}`}
             value={status}
             onChange={(e) => setStatus(e.target.value as PartnerStatus)}
-            className="h-10 w-full rounded-[10px] border border-[#D9D1E8] bg-white px-3 text-sm text-[#2A1650]"
+            className="min-h-[44px] h-11 w-full rounded-[10px] border border-[#D9D1E8] bg-white px-3 text-base text-[#2A1650]"
           >
             {PARTNER_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -89,7 +89,7 @@ function PartnerCard({ partner }: { partner: PartnerInquiryRow }) {
           </select>
         </div>
 
-        <div className="sm:col-span-7 space-y-1">
+        <div className="min-w-0 sm:col-span-7 space-y-1">
           <label
             htmlFor={`partner-notes-${partner.id}`}
             className="block text-xs font-medium text-[#6B6577]"
@@ -99,7 +99,7 @@ function PartnerCard({ partner }: { partner: PartnerInquiryRow }) {
           <Textarea
             id={`partner-notes-${partner.id}`}
             rows={2}
-            className="min-h-[42px]"
+            className="min-h-[48px]"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Suivi des échanges..."
@@ -144,7 +144,7 @@ export function PartnersAdminClient({ partners }: PartnersAdminClientProps) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#2A1650]">
             Demandes de partenariat
           </h1>
@@ -157,7 +157,7 @@ export function PartnersAdminClient({ partners }: PartnersAdminClientProps) {
           aria-label="Filtrer par statut partenaire"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 rounded-[10px] border border-[#D9D1E8] bg-white px-3 text-sm text-[#2A1650]"
+          className="min-h-[44px] h-11 w-full sm:w-auto rounded-[10px] border border-[#D9D1E8] bg-white px-3 text-base text-[#2A1650]"
         >
           <option value="">Tous les statuts</option>
           {PARTNER_STATUS_OPTIONS.map((opt) => (

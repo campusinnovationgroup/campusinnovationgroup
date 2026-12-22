@@ -58,11 +58,11 @@ export function DomainsSection() {
   return (
     <section id="domaines" className="scroll-mt-20 bg-white py-16 sm:py-22">
       <RevealOnScroll className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8E6316]">
+        <div className="max-w-[70ch]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
             Domaines ciblés
           </p>
-          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#2A1650]">
+          <h2 className="mt-2 font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-[#2A1650]">
             Des solutions ancrées dans les réalités économiques et sociales.
           </h2>
         </div>
@@ -73,7 +73,7 @@ export function DomainsSection() {
             return (
               <div
                 key={domain.title}
-                className="rounded-[14px] border border-[#E6DDF5] bg-white p-5 transition-colors hover:border-[#6F42B8]/50 hover:bg-[#FBF9FE]"
+                className="min-w-0 rounded-[14px] border border-[#E6DDF5] bg-white p-5 transition-colors hover:border-[#6F42B8]/50 hover:bg-[#FBF9FE]"
               >
                 <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F6F4FA] text-[#6F42B8]">
                   <Icon className="h-4.5 w-4.5" aria-hidden="true" />

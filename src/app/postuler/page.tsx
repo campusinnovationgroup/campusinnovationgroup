@@ -28,27 +28,33 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
     "";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F4FA]">
-      <header className="border-b border-[#E6DDF5] bg-white">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="min-h-dvh flex flex-col bg-[#F6F4FA]">
+      <header className="border-b border-[#E6DDF5] bg-white pt-[env(safe-area-inset-top)]">
+        <a
+          href="#contenu-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[10px] focus:bg-[#6F42B8] focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+        >
+          Aller au contenu principal
+        </a>
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           <Link
             href="/"
             aria-label="Campus Innovation Group — Retour à l'accueil"
-            className="rounded-lg py-1"
+            className="inline-flex min-h-[44px] min-w-0 items-center rounded-lg px-1"
           >
             <BrandLogo variant="color" layout="horizontal" />
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs sm:text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Retour à l&apos;accueil</span>
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Accueil</span>
           </Link>
         </div>
       </header>
 
-      <main className="flex-1 py-8 sm:py-12">
+      <main id="contenu-principal" className="flex-1 py-8 sm:py-12">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           {closed ? (
             <div className="rounded-[18px] border border-[#E6DDF5] bg-white p-8 sm:p-10 text-center shadow-sm">
@@ -67,7 +73,7 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
                 éditions, écrivez à{" "}
                 <a
                   href={`mailto:${siteConfig.contact.email}`}
-                  className="font-medium text-[#6F42B8] underline"
+                  className="inline-flex min-h-[44px] items-center break-all font-medium text-[#6F42B8] underline"
                 >
                   {siteConfig.contact.email}
                 </a>
@@ -82,7 +88,7 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
           ) : (
             <>
               <div className="mb-6 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8E6316]">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
                   {siteConfig.hero.eyebrow}
                 </p>
                 <p className="text-sm text-[#6B6577]">

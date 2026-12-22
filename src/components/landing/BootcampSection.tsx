@@ -33,13 +33,16 @@ export function BootcampSection() {
   const cashAmount = siteConfig.prizes.cashPrizeAmount?.trim();
 
   return (
-    <section id="bootcamp" className="scroll-mt-20 bg-[#2A1650] py-16 sm:py-22 text-white">
+    <section
+      id="bootcamp"
+      className="scroll-mt-20 bg-[#2A1650] py-16 sm:py-22 text-white"
+    >
       <RevealOnScroll className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
+        <div className="max-w-[70ch]">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5C178]">
             Le bootcamp
           </p>
-          <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-white">
+          <h2 className="mt-2 font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-white">
             3 jours, {siteConfig.dates.bootcampDatesLabel}
           </h2>
           <p className="mt-3 text-sm sm:text-base text-white/80">
@@ -55,7 +58,7 @@ export function BootcampSection() {
             return (
               <div
                 key={item.day}
-                className="rounded-[16px] border border-white/15 bg-white/[0.06] p-6"
+                className="min-w-0 rounded-[16px] border border-white/15 bg-white/[0.06] p-6"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E5C178]">
@@ -76,11 +79,11 @@ export function BootcampSection() {
 
         <div className="mt-12 rounded-[16px] border border-[#D4A243]/35 bg-white/[0.04] p-6 sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#D4A243]/20 text-[#E5C178]">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#D4A243]/20 text-[#E5C178]">
                 <Award className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="font-serif text-xl font-semibold text-white">
+              <h3 className="min-w-0 flex-1 break-words font-serif text-xl font-semibold text-white">
                 Récompenses pour les 3 meilleurs projets
               </h3>
             </div>
@@ -93,7 +96,7 @@ export function BootcampSection() {
             {siteConfig.prizes.items.map((reward) => (
               <div
                 key={reward.id}
-                className="rounded-[12px] border border-white/10 bg-[#231244] p-4"
+                className="min-w-0 rounded-[12px] border border-white/10 bg-[#231244] p-4"
               >
                 <p className="text-sm font-semibold text-white">
                   {reward.title}

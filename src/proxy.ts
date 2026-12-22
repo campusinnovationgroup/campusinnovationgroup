@@ -1,14 +1,102 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { parseAdminAllowlist } from "@/lib/admin-auth";
+import { getAdminCookieOptions, parseAdminAllowlist } from "@/lib/admin-auth";
 import { resolveAdminRouteDecision } from "@/lib/admin-middleware";
+import {
+  handleStrictCorsPreflight,
+  isHttpsRequest,
+} from "@/lib/request-security";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
+
+function buildCspHeader(nonce: string, request: NextRequest): string {
+  const isDev = process.env.NODE_ENV === "development";
+  const isHttps = isHttpsRequest(request) || process.env.VERCEL === "1";
+  const hasPlausible = Boolean(process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim());
+
+  const scriptSources = [
+    "'self'",
+    `'nonce-${nonce}'`,
+    "'strict-dynamic'",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+    "https://challenges.cloudflare.com",
+    ...(hasPlausible ? ["https://plausible.io"] : []),
+  ];
+
+  const connectSources = [
+    "'self'",
+    "https://challenges.cloudflare.com",
+    ...(hasPlausible ? ["https://plausible.io"] : []),
+  ];
+
+  const directives = [
+    "default-src 'self'",
+    `script-src ${scriptSources.join(" ")}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src ${connectSources.join(" ")}`,
+    "frame-src https://challenges.cloudflare.com",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+    ...(isHttps ? ["upgrade-insecure-requests"] : []),
+  ];
+
+  return directives.join("; ");
+}
+
+function applySecurityHeaders(
+  response: NextResponse,
+  cspHeaderValue: string,
+  pathname: string
+): NextResponse {
+  response.headers.set("Content-Security-Policy", cspHeaderValue);
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, private"
+    );
+  }
+  return response;
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const cspHeaderValue = buildCspHeader(nonce, request);
+  const isHttps = isHttpsRequest(request) || process.env.VERCEL === "1";
+
+  // Contrôle strict des prévols CORS sur les routes /api/*
+  if (request.method === "OPTIONS" && pathname.startsWith("/api")) {
+    return applySecurityHeaders(
+      handleStrictCorsPreflight(request),
+      cspHeaderValue,
+      pathname
+    );
+  }
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", cspHeaderValue);
 
   if (!pathname.startsWith("/admin") && !pathname.startsWith("/api/admin")) {
-    return NextResponse.next();
+    const response = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+    return applySecurityHeaders(response, cspHeaderValue, pathname);
+  }
+
+  // Routes publiques /api/admin/auth/login et /logout n'exigent pas de session active
+  if (
+    pathname === "/api/admin/auth/login" ||
+    pathname === "/api/admin/auth/logout"
+  ) {
+    const response = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+    return applySecurityHeaders(response, cspHeaderValue, pathname);
   }
 
   const { url: supabaseUrl, anonKey: supabaseAnonKey } =
@@ -16,22 +104,36 @@ export async function proxy(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseAnonKey) {
     if (pathname.startsWith("/api/admin")) {
-      return NextResponse.json(
-        { ok: false, error: "Configuration d'authentification manquante." },
-        { status: 500 }
+      return applySecurityHeaders(
+        NextResponse.json(
+          { ok: false, error: "Configuration d'authentification manquante." },
+          { status: 500 }
+        ),
+        cspHeaderValue,
+        pathname
       );
     }
     if (pathname === "/admin/login") {
-      return NextResponse.next();
+      return applySecurityHeaders(
+        NextResponse.next({ request: { headers: requestHeaders } }),
+        cspHeaderValue,
+        pathname
+      );
     }
-    return NextResponse.redirect(new URL("/admin/login", request.url));
+    return applySecurityHeaders(
+      NextResponse.redirect(new URL("/admin/login", request.url)),
+      cspHeaderValue,
+      pathname
+    );
   }
 
+  const cookieOptions = getAdminCookieOptions(isHttps);
   let response = NextResponse.next({
-    request: { headers: request.headers },
+    request: { headers: requestHeaders },
   });
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions,
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -41,10 +143,13 @@ export async function proxy(request: NextRequest) {
           request.cookies.set(name, value);
         });
         response = NextResponse.next({
-          request: { headers: request.headers },
+          request: { headers: requestHeaders },
         });
         cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
+          response.cookies.set(name, value, {
+            ...options,
+            ...cookieOptions,
+          });
         });
       },
     },
@@ -69,9 +174,13 @@ export async function proxy(request: NextRequest) {
   });
 
   if (decision.action === "json_error") {
-    return NextResponse.json(
-      { ok: false, error: decision.error },
-      { status: decision.status }
+    return applySecurityHeaders(
+      NextResponse.json(
+        { ok: false, error: decision.error },
+        { status: decision.status }
+      ),
+      cspHeaderValue,
+      pathname
     );
   }
 
@@ -82,12 +191,20 @@ export async function proxy(request: NextRequest) {
         targetUrl.searchParams.set(k, v);
       }
     }
-    return NextResponse.redirect(targetUrl);
+    return applySecurityHeaders(
+      NextResponse.redirect(targetUrl),
+      cspHeaderValue,
+      pathname
+    );
   }
 
-  return response;
+  return applySecurityHeaders(response, cspHeaderValue, pathname);
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  // Protège toutes les pages SSR et routes API tout en excluant les fichiers statiques immuables.
+  // Aucun filtre prefetch n'est exclu afin qu'aucun en-tête falsifié ne puisse contourner /admin.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|brand/.*\\.svg|robots.txt|sitemap.xml).*)",
+  ],
 };
