@@ -18,10 +18,7 @@ export function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [parallaxY, setParallaxY] = useState(0);
 
-  const subtitle = siteConfig.hero.subtitleTemplate.replace(
-    "{dates}",
-    siteConfig.dates.bootcampDatesShortLabel
-  );
+  const subtitle = siteConfig.hero.subtitle;
   const words = siteConfig.hero.title.split(" ");
 
   const desktopParallaxEnabled =
