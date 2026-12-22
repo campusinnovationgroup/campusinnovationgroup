@@ -78,7 +78,7 @@ export default function OpenGraphImage() {
               color: "#6B6577",
             }}
           >
-            Bootcamp de 3 jours {siteConfig.dates.bootcampDatesLabel} · ENEAM (UAC)
+            {siteConfig.hero.subtitle}
           </p>
         </div>
 
@@ -94,7 +94,7 @@ export default function OpenGraphImage() {
             fontWeight: 600,
           }}
         >
-          <span>Explore → Build → Test → Validate → Deploy → Venture</span>
+          <span>Explorer → Construire → Tester → Valider → Déployer → Lancer</span>
           <span style={{ color: "#2A1650" }}>Bénin</span>
         </div>
       </div>

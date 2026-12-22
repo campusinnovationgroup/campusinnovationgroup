@@ -29,8 +29,8 @@ export function SplashIntro() {
     if (alreadySeen && !forcePreview) return;
 
     const elapsed = performance.now();
-    // Si le chargement est déjà rapide (< 320ms) ou déjà tardif (> 1050ms), on saute pour ne jamais bloquer la lecture
-    if (!forcePreview && (elapsed < 320 || elapsed > 1050)) {
+    // Si le hero s'affiche déjà en moins d'1 seconde, on supprime l'écran de chargement pour ne pas retarder l'image LCP
+    if (!forcePreview && elapsed < 1000) {
       try {
         window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
       } catch {
@@ -45,7 +45,7 @@ export function SplashIntro() {
       // Ignore
     }
 
-    const remainingMs = forcePreview ? 1050 : Math.min(1050, Math.max(680, 1150 - elapsed));
+    const remainingMs = 580;
     const showTimer = window.setTimeout(() => setVisible(true), 0);
     const hideTimer = window.setTimeout(() => {
       setVisible(false);

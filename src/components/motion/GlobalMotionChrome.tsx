@@ -157,7 +157,7 @@ export function GlobalMotionChrome() {
             tabIndex={showMobileStickyCta ? 0 : -1}
             className="flex h-11 min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#6F42B8] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#5E35A2] active:scale-[0.98]"
           >
-            <span>Postuler au bootcamp</span>
+            <span>Postuler</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
         </div>

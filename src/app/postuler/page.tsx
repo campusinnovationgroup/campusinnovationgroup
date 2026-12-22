@@ -7,9 +7,9 @@ import { ApplicationWizard } from "@/components/forms/ApplicationWizard";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Postuler au bootcamp",
+  title: "Postulez au bootcamp",
   description:
-    "Formulaire officiel de candidature au bootcamp pilote et à la communauté CIG Innovation Fellows à l'ENEAM (Université d'Abomey-Calavi).",
+    "Formulaire officiel de candidature au bootcamp pilote et aux CIG Innovation Fellows à l'ENEAM.",
 };
 
 export const dynamic = "force-dynamic";
@@ -54,7 +54,7 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
         </div>
       </header>
 
-      <main id="contenu-principal" className="flex-1 py-8 sm:py-12">
+      <main id="contenu-principal" className="flex-1 py-6 sm:py-10">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           {closed ? (
             <div className="rounded-[18px] border border-[#E6DDF5] bg-white p-8 sm:p-10 text-center shadow-sm">
@@ -65,19 +65,16 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
                 Les candidatures sont closes
               </h1>
               <p className="mt-3 text-sm sm:text-base text-[#6B6577]">
-                La date limite de dépôt des candidatures pour cette phase pilote
-                ({siteConfig.dates.applicationDeadlineLabel}) est dépassée.
+                La date limite de dépôt des candidatures ({siteConfig.dates.applicationDeadlineLabel}) est dépassée.
               </p>
               <p className="mt-2 text-sm text-[#6B6577]">
-                Pour toute demande d&apos;information sur les prochaines
-                éditions, écrivez à{" "}
+                Contact :{" "}
                 <a
                   href={`mailto:${siteConfig.contact.email}`}
                   className="inline-flex min-h-[44px] items-center break-all font-medium text-[#6F42B8] underline"
                 >
                   {siteConfig.contact.email}
                 </a>
-                .
               </p>
               <div className="mt-6">
                 <Button asChild>
@@ -87,19 +84,15 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
             </div>
           ) : (
             <>
-              <div className="mb-6 space-y-2">
+              <div className="mb-5 space-y-1.5">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
                   {siteConfig.hero.eyebrow}
                 </p>
+                <h1 className="font-serif text-[clamp(1.45rem,2.4vw+0.8rem,2rem)] font-semibold text-[#2A1650]">
+                  Postulez au bootcamp.
+                </h1>
                 <p className="text-sm text-[#6B6577]">
-                  Date limite :{" "}
-                  <strong className="text-[#2A1650]">
-                    {siteConfig.dates.applicationDeadlineLabel}
-                  </strong>{" "}
-                  · Bootcamp :{" "}
-                  <strong className="text-[#2A1650]">
-                    {siteConfig.dates.bootcampDatesLabel}
-                  </strong>
+                  5 minutes pour les étapes 1 et 2. Le reste est facultatif.
                 </p>
               </div>
 

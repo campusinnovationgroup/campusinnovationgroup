@@ -11,6 +11,7 @@ import { MentorsSection } from "@/components/landing/MentorsSection";
 import { FellowsSection } from "@/components/landing/FellowsSection";
 import { PartnersSection } from "@/components/landing/PartnersSection";
 import { FaqSection } from "@/components/landing/FaqSection";
+import { FinalCtaSection } from "@/components/landing/FinalCtaSection";
 
 export default function HomePage() {
   return (
@@ -27,6 +28,7 @@ export default function HomePage() {
         <FellowsSection />
         <PartnersSection />
         <FaqSection />
+        <FinalCtaSection />
       </main>
       <SiteFooter />
     </>

@@ -21,43 +21,43 @@ import { cn } from "@/lib/utils";
 const DOMAINS = [
   {
     icon: Briefcase,
-    title: "Gestion & Finance",
-    subtitle: "Gestion d'entreprise, gestion des risques, fintech",
+    title: "Gestion et finance",
+    subtitle: "Gestion d'entreprise et risques.",
   },
   {
     icon: HeartPulse,
     title: "Santé",
-    subtitle: "Accès aux soins, prévention, organisation sanitaire",
+    subtitle: "Accès aux soins et prévention.",
   },
   {
     icon: Sprout,
     title: "Agriculture",
-    subtitle: "Chaînes de valeur, transformation, logistique rurale",
+    subtitle: "Production et transformation locale.",
   },
   {
     icon: Landmark,
     title: "Administration",
-    subtitle: "Services aux usagers, gestion documentaire, efficacité",
+    subtitle: "Services aux usagers.",
   },
   {
     icon: GraduationCap,
     title: "Éducation",
-    subtitle: "Insertion, pédagogie, outils d'apprentissage",
+    subtitle: "Formation et insertion.",
   },
   {
     icon: Scale,
     title: "Droit",
-    subtitle: "Conformité, accès à l'information juridique, contrats",
+    subtitle: "Conformité et accès juridique.",
   },
   {
     icon: Leaf,
-    title: "Énergie & Environnement",
-    subtitle: "Gestion des déchets, efficacité énergétique, climat",
+    title: "Énergie et environnement",
+    subtitle: "Déchets et énergie propre.",
   },
   {
     icon: Layers,
-    title: "Autres domaines",
-    subtitle: "Commerce, artisanat, transport, culture, services locaux",
+    title: "Autres",
+    subtitle: "Commerce, transport et services.",
   },
 ] as const;
 
@@ -80,7 +80,6 @@ function DomainCard({
   const enableDesktopTilt =
     effectiveMode === "full" && !isMobile && !isTouchDevice;
 
-  // Cascade diagonale (col + row) sur ordinateur
   const row = Math.floor(index / 4);
   const col = index % 4;
   const diagonalDelay = (row + col) * 0.055;
@@ -116,10 +115,9 @@ function DomainCard({
               }
             : undefined
         }
-        className="group h-full min-w-0 rounded-[14px] border border-[#E6DDF5] bg-white p-2.5 sm:p-5 transition-[border-color,background-color,box-shadow,transform] duration-200 hover:border-[#6F42B8] hover:bg-[#FBF9FE] hover:shadow-[0_8px_24px_-12px_rgba(111,66,184,0.28)]"
+        className="group h-full min-w-0 rounded-[14px] border border-[#E6DDF5] bg-white p-2.5 sm:p-4 transition-[border-color,background-color,box-shadow,transform] duration-200 hover:border-[#6F42B8] hover:bg-[#FBF9FE] hover:shadow-[0_8px_24px_-12px_rgba(111,66,184,0.28)]"
       >
         <h3 className="m-0">
-          {/* Puce cliquable compacte sur mobile (< 768px) */}
           <button
             type="button"
             aria-expanded={compactMobile ? mobileOpen : true}
@@ -143,34 +141,30 @@ function DomainCard({
             />
           </button>
 
-          {/* En-tête tablette/ordinateur */}
-          <span className="hidden md:block">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F6F4FA] text-[#6F42B8] transition-transform duration-200 group-hover:scale-110 group-hover:bg-[#6F42B8] group-hover:text-white">
-              <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+          <span className="hidden md:flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F6F4FA] text-[#6F42B8] transition-transform duration-200 group-hover:scale-110 group-hover:bg-[#6F42B8] group-hover:text-white">
+              <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="mt-3.5 block font-serif text-base font-semibold text-[#2A1650]">
+            <span className="font-serif text-sm font-semibold text-[#2A1650]">
               {domain.title}
             </span>
           </span>
         </h3>
 
-        {/* Descriptif replié sur mobile sauf puce sélectionnée, toujours visible dès md et sans JS */}
         <div
           data-open={mobileOpen ? "true" : "false"}
           className={cn(
-            "cig-collapsible-panel grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-            mobileOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr] md:grid-rows-[1fr]"
+            "cig-collapsible-panel grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden",
+            mobileOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
           )}
         >
           <div
             className={cn(
               "cig-collapsible-inner overflow-hidden transition-[opacity,transform] duration-300",
-              mobileOpen
-                ? "visible opacity-100 translate-y-0"
-                : "invisible opacity-0 -translate-y-1 md:visible md:opacity-100 md:translate-y-0"
+              mobileOpen ? "visible opacity-100 translate-y-0" : "invisible opacity-0 -translate-y-1"
             )}
           >
-            <p className="pt-2 text-xs sm:text-sm leading-relaxed text-[#6B6577] md:pt-1.5">
+            <p className="pt-2 text-xs leading-relaxed text-[#6B6577]">
               {domain.subtitle}
             </p>
           </div>
@@ -197,25 +191,25 @@ export function DomainsSection() {
   return (
     <section
       id="domaines"
-      className="scroll-mt-20 overflow-x-clip bg-white py-6 md:py-22"
+      className="scroll-mt-20 overflow-x-clip bg-white py-5 md:py-16"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <MotionReveal className="max-w-[70ch]">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
-            Domaines ciblés
+            Domaines
           </p>
-          <h2 className="mt-1 font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-[#2A1650]">
-            Des solutions ancrées dans les réalités économiques et sociales.
+          <h2 className="mt-1 font-serif text-[clamp(1.35rem,2.2vw+0.7rem,1.95rem)] font-semibold text-[#2A1650]">
+            Tous les domaines. Un seul critère : un vrai problème.
           </h2>
         </MotionReveal>
 
-        <div className="mt-4 md:mt-10">
+        <div className="mt-4 md:mt-8">
           <ShowMore
             initialMobileCount={4}
             moreLabel="Voir tous les domaines (4 autres)"
             lessLabel="Réduire les domaines"
             sectionAnchor="domaines"
-            gridClassName="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4 md:gap-4"
+            gridClassName="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4 md:gap-3.5"
           >
             {DOMAINS.map((domain, idx) => (
               <DomainCard
@@ -233,10 +227,9 @@ export function DomainsSection() {
           </ShowMore>
         </div>
 
-        <MotionReveal delay={0.1}>
-          <p className="mt-4 md:mt-8 rounded-[12px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-2.5 md:px-5 md:py-3.5 text-xs sm:text-sm text-[#2A1650]">
-            Tous les domaines sont acceptés, dès lors que le projet répond à un
-            problème réel. Un projet n&apos;est pas obligatoirement numérique.
+        <MotionReveal delay={0.08}>
+          <p className="mt-4 md:mt-6 text-sm font-medium text-[#6F42B8]">
+            Pas besoin de coder.
           </p>
         </MotionReveal>
       </div>

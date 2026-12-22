@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 const COMPACT_DIR = path.resolve("docs/mobile-compact");
 const MOTION_DEMO_DIR = path.resolve("docs/motion-demo");
+const HERO_AUDIT_DIR = path.resolve("docs/hero-audit");
 
 function ensureDir(dir: string) {
   if (!fs.existsSync(dir)) {
@@ -12,7 +13,7 @@ function ensureDir(dir: string) {
   }
 }
 
-test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
+test.describe("Vérifications Motion, Image Hero & Pages courtes sur mobile", () => {
   test("budget de hauteur <= 7 écrans (<= 5900 px) à 360, 390 et 414 px + captures /docs/mobile-compact/", async ({
     page,
     browserName,
@@ -71,7 +72,6 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
         `Hauteur mobile à ${vp.width}px dépasse le budget de 5900 px`
       ).toBeLessThanOrEqual(5900);
 
-      // Chaque section ne dépasse pas 1,5 écran (<= 1266 px à l'ouverture)
       for (const sec of metrics.sections) {
         expect(
           sec.height,
@@ -97,7 +97,71 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     );
   });
 
-  test("interactions clavier/tactiles, aria-expanded, ancres (#bootcamp, #domaines, #faq), CLS et audit axe-core", async ({
+  test("vérifie le hero (image, CTA visible sans défilement à 360x640..1920x1080) et le compte de mots <= 400", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Audit Hero & captures multi-formats sous Chromium");
+    ensureDir(HERO_AUDIT_DIR);
+
+    for (const vp of [
+      { name: "360x640", width: 360, height: 640 },
+      { name: "390x844", width: 390, height: 844 },
+      { name: "768x1024", width: 768, height: 1024 },
+      { name: "1440x900", width: 1440, height: 900 },
+      { name: "1920x1080", width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(250);
+
+      const heroImgLoaded = await page.evaluate(() => {
+        const img = document.querySelector("section img");
+        return Boolean(
+          img &&
+            img instanceof HTMLImageElement &&
+            img.complete &&
+            img.naturalWidth > 0
+        );
+      });
+      expect(heroImgLoaded, `Image hero non chargée à ${vp.name}`).toBe(true);
+
+      const ctaBottom = await page
+        .locator("main section")
+        .first()
+        .getByRole("link", { name: "Postuler", exact: true })
+        .evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+
+      expect(
+        ctaBottom,
+        `Bouton Postuler coupé sous ${vp.height}px à ${vp.name} (bottom=${ctaBottom})`
+      ).toBeLessThanOrEqual(vp.height);
+
+      await page.screenshot({
+        path: path.join(HERO_AUDIT_DIR, `hero-${vp.name}.png`),
+        fullPage: false,
+      });
+
+      if (vp.name === "1440x900" || vp.name === "390x844") {
+        const wordCheck = await page.evaluate(() => {
+          const cw = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+          const mainText = document.querySelector("main")?.innerText || "";
+          const bodyText = document.body.innerText || "";
+          return {
+            mainWords: cw(mainText),
+            bodyWords: cw(bodyText),
+          };
+        });
+        expect(
+          wordCheck.mainWords,
+          `Nombre de mots de <main> trop élevé (${wordCheck.mainWords})`
+        ).toBeLessThanOrEqual(400);
+      }
+    }
+  });
+
+  test("interactions clavier/tactiles, aria-expanded, 6 FAQ, ancres (#bootcamp, #domaines, #faq), CLS et audit axe-core", async ({
     page,
     browserName,
   }) => {
@@ -109,7 +173,6 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(250);
 
-    // Surveille le CLS à l'ouverture des accordéons
     await page.evaluate(() => {
       (window as unknown as { __cigCls?: number }).__cigCls = 0;
       new PerformanceObserver((list) => {
@@ -137,7 +200,7 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     await page.getByRole("tab", { name: "Jeudi" }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(vendrediTab).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText("Construire et tester")).toBeVisible();
+    await expect(page.getByText(/Concevoir la solution/i)).toBeVisible();
 
     // 3. Teste "Voir tous les domaines" + ouverture d'une puce de domaine
     const moreDomainsBtn = page
@@ -153,16 +216,22 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     await santeBtn.click();
     await expect(santeBtn).toHaveAttribute("aria-expanded", "true");
 
-    // 4. Teste "Voir toutes les questions" et l'accordéon FAQ
-    const moreFaqBtn = page.getByRole("button", {
-      name: /Voir toutes les questions/i,
-    });
-    await moreFaqBtn.click();
-    const proprieteBtn = page
-      .locator("#faq")
-      .getByRole("button", { name: /Que devient mon projet/i });
-    await proprieteBtn.click();
-    await expect(proprieteBtn).toHaveAttribute("aria-expanded", "true");
+    // 4. Vérifie les 6 questions/réponses de la FAQ (toutes remplies et ouvrables)
+    const faqButtons = page.locator("#faq button[aria-expanded]");
+    await expect(faqButtons).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      const btn = faqButtons.nth(i);
+      if ((await btn.getAttribute("aria-expanded")) !== "true") {
+        await btn.click();
+      }
+      await expect(btn).toHaveAttribute("aria-expanded", "true");
+      const controlsId = await btn.getAttribute("aria-controls");
+      expect(controlsId).toBeTruthy();
+      const answerText = (
+        await page.locator(`#${controlsId}`).innerText()
+      ).trim();
+      expect(answerText.length).toBeGreaterThan(10);
+    }
 
     // 5. Teste le bouton "Réduire les animations" dans le pied de page + persistance
     const reducedToggle = page.locator("footer button[aria-pressed]");
@@ -184,7 +253,7 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
 
     // 6. Audit accessibilité axe-core à 390px et 1280px (0 erreur critique/sérieuse)
     const mobileAxe = await new AxeBuilder({ page: page as never })
-      .disableRules(["color-contrast"]) // contrastes déjà vérifiés par Lighthouse à 100
+      .disableRules(["color-contrast"])
       .analyze();
     const mobileCritical = mobileAxe.violations.filter((v) =>
       ["critical", "serious"].includes(v.impact ?? "")
@@ -213,8 +282,8 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     await page.goto("/#faq", { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(200);
     await expect(
-      page.locator("#faq").getByRole("button", { name: /Réduire les questions/i })
-    ).toHaveAttribute("aria-expanded", "true");
+      page.locator("#faq button[aria-expanded='true']").first()
+    ).toBeVisible();
 
     await page.goto("/#bootcamp", { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(200);
@@ -235,15 +304,14 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     const page = await context.newPage();
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
-    // Vérifie que les contenus essentiels & normalement repliés sont visibles sans JS
     const checks = [
       page.getByText(/Dr Mebounou Crescent/i),
-      page.getByText(/Qualifier un problème réel/i),
-      page.getByText(/Accompagner la structuration en startup universitaire/i),
-      page.getByText(/Construire et tester/i),
-      page.getByText(/Gestion des déchets, efficacité énergétique/i),
-      page.getByText(/aucune prise de participation automatique/i),
-      page.getByText(/Les réponses de sélection sont communiquées/i),
+      page.getByText(/Comprendre le vrai problème/i),
+      page.getByText(/Créer l'entreprise si le potentiel est là/i),
+      page.getByText(/Concevoir la solution/i),
+      page.getByText(/Déchets et énergie propre/i),
+      page.getByText(/CIG n'a aucune part automatique/i),
+      page.getByText(/Sélection au plus tard le 22 janvier/i),
     ];
 
     for (const locator of checks) {
@@ -257,7 +325,7 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     await context.close();
   });
 
-  test("prefers-reduced-motion : contenu entièrement visible, capture et zéro violation CSP", async ({
+  test("prefers-reduced-motion : image visible instantanément, contenu visible, capture et zéro violation CSP", async ({
     page,
     browserName,
   }) => {
@@ -278,7 +346,13 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(150);
+
+    const heroMotionDuration = await page
+      .locator(".cig-hero-img-enter")
+      .evaluate((el) => parseFloat(window.getComputedStyle(el).animationDuration) || 0)
+      .catch(() => 0);
+    expect(heroMotionDuration).toBeLessThanOrEqual(0.05);
 
     await page.screenshot({
       path: path.join(MOTION_DEMO_DIR, "reduced-motion-1280.png"),
@@ -306,17 +380,16 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
     test.setTimeout(90_000);
     ensureDir(MOTION_DEMO_DIR);
 
-    // Vidéo ordinateur (1280x800)
     const desktopCtx = await browser.newContext({
       viewport: { width: 1280, height: 800 },
       recordVideo: { dir: MOTION_DEMO_DIR, size: { width: 1280, height: 800 } },
     });
     const dPage = await desktopCtx.newPage();
     await dPage.goto("/?intro=1", { waitUntil: "domcontentloaded" });
-    await dPage.waitForTimeout(1300);
+    await dPage.waitForTimeout(900);
     for (let y = 0; y <= 3800; y += 600) {
       await dPage.evaluate((scrollY) => window.scrollTo(0, scrollY), y);
-      await dPage.waitForTimeout(350);
+      await dPage.waitForTimeout(320);
     }
     const dVideoPath = await dPage.video()?.path();
     await desktopCtx.close();
@@ -327,17 +400,16 @@ test.describe("Vérifications Motion & Pages courtes sur mobile", () => {
       );
     }
 
-    // Vidéo mobile (390x844)
     const mobileCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       recordVideo: { dir: MOTION_DEMO_DIR, size: { width: 390, height: 844 } },
     });
     const mPage = await mobileCtx.newPage();
     await mPage.goto("/", { waitUntil: "domcontentloaded" });
-    await mPage.waitForTimeout(500);
+    await mPage.waitForTimeout(400);
     for (let y = 0; y <= 3600; y += 600) {
       await mPage.evaluate((scrollY) => window.scrollTo(0, scrollY), y);
-      await mPage.waitForTimeout(320);
+      await mPage.waitForTimeout(300);
     }
     const mVideoPath = await mPage.video()?.path();
     await mobileCtx.close();

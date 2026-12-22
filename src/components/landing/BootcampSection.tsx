@@ -17,24 +17,33 @@ import { cn } from "@/lib/utils";
 const BOOTCAMP_DAYS = [
   {
     day: "Jeudi",
-    title: "Comprendre le problème",
+    title: "Comprendre",
     icon: Compass,
-    description:
-      "Cadrage des problématiques réelles, formation des équipes complémentaires et analyse terrain avec les référents.",
+    points: [
+      "Choisir un vrai problème",
+      "Former l'équipe",
+      "Écouter des entrepreneurs",
+    ],
   },
   {
     day: "Vendredi",
-    title: "Construire et tester",
+    title: "Construire",
     icon: Hammer,
-    description:
-      "Conception de la solution, prototypage rapide ou maquettage opérationnel avec l'appui des mentors et experts.",
+    points: [
+      "Concevoir la solution",
+      "Tester auprès d'utilisateurs",
+      "Être coaché par des mentors",
+    ],
   },
   {
     day: "Samedi",
     title: "Convaincre",
     icon: Presentation,
-    description:
-      "Préparation des présentations, pitch devant le jury, retours constructifs et remise des prix aux lauréats.",
+    points: [
+      "Préparer le pitch",
+      "Passer devant le jury",
+      "Découvrir les projets lauréats",
+    ],
   },
 ] as const;
 
@@ -52,10 +61,7 @@ function DayCard({
   const Icon = item.icon;
 
   return (
-    <MotionReveal
-      delay={index * 0.08}
-      className="h-full"
-    >
+    <MotionReveal delay={index * 0.08} className="h-full">
       <div
         onPointerMove={(e) => {
           if (!enableDesktopHover) return;
@@ -69,7 +75,7 @@ function DayCard({
         onPointerLeave={() =>
           setSpot((prev) => ({ ...prev, active: false }))
         }
-        className="group relative h-full min-w-0 overflow-hidden rounded-[16px] border border-white/15 bg-white/[0.06] p-5 sm:p-6 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:hover:-translate-y-1.5"
+        className="group relative h-full min-w-0 overflow-hidden rounded-[16px] border border-white/15 bg-white/[0.06] p-4 sm:p-6 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:hover:-translate-y-1.5"
       >
         {enableDesktopHover && (
           <div
@@ -91,12 +97,20 @@ function DayCard({
             aria-hidden="true"
           />
         </div>
-        <h3 className="relative mt-2.5 font-serif text-lg sm:text-xl font-semibold text-white">
+        <h3 className="relative mt-2 font-serif text-lg sm:text-xl font-semibold text-white">
           {item.title}
         </h3>
-        <p className="relative mt-2 text-sm leading-relaxed text-white/80">
-          {item.description}
-        </p>
+        <ul className="relative mt-2.5 space-y-1.5 text-xs sm:text-sm text-white/85">
+          {item.points.map((pt) => (
+            <li key={pt} className="flex items-start gap-2">
+              <span
+                aria-hidden="true"
+                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5C178]"
+              />
+              <span>{pt}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </MotionReveal>
   );
@@ -108,7 +122,6 @@ export function BootcampSection() {
   const [dayCount, setDayCount] = useState(3);
   const [swept, setSwept] = useState(false);
 
-  // Compteur de « 0 à 3 jours » à l'entrée dans l'écran (tout en affichant 3 sans JS ou en mode réduit)
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || !isHydrated || isReduced || effectiveMode !== "full") {
@@ -142,16 +155,14 @@ export function BootcampSection() {
     };
   }, [isHydrated, isReduced, effectiveMode]);
 
-  const cashAmount = siteConfig.prizes.cashPrizeAmount?.trim();
   const displayDayCount = isReduced || effectiveMode !== "full" ? 3 : dayCount;
 
   return (
     <section
       ref={sectionRef}
       id="bootcamp"
-      className="relative scroll-mt-20 overflow-x-clip bg-[#2A1650] py-6 md:py-22 text-white"
+      className="relative scroll-mt-20 overflow-x-clip bg-[#2A1650] py-6 md:py-18 text-white"
     >
-      {/* Dégradé violet foncé qui dérive lentement en arrière-plan (mis en pause hors écran) */}
       <ViewportPause className="pointer-events-none absolute inset-0 overflow-hidden">
         {(paused) => (
           <div
@@ -169,20 +180,15 @@ export function BootcampSection() {
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E5C178]">
             Le bootcamp
           </p>
-          <h2 className="mt-1 font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-white">
+          <h2 className="mt-1 font-serif text-[clamp(1.35rem,2.2vw+0.7rem,1.95rem)] font-semibold text-white">
             <span className="inline-block tabular-nums text-[#E5C178]">
               {displayDayCount}
             </span>{" "}
-            jours, {siteConfig.dates.bootcampDatesLabel}
+            jours pour passer à l&apos;action.
           </h2>
-          <p className="mt-1.5 text-xs sm:text-base text-white/80">
-            Le temps fort de la phase pilote à l&apos;ENEAM pour passer de
-            l&apos;analyse d&apos;un besoin réel à une solution présentable et
-            déployable.
-          </p>
         </MotionReveal>
 
-        <div className="mt-5 md:mt-10">
+        <div className="mt-4 md:mt-8">
           <MobileTabs
             ariaLabel="Programme des 3 jours du bootcamp"
             variant="dark"
@@ -195,9 +201,9 @@ export function BootcampSection() {
           />
         </div>
 
-        {/* Bloc des récompenses avec reflet doré unique et format compact sur mobile */}
-        <MotionReveal delay={0.12} className="mt-5 md:mt-12">
-          <div className="relative overflow-hidden rounded-[16px] border border-[#D4A243]/35 bg-white/[0.04] p-4 md:p-8">
+        {/* Bloc récompenses sans aucune mention financière */}
+        <MotionReveal delay={0.12} className="mt-5 md:mt-10">
+          <div className="relative overflow-hidden rounded-[16px] border border-[#D4A243]/35 bg-white/[0.04] p-4 md:p-7">
             {swept && !isReduced && (
               <m.div
                 aria-hidden="true"
@@ -208,13 +214,13 @@ export function BootcampSection() {
               />
             )}
 
-            <div className="relative flex flex-col gap-3 md:gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative flex flex-col gap-3 md:gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#D4A243]/20 text-[#E5C178]">
                   <Award className="h-4.5 w-4.5" aria-hidden="true" />
                 </div>
                 <h3 className="min-w-0 flex-1 break-words font-serif text-base sm:text-xl font-semibold text-white">
-                  Récompenses pour les 3 meilleurs projets
+                  3 projets mis à l&apos;honneur
                 </h3>
               </div>
               <Button asChild variant="gold" size="lg" className="hidden md:inline-flex">
@@ -222,11 +228,11 @@ export function BootcampSection() {
               </Button>
             </div>
 
-            <div className="relative mt-3.5 md:mt-6 grid gap-2 md:gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {siteConfig.prizes.items.map((reward, rIdx) => (
+            <div className="relative mt-3.5 md:mt-5 grid gap-2 md:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {siteConfig.rewards.map((reward, rIdx) => (
                 <MotionReveal
                   key={reward.id}
-                  delay={rIdx * 0.07}
+                  delay={rIdx * 0.06}
                   className="min-w-0 rounded-[12px] border border-white/10 bg-[#231244] px-3 py-0.5 md:p-4"
                 >
                   <Collapsible
@@ -235,22 +241,12 @@ export function BootcampSection() {
                     variant="dark"
                     iconType="plus"
                     sectionAnchor="bootcamp"
-                    badge={
-                      reward.id === "cash"
-                        ? cashAmount || "à confirmer"
-                        : undefined
-                    }
                     triggerClassName="min-h-[44px] border-0 bg-transparent px-1 py-1 text-xs sm:text-sm font-semibold hover:bg-white/[0.04]"
                   >
-                    <div className="pt-1.5 md:pt-0">
+                    <div className="pt-1 pb-1.5 md:p-0">
                       <p className="hidden md:block text-sm font-semibold text-white">
                         {reward.title}
                       </p>
-                      {reward.id === "cash" && (
-                        <p className="mt-1 hidden md:block text-xs font-medium text-[#E5C178]">
-                          Montant : {cashAmount || "à confirmer"}
-                        </p>
-                      )}
                       <p className="mt-1 text-xs leading-relaxed text-white/75">
                         {reward.description}
                       </p>

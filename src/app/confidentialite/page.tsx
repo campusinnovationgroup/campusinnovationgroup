@@ -39,7 +39,35 @@ export default function ConfidentialitePage() {
           <h1 className="mt-4 font-serif text-[clamp(1.65rem,2.5vw+0.85rem,2.25rem)] font-semibold text-[#2A1650]">
             Politique de confidentialité
           </h1>
-          <p className="mt-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-3 text-sm text-[#78520E]">
+
+          {/* Résumé en 5 lignes */}
+          <div className="mt-4 rounded-[14px] border border-[#DDD2F2] bg-[#F6F4FA] p-4 sm:p-5 text-sm leading-relaxed text-[#2A1650]">
+            <p className="font-semibold text-[#2A1650] mb-2">En bref :</p>
+            <ul className="space-y-1 text-xs sm:text-sm text-[#6B6577]">
+              <li>
+                <strong className="text-[#2A1650]">Ce que nous collectons :</strong>{" "}
+                identité académique, réponses de candidature ou de partenariat.
+              </li>
+              <li>
+                <strong className="text-[#2A1650]">Pourquoi :</strong>{" "}
+                sélection au bootcamp, organisation des équipes et coordination partenaires.
+              </li>
+              <li>
+                <strong className="text-[#2A1650]">Combien de temps :</strong>{" "}
+                durée du pilote, 24 mois maximum après clôture.
+              </li>
+              <li>
+                <strong className="text-[#2A1650]">Vos droits :</strong>{" "}
+                accès, rectification, opposition et suppression à tout moment.
+              </li>
+              <li>
+                <strong className="text-[#2A1650]">Contact :</strong>{" "}
+                {siteConfig.contact.email} ou le formulaire ci-dessous.
+              </li>
+            </ul>
+          </div>
+
+          <p className="mt-4 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-3 text-sm text-[#78520E]">
             Texte de départ établi dans l&apos;esprit du Code du numérique de la
             République du Bénin (Livre V relatif à la protection des données à
             caractère personnel, sous le contrôle de l&apos;APDP). À faire

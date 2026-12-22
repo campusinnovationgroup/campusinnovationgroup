@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   Compass,
@@ -12,7 +14,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { m } from "framer-motion";
-import { siteConfig } from "@/config/site";
 import { motionConfig } from "@/config/motion";
 import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { MotionReveal } from "@/components/motion/MotionReveal";
@@ -21,40 +22,34 @@ import { cn } from "@/lib/utils";
 
 const PIPELINE_STEPS = [
   {
-    code: "Explore",
+    code: "Explorer",
     icon: Compass,
-    summary:
-      "Qualifier un problème réel auprès des acteurs concernés et comprendre ses causes.",
+    summary: "Comprendre le vrai problème.",
   },
   {
-    code: "Build",
+    code: "Construire",
     icon: Hammer,
-    summary:
-      "Structurer une équipe pluridisciplinaire et concevoir une première réponse concrète.",
+    summary: "Former l'équipe, créer une première solution.",
   },
   {
-    code: "Test",
+    code: "Tester",
     icon: FlaskConical,
-    summary:
-      "Confronter le prototype ou la maquette aux contraintes réelles et aux utilisateurs.",
+    summary: "Confronter la solution à de vrais utilisateurs.",
   },
   {
-    code: "Validate",
+    code: "Valider",
     icon: CheckCircle2,
-    summary:
-      "Mesurer l'utilité, ajuster le modèle et valider la faisabilité avec des experts.",
+    summary: "Décider sur des preuves.",
   },
   {
-    code: "Deploy",
+    code: "Déployer",
     icon: Rocket,
-    summary:
-      "Déployer la solution au sein de l'organisation partenaire ou sur le terrain.",
+    summary: "Passer sur le terrain.",
   },
   {
-    code: "Venture",
+    code: "Lancer",
     icon: TrendingUp,
-    summary:
-      "Accompagner la structuration en startup universitaire viable quand le potentiel existe.",
+    summary: "Créer l'entreprise si le potentiel est là.",
   },
 ] as const;
 
@@ -89,7 +84,6 @@ export function ApproachSection() {
   const [activeMobileStep, setActiveMobileStep] = useState(0);
   const [mobileScrollRatio, setMobileScrollRatio] = useState(0.25);
 
-  // Scène principale épinglée sur ordinateur (>= 1024px) via GSAP + ScrollTrigger en import dynamique
   useEffect(() => {
     if (!canHeavyAnimate || isReduced || isMobile) {
       return;
@@ -168,7 +162,6 @@ export function ApproachSection() {
     };
   }, [canHeavyAnimate, isReduced, isMobile]);
 
-  // Suivi de tracé de ligne verticale au défilement sur mobile (< 768px)
   useEffect(() => {
     if (!compactMobile || !isMobile) return;
 
@@ -215,7 +208,7 @@ export function ApproachSection() {
     <section
       ref={sectionRef}
       id="programme"
-      className="scroll-mt-20 overflow-x-clip bg-white py-6 md:py-22"
+      className="scroll-mt-20 overflow-x-clip bg-white py-5 md:py-18"
     >
       <div
         ref={pinContainerRef}
@@ -225,22 +218,15 @@ export function ApproachSection() {
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
             Notre réponse
           </p>
-          <h2 className="mt-1 font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-[#2A1650]">
-            Un mécanisme structuré, du terrain jusqu&apos;au déploiement.
+          <h2 className="mt-1 font-serif text-[clamp(1.35rem,2.2vw+0.7rem,1.95rem)] font-semibold text-[#2A1650]">
+            Un chemin clair, de l&apos;idée au projet.
           </h2>
-          <p className="mt-2 text-xs sm:text-base text-[#6B6577]">
-            La phase pilote se déploie sur un semestre à l&apos;ENEAM, à
-            l&apos;initiative de{" "}
-            <span className="font-medium text-[#2A1650]">
-              {siteConfig.governance.coInitiators.join(" et ")}
-            </span>
-            , avant une 2e édition ouverte à d&apos;autres écoles pour tester des
-            MVP et mobiliser des financements.
+          <p className="mt-1.5 text-xs sm:text-base text-[#6B6577]">
+            Un pilote d&apos;un semestre à l&apos;ENEAM, puis d&apos;autres écoles.
           </p>
         </MotionReveal>
 
-        <div className="relative mt-5 md:mt-12">
-          {/* Ligne horizontale progressive sur ordinateur (>= 1024px) */}
+        <div className="relative mt-4 md:mt-10">
           <div
             aria-hidden="true"
             className="hidden lg:block absolute top-5 left-6 right-6 h-[3px] rounded-full bg-[#EFEAF7]"
@@ -253,7 +239,6 @@ export function ApproachSection() {
               }}
             />
 
-            {/* Marqueur personnage-flèche violet progressant jusqu'à Venture */}
             {pinnedActive && effectivePinned && (
               <div
                 style={{
@@ -269,7 +254,6 @@ export function ApproachSection() {
             )}
           </div>
 
-          {/* Ligne verticale progressive sur mobile (< 1024px) */}
           <div
             aria-hidden="true"
             className="lg:hidden absolute bottom-4 left-[19px] top-4 w-[2px] rounded-full bg-[#EFEAF7]"
@@ -305,7 +289,6 @@ export function ApproachSection() {
                     isDesktopActive && "lg:opacity-100"
                   )}
                 >
-                  {/* Noeud numéroté vertical sur mobile */}
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -319,7 +302,6 @@ export function ApproachSection() {
                   </span>
 
                   <h3 className="m-0">
-                    {/* Déclencheur mobile exclusif (>= 44px) */}
                     <button
                       type="button"
                       aria-expanded={isMobileOpen}
@@ -351,7 +333,6 @@ export function ApproachSection() {
                     </button>
                   </h3>
 
-                  {/* En-tête tablette/desktop */}
                   <div className="hidden md:flex relative z-10 items-center gap-3 lg:flex-col lg:items-start">
                     <span
                       className={cn(
@@ -365,7 +346,6 @@ export function ApproachSection() {
                     >
                       0{index + 1}
 
-                      {/* Étincelles dorées SVG (<= 12 particules) à l'arrivée sur Venture */}
                       {index === 5 && ventureBurst && !isReduced && (
                         <svg
                           viewBox="-40 -40 80 80"
@@ -415,7 +395,6 @@ export function ApproachSection() {
                     </div>
                   </div>
 
-                  {/* Contenu description (replié exclusivement sur mobile < md, toujours visible sur >= md et sans JS) */}
                   <div
                     id={panelId}
                     data-open={isMobileOpen ? "true" : "false"}
@@ -434,7 +413,7 @@ export function ApproachSection() {
                           : "invisible opacity-0 -translate-y-1 md:visible md:opacity-100 md:translate-y-0"
                       )}
                     >
-                      <p className="pt-2 pb-1 text-sm leading-relaxed text-[#6B6577] md:pt-2.5">
+                      <p className="pt-2 pb-1 text-sm leading-relaxed text-[#6B6577] md:pt-2">
                         {step.summary}
                       </p>
                     </div>
@@ -447,11 +426,18 @@ export function ApproachSection() {
 
         <MotionReveal
           delay={0.08}
-          className="mt-5 md:mt-12 rounded-[14px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-2.5 md:px-6 md:py-4 text-center"
+          className="mt-5 md:mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-[14px] border border-[#E5DFF0] bg-[#F6F4FA] px-4 py-3 md:px-6"
         >
-          <p className="text-sm sm:text-base font-medium text-[#2A1650]">
-            Un problème réel d&apos;abord, pas un simple concours d&apos;idées.
+          <p className="text-sm sm:text-base font-medium text-[#2A1650] text-center sm:text-left">
+            Un problème réel d&apos;abord. Pas un concours d&apos;idées.
           </p>
+          <Link
+            href="/programme"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
+          >
+            <span>Voir le détail</span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
         </MotionReveal>
       </div>
     </section>

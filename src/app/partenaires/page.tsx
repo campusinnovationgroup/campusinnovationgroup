@@ -8,7 +8,7 @@ import { PartnerForm } from "@/components/forms/PartnerForm";
 export const metadata: Metadata = {
   title: "Devenir partenaire",
   description:
-    "Entreprises et institutions : soutenez Campus Innovation Group par le financement, les prix, le mentorat ou la soumission d'un problème réel.",
+    "Entreprises et institutions : soutenez Campus Innovation Group, offrez des lots ou des services, devenez mentor ou proposez un problème réel.",
 };
 
 export const dynamic = "force-dynamic";
@@ -42,9 +42,9 @@ export default function PartenairesPage() {
               Contribuer au programme pilote CIG
             </h1>
             <p className="max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
-              Soumettez une problématique réelle rencontrée par votre
-              organisation, proposez un accompagnement d&apos;experts, dotez les
-              lauréats ou soutenez financièrement l&apos;initiative à l&apos;ENEAM.
+              Soumettez une problématique réelle vécue dans votre organisation,
+              proposez l&apos;accompagnement de vos experts, offrez des lots ou
+              soutenez le programme à l&apos;ENEAM.
             </p>
           </div>
 

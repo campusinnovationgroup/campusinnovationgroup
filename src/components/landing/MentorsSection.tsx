@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React from "react";
 import Image from "next/image";
-import { ChevronDown } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { MotionReveal } from "@/components/motion/MotionReveal";
 import { MobileCarousel } from "@/components/ui/MobileCarousel";
@@ -10,57 +9,43 @@ import { ViewportPause } from "@/components/motion/ViewportPause";
 import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { cn } from "@/lib/utils";
 
+const MENTOR_HIGHLIGHTS = [
+  "Des témoignages sans filtre.",
+  "Des conseils concrets.",
+  "Un réseau pour avancer.",
+] as const;
+
 export function MentorsSection() {
   const mentors = siteConfig.mentors;
   const { effectiveMode } = useMotionPreferences();
-  const [introExpanded, setIntroExpanded] = useState(false);
-  const introId = useId();
 
   return (
-    <section className="overflow-x-clip bg-[#F6F4FA] py-6 md:py-22">
+    <section className="overflow-x-clip bg-[#F6F4FA] py-5 md:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <MotionReveal className="max-w-[70ch]">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
-            Mentors et experts
+            Mentors
           </p>
-          <h2 className="mt-1 font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-[#2A1650]">
-            Des retours d&apos;expérience ancrés dans l&apos;écosystème béninois.
+          <h2 className="mt-1 font-serif text-[clamp(1.35rem,2.2vw+0.7rem,1.95rem)] font-semibold text-[#2A1650]">
+            Des entrepreneurs qui ont vécu le terrain.
           </h2>
-          <p
-            id={introId}
-            className={cn(
-              "mt-2 text-xs sm:text-base text-[#6B6577]",
-              !introExpanded && "max-md:line-clamp-2"
-            )}
-          >
-            Des entrepreneurs et praticiens qui ont vécu les difficultés réelles
-            de l&apos;écosystème béninois viendront témoigner, challenger les
-            hypothèses et accompagner les équipes pendant et après le bootcamp.
-          </p>
-          <button
-            type="button"
-            aria-expanded={introExpanded}
-            aria-controls={introId}
-            onClick={() => setIntroExpanded((prev) => !prev)}
-            className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#6F42B8] underline underline-offset-4 md:hidden cursor-pointer"
-          >
-            <span>{introExpanded ? "Réduire" : "Lire la suite"}</span>
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                "h-3.5 w-3.5 transition-transform duration-200",
-                introExpanded && "rotate-180"
-              )}
-            />
-          </button>
+          <ul className="mt-3 flex flex-wrap gap-2 text-xs sm:text-sm text-[#2A1650]">
+            {MENTOR_HIGHLIGHTS.map((item) => (
+              <li
+                key={item}
+                className="rounded-full border border-[#E5DFF0] bg-white px-3.5 py-1.5 font-medium"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
         </MotionReveal>
 
         {mentors.length === 0 ? (
-          <MotionReveal delay={0.08} className="mt-4 md:mt-10">
+          <MotionReveal delay={0.08} className="mt-4 md:mt-6">
             <ViewportPause>
               {(paused) => (
-                <div className="relative overflow-hidden rounded-[16px] border border-dashed border-[#D3C6EA] bg-white px-4 py-5 md:px-6 md:py-10 text-center">
-                  {/* Shimmer très discret en attente des profils confirmés */}
+                <div className="relative overflow-hidden rounded-[16px] border border-dashed border-[#D3C6EA] bg-white px-4 py-4 md:px-6 md:py-6 text-center">
                   {effectiveMode === "full" && (
                     <div
                       aria-hidden="true"
@@ -71,20 +56,16 @@ export function MentorsSection() {
                     />
                   )}
                   <p className="relative font-serif text-base sm:text-lg font-medium text-[#2A1650]">
-                    Annonce prochaine des mentors
-                  </p>
-                  <p className="relative mt-1.5 text-xs sm:text-sm text-[#6B6577]">
-                    La liste des mentors et experts confirmés sera publiée ici avant le
-                    lancement du bootcamp.
+                    Mentors annoncés prochainement.
                   </p>
                 </div>
               )}
             </ViewportPause>
           </MotionReveal>
         ) : (
-          <div className="mt-7 sm:mt-10">
+          <div className="mt-6 sm:mt-8">
             <MobileCarousel
-              label="Mentors et experts confirmés"
+              label="Mentors confirmés"
               itemLabels={mentors.map((item) => item.name)}
               desktopGridClassName="md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6"
             >

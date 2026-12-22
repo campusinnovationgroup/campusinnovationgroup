@@ -3,6 +3,7 @@
 import React, { useSyncExternalStore } from "react";
 import { siteConfig } from "@/config/site";
 import { useMotionPreferences } from "@/components/motion/MotionProvider";
+import { cn } from "@/lib/utils";
 
 interface TimeParts {
   days: number;
@@ -52,16 +53,24 @@ function RollingNumber({ value }: { value: number }) {
   );
 }
 
-export function BootcampCountdown() {
+export function BootcampCountdown({
+  tone = "dark",
+}: {
+  tone?: "light" | "dark";
+}) {
   const clientNowMs = useSyncExternalStore(
     subscribeMinuteTick,
     getClientMinuteBucket,
     getServerSnapshot
   );
 
+  const isDarkSurface = tone === "dark";
+  const textCls = isDarkSurface ? "text-white/85" : "text-[#6B6577]";
+  const strongCls = isDarkSurface ? "text-white" : "text-[#2A1650]";
+
   if (clientNowMs === null) {
     return (
-      <span className="text-xs sm:text-sm text-[#6B6577]">
+      <span className={cn("text-xs sm:text-sm", textCls)}>
         Bootcamp : {siteConfig.dates.bootcampDatesShortLabel}
       </span>
     );
@@ -74,29 +83,24 @@ export function BootcampCountdown() {
 
   if (remaining.started) {
     return (
-      <span className="text-xs sm:text-sm font-medium text-[#6F42B8]">
+      <span
+        className={cn(
+          "text-xs sm:text-sm font-medium",
+          isDarkSurface ? "text-[#E5C178]" : "text-[#6F42B8]"
+        )}
+      >
         Bootcamp en cours ou clôturé ({siteConfig.dates.bootcampDatesShortLabel})
       </span>
     );
   }
 
   return (
-    <span className="text-xs sm:text-sm text-[#6B6577]">
-      Dans{" "}
-      <strong className="font-semibold text-[#2A1650]">
-        <RollingNumber value={remaining.days} /> jour
-        {remaining.days > 1 ? "s" : ""}
+    <span className={cn("text-xs sm:text-sm font-medium", textCls)}>
+      Bootcamp dans{" "}
+      <strong className={cn("font-semibold", strongCls)}>
+        <RollingNumber value={remaining.days} /> j{" "}
+        <RollingNumber value={remaining.hours} /> h
       </strong>
-      {remaining.days < 60 && (
-        <>
-          {" "}
-          et{" "}
-          <strong className="font-semibold text-[#2A1650]">
-            <RollingNumber value={remaining.hours} /> h
-          </strong>
-        </>
-      )}{" "}
-      avant le bootcamp
     </span>
   );
 }

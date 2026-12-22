@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { AnimatePresence, m } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/Logo";
@@ -21,8 +20,6 @@ const NAV_LINKS = [
 ] as const;
 
 export function SiteHeader() {
-  const pathname = usePathname() || "/";
-  const isHome = pathname === "/";
   const { effectiveMode, isReduced, isMobile, isTouchDevice } =
     useMotionPreferences();
 
@@ -190,16 +187,12 @@ export function SiteHeader() {
     }
   };
 
-  const transparentTop = isHome && !scrolled && !mobileOpen;
-
   return (
     <header
       ref={headerRef}
       className={cn(
-        "fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)] transition-[background-color,border-color,box-shadow,transform] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
-        transparentTop
-          ? "border-b border-transparent bg-transparent"
-          : "border-b border-[#EFEAF7] bg-white/95 backdrop-blur-sm shadow-[0_6px_24px_-8px_rgba(42,22,80,0.12)]",
+        "fixed inset-x-0 top-0 z-40 border-b border-[#EFEAF7] bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm transition-[background-color,border-color,box-shadow,transform] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
+        scrolled && !mobileOpen && "shadow-[0_6px_24px_-8px_rgba(42,22,80,0.12)]",
         hiddenOnScroll && !mobileOpen ? "-translate-y-full" : "translate-y-0"
       )}
     >
@@ -373,7 +366,7 @@ export function SiteHeader() {
                   tabIndex={0}
                   onClick={() => setMobileOpen(false)}
                 >
-                  Postuler au bootcamp
+                  Postuler
                 </Link>
               </Button>
             </div>

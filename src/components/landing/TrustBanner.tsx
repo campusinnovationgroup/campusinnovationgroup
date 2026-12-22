@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 
 export function TrustBanner() {
   const { isReduced } = useMotionPreferences();
-  const referentsText = `Référents académiques : ${siteConfig.governance.academicReferents.join(", ")}`;
+  const referentsText = `Référents académiques : ${siteConfig.governance.academicReferents.join(" · ")}`;
 
   return (
     <div className="relative overflow-x-clip border-y border-[#E9E2F5] bg-white">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8 text-center">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-1.5 px-4 py-2.5 sm:px-6 sm:py-3.5 lg:px-8 text-center">
         <div className="flex flex-col items-center gap-1 md:flex-row md:gap-2.5">
           <div className="flex items-center gap-2">
             <ShieldCheck
@@ -21,7 +21,7 @@ export function TrustBanner() {
               aria-hidden="true"
             />
             <p className="text-xs sm:text-sm font-medium text-[#2A1650]">
-              Mené avec l&apos;accord de la Direction de l&apos;ENEAM
+              Avec l&apos;accord de la Direction de l&apos;ENEAM
             </p>
           </div>
 
@@ -30,22 +30,21 @@ export function TrustBanner() {
           </span>
 
           <Collapsible
-            label="Voir les référents académiques"
-            closedLabel="Voir les référents"
+            label="Référents académiques"
+            closedLabel="Voir les référents académiques"
             openLabel="Masquer les référents"
             mobileOnly
             sectionAnchor="referents"
             leadingIcon={<Users className="h-3.5 w-3.5 text-[#78520E]" aria-hidden="true" />}
             triggerClassName="mx-auto w-auto rounded-full border-[#E9E2F5] bg-[#FBF9FE] px-3.5 py-1.5 text-xs font-medium text-[#78520E]"
           >
-            <p className="pt-1.5 md:pt-0 text-xs sm:text-sm font-medium text-[#2A1650]">
+            <p className="pt-1 md:pt-0 text-xs sm:text-sm font-medium text-[#2A1650]">
               {referentsText}
             </p>
           </Collapsible>
         </div>
       </div>
 
-      {/* Fine ligne or qui se dessine sous le bandeau */}
       <div
         aria-hidden="true"
         className={cn(

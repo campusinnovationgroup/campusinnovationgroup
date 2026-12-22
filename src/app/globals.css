@@ -381,6 +381,25 @@
   .cig-banner-in {
     animation: cig-line-grow-anim 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+
+  .cig-hero-img-enter {
+    animation: cig-hero-img-enter-anim 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .cig-hero-veil-reveal {
+    animation: cig-line-grow-anim 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes cig-hero-img-enter-anim {
+  0% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @media (max-width: 767px) {
@@ -460,7 +479,9 @@
   .cig-count-roll,
   .cig-page-enter,
   .cig-draw-c,
-  .cig-banner-in {
+  .cig-banner-in,
+  .cig-hero-img-enter,
+  .cig-hero-veil-reveal {
     animation: none !important;
     transform: none !important;
     clip-path: none !important;
@@ -506,6 +527,8 @@
 :root[data-cig-reduced="true"] .cig-page-enter,
 :root[data-cig-reduced="true"] .cig-draw-c,
 :root[data-cig-reduced="true"] .cig-banner-in,
+:root[data-cig-reduced="true"] .cig-hero-img-enter,
+:root[data-cig-reduced="true"] .cig-hero-veil-reveal,
 :root[data-cig-motion="off"] .cig-cta-pulse,
 :root[data-cig-motion="off"] .cig-ambient-a,
 :root[data-cig-motion="off"] .cig-ambient-b,
@@ -523,7 +546,9 @@
 :root[data-cig-motion="off"] .cig-count-roll,
 :root[data-cig-motion="off"] .cig-page-enter,
 :root[data-cig-motion="off"] .cig-draw-c,
-:root[data-cig-motion="off"] .cig-banner-in {
+:root[data-cig-motion="off"] .cig-banner-in,
+:root[data-cig-motion="off"] .cig-hero-img-enter,
+:root[data-cig-motion="off"] .cig-hero-veil-reveal {
   animation: none !important;
   transform: none !important;
   clip-path: none !important;

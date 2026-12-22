@@ -5,6 +5,8 @@ import { siteConfig } from "@/config/site";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
+// Note juridique : page à faire valider avant le lancement officiel.
+
 export const metadata: Metadata = {
   title: "Mentions légales",
   description:
@@ -32,8 +34,8 @@ export default function MentionsLegalesPage() {
             Mentions légales
           </h1>
           <p className="mt-3 rounded-[12px] border border-[#EAD6AA] bg-[#FDF8EE] px-4 py-3 text-sm text-[#78520E]">
-            Document de départ à faire relire et valider juridiquement avant le
-            lancement public officiel.
+            Document à faire relire et valider juridiquement avant le lancement
+            officiel.
           </p>
 
           <div className="mt-8 space-y-8 text-sm sm:text-[15px] leading-relaxed text-[#2A1650]">
@@ -42,19 +44,14 @@ export default function MentionsLegalesPage() {
                 1. Éditeur du site
               </h2>
               <p className="text-[#6B6577]">
-                Le présent site est édité pour le projet d&apos;innovation
-                universitaire <strong>{siteConfig.name} ({siteConfig.shortName})</strong>,
-                initié et coordonné par{" "}
-                <strong>{siteConfig.governance.coInitiators.join(" et ")}</strong>.
+                Éditeur : {siteConfig.name}, projet d&apos;innovation universitaire
+                en phase pilote (constitution juridique en cours).
               </p>
               <p className="text-[#6B6577]">
-                <strong>Statut :</strong> {siteConfig.legalStatusNote}
-              </p>
-              <p className="text-[#6B6577]">
-                <strong>Cadre académique pilote :</strong> Phase pilote menée à
-                l&apos;ENEAM (Université d&apos;Abomey-Calavi) avec l&apos;accord
-                de la Direction. Référents académiques :{" "}
-                {siteConfig.governance.academicReferents.join(", ")}.
+                {siteConfig.initiativeOrigin}. Phase pilote menée à l&apos;ENEAM
+                (Université d&apos;Abomey-Calavi) avec l&apos;accord de la
+                Direction. Référents académiques :{" "}
+                {siteConfig.governance.academicReferents.join(" et ")}.
               </p>
             </section>
 
@@ -69,10 +66,11 @@ export default function MentionsLegalesPage() {
                   {siteConfig.contact.email}
                 </a>
               </p>
-              <p className="text-[#6B6577]">
-                Téléphone / WhatsApp :{" "}
-                {siteConfig.contact.phones.map((p) => p.label).join(" / ")}
-              </p>
+              {siteConfig.contact.phones.map((phone) => (
+                <p key={phone.label} className="text-[#6B6577]">
+                  {phone.audienceLabel} : {phone.label}
+                </p>
+              ))}
               <p className="text-[#6B6577]">
                 Localisation : {siteConfig.contact.location}
               </p>
@@ -80,13 +78,15 @@ export default function MentionsLegalesPage() {
 
             <section className="space-y-2 max-w-[70ch]">
               <h2 className="font-serif text-xl font-semibold">
-                3. Hébergement et traitement technique
+                3. Hébergeur et infrastructure technique
               </h2>
               <p className="text-[#6B6577]">
-                Le site applicatif est conçu pour un hébergement sur l&apos;infrastructure
-                cloud <strong>Vercel</strong> (connexion HTTPS obligatoire) et le
-                stockage sécurisé des données sur <strong>Supabase</strong>{" "}
-                (PostgreSQL avec contrôle d&apos;accès et sauvegardes automatiques).
+                Hébergeur : <strong>Vercel Inc.</strong> (440 N Barranca Ave #4133,
+                Covina, CA 91723, États-Unis —{" "}
+                <span className="break-all">https://vercel.com</span>), avec
+                chiffrement HTTPS obligatoire. Les données collectées sont stockées
+                sur <strong>Supabase</strong> (PostgreSQL protégé par contrôle
+                d&apos;accès RLS et sauvegardes automatiques).
               </p>
             </section>
 

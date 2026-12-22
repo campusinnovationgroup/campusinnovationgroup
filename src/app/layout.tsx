@@ -35,7 +35,10 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description:
-    "Programme universitaire d'innovation et d'entrepreneuriat au Bénin. Phase pilote à l'ENEAM (Université d'Abomey-Calavi) et bootcamp de 3 jours du 28 au 30 janvier 2027.",
+    "Une initiative d'étudiants béninois pour l'innovation universitaire. Bootcamp de 3 jours à l'ENEAM du 28 au 30 janvier 2027.",
+  authors: [{ name: siteConfig.name }],
+  creator: siteConfig.name,
+  publisher: siteConfig.name,
   keywords: [
     "Campus Innovation Group",
     "ENEAM",
@@ -49,18 +52,33 @@ export const metadata: Metadata = {
     locale: siteConfig.locale,
     url: siteConfig.url,
     siteName: siteConfig.name,
-    title: `${siteConfig.name} — Innovation universitaire au Bénin`,
+    title: `${siteConfig.name} — ${siteConfig.hero.title}`,
     description:
-      "Transformer le potentiel universitaire en solutions, en talents et en entreprises. Phase pilote à l'ENEAM (UAC).",
+      "3 jours. De vrais problèmes. Des mentors. Du 28 au 30 janvier 2027 à l'ENEAM.",
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.name} — Innovation universitaire au Bénin`,
+    title: `${siteConfig.name} — ${siteConfig.hero.title}`,
     description:
-      "Bootcamp de 3 jours à l'ENEAM pour transformer de vrais problèmes en projets concrets.",
+      "3 jours. De vrais problèmes. Des mentors. Du 28 au 30 janvier 2027 à l'ENEAM.",
   },
   alternates: {
     canonical: "/",
+  },
+};
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "EducationalOrganization",
+  name: siteConfig.name,
+  alternateName: siteConfig.shortName,
+  description: siteConfig.footerDescription,
+  url: siteConfig.url,
+  email: siteConfig.contact.email,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Cotonou / Abomey-Calavi",
+    addressCountry: "BJ",
   },
 };
 
@@ -79,6 +97,13 @@ export default async function RootLayout({
       className={`${fraunces.variable} ${plusJakarta.variable}`}
     >
       <body className="min-h-dvh flex flex-col bg-white text-[#2A1650] antialiased">
+        <script
+          type="application/ld+json"
+          nonce={nonce}
+          suppressHydrationWarning
+        >
+          {JSON.stringify(organizationJsonLd)}
+        </script>
         <AppMotionShell>{children}</AppMotionShell>
         {plausibleDomain ? (
           <Script

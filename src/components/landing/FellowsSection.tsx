@@ -4,11 +4,16 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Collapsible } from "@/components/ui/Collapsible";
 import { MotionReveal } from "@/components/motion/MotionReveal";
 import { ViewportPause } from "@/components/motion/ViewportPause";
 import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { cn } from "@/lib/utils";
+
+const FELLOW_POINTS = [
+  "Mobiliser les talents.",
+  "Organiser des activités.",
+  "Chercher des partenaires.",
+] as const;
 
 const NETWORK_NODES = [
   { cx: 28, cy: 36, r: 4, mobile: true },
@@ -67,7 +72,7 @@ function FellowsNetwork({ paused }: { paused: boolean }) {
         viewBox="0 0 330 96"
         fill="none"
         aria-hidden="true"
-        className="mt-4 h-[84px] w-full max-w-[360px] md:h-[96px]"
+        className="mt-3 h-[76px] w-full max-w-[340px] md:h-[88px]"
       >
         {NETWORK_LINKS.map(([aIdx, bIdx]) => {
           const a = NETWORK_NODES[aIdx];
@@ -111,42 +116,37 @@ export function FellowsSection() {
   return (
     <section
       id="fellows"
-      className="scroll-mt-20 overflow-x-clip bg-[#EFEAF8] py-6 md:py-22"
+      className="scroll-mt-20 overflow-x-clip bg-[#EFEAF8] py-5 md:py-16"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <MotionReveal className="rounded-[20px] border border-[#DDD2F2] bg-white/85 p-4 sm:p-10 lg:p-12 shadow-[0_10px_30px_-14px_rgba(42,22,80,0.12)]">
+        <MotionReveal className="rounded-[20px] border border-[#DDD2F2] bg-white/85 p-4 sm:p-8 lg:p-10 shadow-[0_10px_30px_-14px_rgba(42,22,80,0.12)]">
           <div className="grid items-center gap-4 md:gap-6 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-8 space-y-2.5 md:space-y-4">
+            <div className="min-w-0 lg:col-span-8 space-y-2.5 md:space-y-3">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#E2D6F5] bg-[#F6F4FA] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#6F42B8]">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>CIG Innovation Fellows</span>
               </div>
 
-              <h2 className="font-serif text-[clamp(1.375rem,2.2vw+0.75rem,1.95rem)] font-semibold text-[#2A1650]">
-                Rejoignez la communauté qui construit l&apos;écosystème
+              <h2 className="font-serif text-[clamp(1.35rem,2.2vw+0.7rem,1.95rem)] font-semibold text-[#2A1650]">
+                Ne participez pas seulement. Construisez.
               </h2>
 
-              <p className="max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
-                Au-delà du bootcamp, des étudiants engagés peuvent détecter et
-                mobiliser les talents, organiser des activités sur les campus et
-                nouer des partenariats.
-              </p>
+              <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-[#2A1650]">
+                {FELLOW_POINTS.map((pt) => (
+                  <li key={pt} className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#B8862D]"
+                    />
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
 
-              <Collapsible
-                label="Comment ça marche"
-                closedLabel="Comment ça marche"
-                openLabel="Masquer le détail"
-                mobileOnly
-                sectionAnchor="fellows"
-                triggerClassName="w-auto px-4 py-2 text-xs font-semibold text-[#6F42B8]"
-              >
-                <p className="pt-2 md:pt-0 max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
-                  Participer au bootcamp et devenir Fellow sont deux engagements
-                  complémentaires et indépendants : vous pouvez rechercher des
-                  financements pour les projets prometteurs, animer la communauté
-                  et contribuer toute l&apos;année.
-                </p>
-              </Collapsible>
+              <p className="max-w-[70ch] text-xs sm:text-sm leading-relaxed text-[#6B6577]">
+                Bootcamp et Fellow : deux engagements distincts. Choisissez
+                l&apos;un, l&apos;autre, ou les deux.
+              </p>
 
               <ViewportPause className="hidden md:block">
                 {(paused) => <FellowsNetwork paused={paused} />}

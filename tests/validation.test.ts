@@ -73,7 +73,7 @@ describe("Validation formulaire étudiant (/postuler)", () => {
     const withNames = fullApplicationSchema.safeParse(
       buildValidApplicationPayload({
         team_status: "en_equipe",
-        team_members_names: "Dahlia A., Mario M.",
+        team_members_names: "Sègla K., Nadège B.",
       })
     );
     expect(withNames.success).toBe(true);

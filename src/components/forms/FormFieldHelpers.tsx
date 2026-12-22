@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useId, useState } from "react";
+import { HelpCircle } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,9 @@ export function FieldWrapper({
   charCount,
   children,
 }: FieldWrapperProps) {
+  const [hintOpen, setHintOpen] = useState(false);
+  const helpId = useId();
+
   return (
     <div
       className={cn(
@@ -31,22 +35,36 @@ export function FieldWrapper({
         error && "cig-error-shake"
       )}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <Label
-          htmlFor={id}
-          className="min-w-0 break-words leading-snug transition-[color,transform] duration-150 group-focus-within/field:-translate-y-0.5 group-focus-within/field:text-[#6F42B8]"
-        >
-          {label}
-          {required ? (
-            <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
-              *
-            </span>
-          ) : (
-            <span className="ml-1.5 text-xs font-normal text-[#6B6577]">
-              (facultatif)
-            </span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Label
+            htmlFor={id}
+            className="min-w-0 break-words leading-snug transition-[color,transform] duration-150 group-focus-within/field:-translate-y-0.5 group-focus-within/field:text-[#6F42B8]"
+          >
+            {label}
+            {required ? (
+              <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
+                *
+              </span>
+            ) : (
+              <span className="ml-1.5 text-xs font-normal text-[#6B6577]">
+                (facultatif)
+              </span>
+            )}
+          </Label>
+          {hint && (
+            <button
+              type="button"
+              aria-expanded={hintOpen}
+              aria-controls={helpId}
+              aria-label={`Aide pour : ${label}`}
+              onClick={() => setHintOpen((prev) => !prev)}
+              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[#6F42B8] hover:bg-[#F6F4FA] cursor-pointer"
+            >
+              <HelpCircle className="h-4 w-4" aria-hidden="true" />
+            </button>
           )}
-        </Label>
+        </div>
         {charCount && (
           <span
             className={cn(
@@ -60,8 +78,11 @@ export function FieldWrapper({
           </span>
         )}
       </div>
-      {hint && (
-        <p id={`${id}-hint`} className="text-xs text-[#6B6577]">
+      {hint && hintOpen && (
+        <p
+          id={helpId}
+          className="rounded-[10px] border border-[#E5DFF0] bg-[#FBF9FE] px-3 py-2 text-xs text-[#6B6577]"
+        >
           {hint}
         </p>
       )}

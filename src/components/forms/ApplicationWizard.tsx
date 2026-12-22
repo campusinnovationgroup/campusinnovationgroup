@@ -48,12 +48,12 @@ const DRAFT_STORAGE_KEY = "cig_application_draft_v1";
 
 const STEPS = [
   { id: "identity", title: "Identité", subtitle: "Profil académique (obligatoire)" },
-  { id: "bootcamp", title: "Bootcamp", subtitle: "Votre candidature au bootcamp (obligatoire)" },
-  { id: "section2", title: "Parcours", subtitle: "Expérience entrepreneuriale (facultatif)" },
-  { id: "section3", title: "Écosystème", subtitle: "Diagnostic universitaire (facultatif)" },
-  { id: "section4", title: "Vision CIG", subtitle: "Compréhension du projet (facultatif)" },
-  { id: "section5_6", title: "Fellows & ambition", subtitle: "Engagement et vision personnelle (facultatif)" },
-  { id: "review", title: "Envoi", subtitle: "Récapitulatif et consentement" },
+  { id: "bootcamp", title: "Bootcamp", subtitle: "Candidature au bootcamp (obligatoire)" },
+  { id: "section2", title: "Parcours", subtitle: "Expérience antérieure (facultatif)" },
+  { id: "section3", title: "Diagnostic", subtitle: "Analyse universitaire (facultatif)" },
+  { id: "section4", title: "Vision CIG", subtitle: "Vision du programme (facultatif)" },
+  { id: "section5_6", title: "Fellows & ambition", subtitle: "Engagement communautaire (facultatif)" },
+  { id: "review", title: "Envoi", subtitle: "Récapitulatif et validation" },
 ] as const;
 
 const DEFAULT_VALUES: FullApplicationFormValues = {
@@ -601,9 +601,9 @@ export function ApplicationWizard({
           }}
         >
           <div className="mb-6 border-b border-[#EFEAF7] pb-4">
-            <h1 className="font-serif text-[clamp(1.45rem,2vw+0.8rem,1.7rem)] font-semibold text-[#2A1650]">
+            <h2 className="font-serif text-[clamp(1.35rem,2vw+0.75rem,1.65rem)] font-semibold text-[#2A1650]">
               {currentStep.title}
-            </h1>
+            </h2>
             <p className="mt-1 text-sm text-[#6B6577]">{currentStep.subtitle}</p>
           </div>
 
@@ -771,7 +771,7 @@ export function ApplicationWizard({
           <div className="space-y-6">
             <RadioGroupField
               name="available_all_three_days"
-              label={`Es-tu disponible les trois jours du bootcamp (${siteConfig.dates.bootcampDatesLabel}) ?`}
+              label="Disponible les 3 jours (28 au 30 janvier) ?"
               required
               options={["Oui", "Non"]}
               value={values.available_all_three_days}
@@ -816,7 +816,7 @@ export function ApplicationWizard({
 
             <FieldWrapper
               id="problem_statement"
-              label="Problème que je veux résoudre"
+              label="Problème ciblé"
               required
               hint="Décris un problème concret observé sur le terrain (600 caractères maximum)."
               charCount={{
@@ -835,7 +835,7 @@ export function ApplicationWizard({
 
             <FieldWrapper
               id="problem_evidence"
-              label="Qui rencontre ce problème et comment je le sais"
+              label="Qui rencontre ce problème (et preuves)"
               required
               charCount={{
                 current: (values.problem_evidence ?? "").length,

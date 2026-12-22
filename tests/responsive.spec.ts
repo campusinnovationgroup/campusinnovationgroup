@@ -396,7 +396,7 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
       // Passe aux étapes 3, 4, 5, 6, 7 et vérifie scrollWidth <= innerWidth à chaque étape
       for (const expectedStep of [
         "Parcours",
-        "Écosystème",
+        "Diagnostic",
         "Vision CIG",
         "Fellows & ambition",
         "Envoi",
@@ -454,7 +454,7 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
     // Le bouton Postuler reste visible dans l'en-tête et dans le menu
     await expect(headerPostuler).toBeVisible();
     await expect(
-      drawer.getByRole("link", { name: "Postuler au bootcamp", exact: true })
+      drawer.getByRole("link", { name: "Postuler", exact: true })
     ).toBeVisible();
 
     // Piège du focus : Tab cycle uniquement dans #mobile-navigation-drawer
