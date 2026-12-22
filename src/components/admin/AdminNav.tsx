@@ -7,6 +7,7 @@ import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { getSupabaseBrowserAuthClient } from "@/lib/supabase/browser";
+import { useAdminSupabaseConfig } from "@/components/admin/AdminSupabaseContext";
 import { cn } from "@/lib/utils";
 
 interface AdminNavProps {
@@ -20,11 +21,12 @@ const ADMIN_LINKS = [
 ] as const;
 
 export function AdminNav({ adminEmail }: AdminNavProps) {
+  const supabaseConfig = useAdminSupabaseConfig();
   const pathname = usePathname();
   const router = useRouter();
 
   const handleLogout = async () => {
-    const supabase = getSupabaseBrowserAuthClient();
+    const supabase = getSupabaseBrowserAuthClient(supabaseConfig);
     await supabase.auth.signOut();
     router.push("/admin/login");
     router.refresh();

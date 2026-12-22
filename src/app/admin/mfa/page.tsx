@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabaseBrowserAuthClient } from "@/lib/supabase/browser";
+import { useAdminSupabaseConfig } from "@/components/admin/AdminSupabaseContext";
 
 export default function AdminMfaPage() {
+  const supabaseConfig = useAdminSupabaseConfig();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -24,7 +26,7 @@ export default function AdminMfaPage() {
 
     async function loadMfaState() {
       try {
-        const supabase = getSupabaseBrowserAuthClient();
+        const supabase = getSupabaseBrowserAuthClient(supabaseConfig);
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -102,7 +104,7 @@ export default function AdminMfaPage() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, supabaseConfig]);
 
   const handleVerify = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -112,7 +114,7 @@ export default function AdminMfaPage() {
     setErrorMessage(null);
 
     try {
-      const supabase = getSupabaseBrowserAuthClient();
+      const supabase = getSupabaseBrowserAuthClient(supabaseConfig);
       const { error } = await supabase.auth.mfa.challengeAndVerify({
         factorId,
         code: code.trim(),
@@ -135,7 +137,7 @@ export default function AdminMfaPage() {
   };
 
   const handleSignOut = async () => {
-    const supabase = getSupabaseBrowserAuthClient();
+    const supabase = getSupabaseBrowserAuthClient(supabaseConfig);
     await supabase.auth.signOut();
     router.push("/admin/login");
     router.refresh();

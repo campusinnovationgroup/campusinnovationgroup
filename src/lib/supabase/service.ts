@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseServiceConfig } from "@/lib/supabase/config";
 
 let cachedServiceClient: SupabaseClient | null = null;
 
@@ -11,17 +12,16 @@ export function getSupabaseServiceClient(): SupabaseClient {
     throw new Error("getSupabaseServiceClient ne doit jamais être appelé côté navigateur.");
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { url, serviceRoleKey } = getSupabaseServiceConfig();
 
-  if (!url || !serviceKey) {
+  if (!url || !serviceRoleKey) {
     throw new Error(
-      "Configuration Supabase serveur manquante (NEXT_PUBLIC_SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY)."
+      "Configuration Supabase serveur manquante (NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY)."
     );
   }
 
   if (!cachedServiceClient) {
-    cachedServiceClient = createClient(url, serviceKey, {
+    cachedServiceClient = createClient(url, serviceRoleKey, {
       auth: {
         persistSession: false,
         autoRefreshToken: false,

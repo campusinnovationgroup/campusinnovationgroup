@@ -1,14 +1,27 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
+import { normalizeSupabaseUrl } from "@/lib/supabase/config";
+
+export interface SupabaseBrowserConfig {
+  url?: string;
+  anonKey?: string;
+}
 
 /**
- * Client navigateur utilisé uniquement sur /admin/login et /admin/mfa
+ * Client navigateur utilisé uniquement sur /admin/login, /admin/mfa et AdminNav
  * pour l'authentification Supabase Auth + vérification MFA TOTP.
  */
-export function getSupabaseBrowserAuthClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+export function getSupabaseBrowserAuthClient(override?: SupabaseBrowserConfig) {
+  const url = normalizeSupabaseUrl(
+    override?.url || process.env.NEXT_PUBLIC_SUPABASE_URL
+  );
+  const anonKey = (
+    override?.anonKey ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    ""
+  ).trim();
 
   if (!url || !anonKey) {
     throw new Error("Variables publiques Supabase manquantes.");

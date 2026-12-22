@@ -11,13 +11,21 @@ function escapeHtml(input: string): string {
 }
 
 function getResendClient(): { resend: Resend; from: string } | null {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     return null;
   }
+  const rawFrom = process.env.RESEND_FROM_EMAIL?.trim() || "";
+  const isPlaceholder = rawFrom.includes("votre-domaine.org");
+  if (isPlaceholder) {
+    console.warn(
+      "[Email] RESEND_FROM_EMAIL utilise encore le domaine d'exemple : bascule sur onboarding@resend.dev."
+    );
+  }
   const from =
-    process.env.RESEND_FROM_EMAIL ||
-    `${siteConfig.name} <onboarding@resend.dev>`;
+    rawFrom && !isPlaceholder
+      ? rawFrom
+      : `${siteConfig.name} <onboarding@resend.dev>`;
   return { resend: new Resend(apiKey), from };
 }
 
@@ -81,12 +89,15 @@ export async function sendApplicationConfirmationEmail(params: {
   `;
 
   try {
-    await client.resend.emails.send({
+    const { error } = await client.resend.emails.send({
       from: client.from,
       to: params.to,
       subject,
       html: renderEmailShell("Candidature enregistrée", bodyHtml),
     });
+    if (error) {
+      console.error("[Email] Refus Resend confirmation candidature:", error);
+    }
   } catch (error) {
     console.error("[Email] Échec envoi confirmation candidature:", error);
   }
@@ -112,12 +123,15 @@ export async function sendPartnerConfirmationEmail(params: {
   `;
 
   try {
-    await client.resend.emails.send({
+    const { error } = await client.resend.emails.send({
       from: client.from,
       to: params.to,
       subject,
       html: renderEmailShell("Proposition de partenariat reçue", bodyHtml),
     });
+    if (error) {
+      console.error("[Email] Refus Resend confirmation partenaire:", error);
+    }
   } catch (error) {
     console.error("[Email] Échec envoi confirmation partenaire:", error);
   }
@@ -136,7 +150,7 @@ export async function sendAdminNotificationEmail(params: {
     .join("");
 
   try {
-    await client.resend.emails.send({
+    const { error } = await client.resend.emails.send({
       from: client.from,
       to: adminEmail,
       subject: params.subject,
@@ -145,6 +159,9 @@ export async function sendAdminNotificationEmail(params: {
         `<p>Une nouvelle soumission vient d'être enregistrée sur la plateforme CIG :</p><ul style="padding-left:20px;">${listItems}</ul><p>Consultez l'espace <a href="${escapeHtml(siteConfig.url)}/admin" style="color:#6F42B8;">/admin</a> pour voir le dossier complet.</p>`
       ),
     });
+    if (error) {
+      console.error("[Email] Refus Resend notification interne:", error);
+    }
   } catch (error) {
     console.error("[Email] Échec notification interne:", error);
   }

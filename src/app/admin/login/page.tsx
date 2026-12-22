@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabaseBrowserAuthClient } from "@/lib/supabase/browser";
+import { useAdminSupabaseConfig } from "@/components/admin/AdminSupabaseContext";
 
 function AdminLoginForm() {
+  const supabaseConfig = useAdminSupabaseConfig();
   const router = useRouter();
   const searchParams = useSearchParams();
   const reason = searchParams.get("reason");
@@ -32,7 +34,7 @@ function AdminLoginForm() {
     setLoading(true);
 
     try {
-      const supabase = getSupabaseBrowserAuthClient();
+      const supabase = getSupabaseBrowserAuthClient(supabaseConfig);
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
