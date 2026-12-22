@@ -37,8 +37,10 @@ function getUpstashLimiters(): {
   ipLimiter: Ratelimit;
   emailLimiter: Ratelimit;
 } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!url || !token) {
     return null;
   }
@@ -75,7 +77,7 @@ export async function checkSubmissionRateLimit(
   if (!limiters) {
     if (process.env.NODE_ENV === "production") {
       console.warn(
-        "[RateLimit] Variables UPSTASH_REDIS_REST_* absentes en production ; repli mémoire actif."
+        "[RateLimit] Variables UPSTASH_REDIS_REST_* / KV_REST_API_* absentes en production ; repli mémoire actif."
       );
     }
     const ipRes = checkInMemoryLimit(`${scope}:ip:${ip}`, 5, 15 * 60 * 1000);
