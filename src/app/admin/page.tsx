@@ -1,0 +1,67 @@
+import React from "react";
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { logAdminAudit, verifyAdminSession } from "@/lib/admin-auth";
+import { getSupabaseServiceClient } from "@/lib/supabase/service";
+import type { ApplicationRow } from "@/lib/types";
+import { AdminNav } from "@/components/admin/AdminNav";
+import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminDashboardPage() {
+  const auth = await verifyAdminSession();
+  if (!auth.authorized) {
+    if (auth.reason === "mfa_required") {
+      redirect("/admin/mfa");
+    }
+    redirect(
+      auth.reason === "session_expired"
+        ? "/admin/login?reason=expired"
+        : auth.reason === "not_allowlisted"
+          ? "/admin/login?reason=unauthorized"
+          : "/admin/login"
+    );
+  }
+
+  const supabase = getSupabaseServiceClient();
+  const [appsRes, partnersCountRes] = await Promise.all([
+    supabase
+      .from("applications")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("partner_inquiries")
+      .select("id", { count: "exact", head: true }),
+  ]);
+
+  const reqHeaders = await headers();
+  const ip =
+    reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    reqHeaders.get("x-real-ip") ??
+    null;
+
+  await logAdminAudit({
+    adminUserId: auth.user.id,
+    adminEmail: auth.email,
+    action: "view_dashboard",
+    targetType: "dashboard",
+    metadata: { total_applications: appsRes.data?.length ?? 0 },
+    ipAddress: ip,
+  });
+
+  const applications = (appsRes.data ?? []) as ApplicationRow[];
+  const partnerCount = partnersCountRes.count ?? 0;
+
+  return (
+    <div className="min-h-screen bg-[#F6F4FA]">
+      <AdminNav adminEmail={auth.email} />
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <AdminDashboardClient
+          applications={applications}
+          partnerCount={partnerCount}
+        />
+      </main>
+    </div>
+  );
+}

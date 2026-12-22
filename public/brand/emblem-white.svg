@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" aria-label="Campus Innovation Group">
+  <path
+    d="M88.41 33A42 42 0 1 0 88.41 67H68.33A25 25 0 1 1 68.33 33H88.41Z"
+    fill="#FFFFFF"
+  />
+  <path
+    d="M46 72V55.2L33 53.5L50 38.5L67 53.5L54 55.2V72H46Z"
+    fill="#FFFFFF"
+  />
+  <circle cx="50" cy="31.5" r="5.2" fill="#FFFFFF" />
+</svg>

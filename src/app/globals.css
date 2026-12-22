@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-violet-main: #6F42B8;
+  --color-violet-light: #8257C5;
+  --color-violet-dark: #2A1650;
+  --color-gold: #B8862D;
+  --color-gold-accessible: #8E6316;
+  --color-surface: #FFFFFF;
+  --color-surface-soft: #F6F4FA;
+  --color-muted-text: #6B6577;
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, Cambria, serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color: #2A1650;
+    background-color: #FFFFFF;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: #2A1650;
+    background-color: #FFFFFF;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.65;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+  }
+
+  :focus-visible {
+    outline: 2px solid #6F42B8;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes cig-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cig-reveal {
+  animation: cig-fade-up 0.45s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cig-reveal {
+    animation: none;
+  }
+}

@@ -1,0 +1,26 @@
+# Dépendances
+node_modules/
+.pnpm-store/
+
+# Builds & caches Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Environnement & secrets (NE JAMAIS COMMITTER)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+
+# Logs & tests
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+coverage/
+.vercel
+*.tsbuildinfo

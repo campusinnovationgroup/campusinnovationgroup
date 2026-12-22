@@ -1,0 +1,130 @@
+import type { AdminTag, ApplicationStatus, PartnerStatus } from "@/lib/form-options";
+
+export interface Section2Experience {
+  q2_1?: "Oui" | "Non" | "";
+  q2_2?: string;
+  q2_3?: string;
+  q2_4?: string;
+  q2_5?: string;
+  q2_6?: string[];
+  q2_6_other?: string;
+  q2_7?: string;
+  q2_8?: "Oui" | "Non" | "";
+  q2_9?: string;
+}
+
+export interface Section3Diagnostic {
+  q3_1?: string;
+  q3_2?: string;
+  q3_3?: string[];
+  q3_3_other?: string;
+  q3_4?: string;
+  q3_5?: string;
+  q3_6?: string;
+  q3_7?: string;
+}
+
+export interface Section4Vision {
+  q4_1?: string;
+  q4_2?: string;
+  q4_3?: string[];
+  q4_4?: string;
+  q4_5?: string;
+}
+
+export interface Section5Fellows {
+  q5_1?: string;
+  q5_2?: string[];
+  q5_2_other?: string;
+  q5_3?: string;
+  q5_4?: string;
+  q5_5?: string;
+  q5_6?: string[];
+  q5_6_other?: string;
+}
+
+export interface Section6Ambition {
+  q6_1?: string;
+  q6_2?: string;
+  q6_3?: string;
+  q6_4?: string;
+}
+
+export interface ApplicationRow {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  full_name: string;
+  gender: string;
+  email: string;
+  phone: string;
+  university: string;
+  faculty: string;
+  field_of_study: string;
+  study_level: string;
+  academic_year: string;
+  available_all_three_days: boolean;
+  participation_mode: "avec_idee" | "sans_idee";
+  domains: string[];
+  problem_statement: string;
+  problem_evidence: string;
+  solution_idea: string;
+  skills: string;
+  motivation: string;
+  team_status: "seul" | "en_equipe";
+  team_members_names: string;
+  section2_experience: Section2Experience;
+  section3_diagnostic: Section3Diagnostic;
+  section4_vision: Section4Vision;
+  section5_fellows: Section5Fellows;
+  section6_ambition: Section6Ambition;
+  skipped_sections: string[];
+  fellow_willingness: string | null;
+  consent_privacy: boolean;
+  consent_second_edition: boolean;
+  consent_at: string;
+  status: ApplicationStatus;
+  admin_tags: AdminTag[];
+  internal_notes: string;
+}
+
+export interface PartnerInquiryRow {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organization_name: string;
+  sector: string;
+  contact_name: string;
+  contact_role: string;
+  email: string;
+  phone: string;
+  support_types: string[];
+  message: string;
+  consent_privacy: boolean;
+  status: PartnerStatus;
+  internal_notes: string;
+}
+
+export interface AdminAuditLogRow {
+  id: string;
+  created_at: string;
+  admin_user_id: string | null;
+  admin_email: string;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+  ip_address: string | null;
+}
+
+export interface EmailLogRow {
+  id: string;
+  created_at: string;
+  application_id: string;
+  sent_by_email: string;
+  recipient_email: string;
+  subject: string;
+  body_preview: string;
+  decision_status: string | null;
+  provider_message_id: string | null;
+}

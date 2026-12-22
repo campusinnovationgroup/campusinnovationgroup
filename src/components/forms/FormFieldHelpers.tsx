@@ -1,0 +1,223 @@
+"use client";
+
+import React from "react";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
+
+interface FieldWrapperProps {
+  id: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  charCount?: { current: number; max: number };
+  children: React.ReactNode;
+}
+
+export function FieldWrapper({
+  id,
+  label,
+  required,
+  hint,
+  error,
+  charCount,
+  children,
+}: FieldWrapperProps) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <Label htmlFor={id}>
+          {label}
+          {required ? (
+            <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
+              *
+            </span>
+          ) : (
+            <span className="ml-1.5 text-xs font-normal text-[#6B6577]">
+              (facultatif)
+            </span>
+          )}
+        </Label>
+        {charCount && (
+          <span
+            className={cn(
+              "text-xs tabular-nums shrink-0",
+              charCount.current > charCount.max
+                ? "font-semibold text-[#B91C1C]"
+                : "text-[#6B6577]"
+            )}
+          >
+            {charCount.current}/{charCount.max}
+          </span>
+        )}
+      </div>
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs text-[#6B6577]">
+          {hint}
+        </p>
+      )}
+      {children}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-[#B91C1C]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface RadioGroupFieldProps {
+  name: string;
+  label: string;
+  required?: boolean;
+  options: readonly { value: string; label: string }[] | readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}
+
+export function RadioGroupField({
+  name,
+  label,
+  required,
+  options,
+  value,
+  onChange,
+  error,
+}: RadioGroupFieldProps) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium text-[#2A1650] leading-snug">
+        {label}
+        {required ? (
+          <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
+            *
+          </span>
+        ) : (
+          <span className="ml-1.5 text-xs font-normal text-[#6B6577]">
+            (facultatif)
+          </span>
+        )}
+      </legend>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {options.map((opt) => {
+          const optVal = typeof opt === "string" ? opt : opt.value;
+          const optLabel = typeof opt === "string" ? opt : opt.label;
+          const checked = value === optVal;
+          const inputId = `${name}-${optVal.replace(/[^a-zA-Z0-9]/g, "_")}`;
+
+          return (
+            <label
+              key={optVal}
+              htmlFor={inputId}
+              className={cn(
+                "flex items-center gap-3 rounded-[12px] border px-3.5 py-3 text-sm cursor-pointer transition-colors",
+                checked
+                  ? "border-[#6F42B8] bg-[#F6F4FA] text-[#2A1650] font-medium"
+                  : "border-[#E1D8F0] bg-white text-[#2A1650] hover:border-[#6F42B8]/50"
+              )}
+            >
+              <input
+                id={inputId}
+                type="radio"
+                name={name}
+                value={optVal}
+                checked={checked}
+                onChange={() => onChange(optVal)}
+                className="h-4 w-4 accent-[#6F42B8] shrink-0"
+              />
+              <span className="leading-snug">{optLabel}</span>
+            </label>
+          );
+        })}
+      </div>
+      {error && (
+        <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+interface CheckboxGroupFieldProps {
+  name: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  options: readonly string[];
+  values: string[];
+  onChange: (nextValues: string[]) => void;
+  error?: string;
+}
+
+export function CheckboxGroupField({
+  name,
+  label,
+  required,
+  hint,
+  options,
+  values,
+  onChange,
+  error,
+}: CheckboxGroupFieldProps) {
+  const toggleOption = (option: string) => {
+    if (values.includes(option)) {
+      onChange(values.filter((item) => item !== option));
+    } else {
+      onChange([...values, option]);
+    }
+  };
+
+  return (
+    <fieldset className="space-y-2.5">
+      <legend className="text-sm font-medium text-[#2A1650] leading-snug">
+        {label}
+        {required ? (
+          <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
+            *
+          </span>
+        ) : (
+          <span className="ml-1.5 text-xs font-normal text-[#6B6577]">
+            (facultatif — plusieurs réponses possibles)
+          </span>
+        )}
+      </legend>
+      {hint && <p className="text-xs text-[#6B6577]">{hint}</p>}
+
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {options.map((option) => {
+          const checked = values.includes(option);
+          const id = `${name}-${option.replace(/[^a-zA-Z0-9]/g, "_")}`;
+          return (
+            <label
+              key={option}
+              htmlFor={id}
+              className={cn(
+                "flex items-start gap-3 rounded-[12px] border px-3.5 py-3 text-sm cursor-pointer transition-colors",
+                checked
+                  ? "border-[#6F42B8] bg-[#F6F4FA] text-[#2A1650]"
+                  : "border-[#E1D8F0] bg-white text-[#2A1650] hover:border-[#6F42B8]/50"
+              )}
+            >
+              <Checkbox
+                id={id}
+                checked={checked}
+                onCheckedChange={() => toggleOption(option)}
+                className="mt-0.5"
+              />
+              <span className="leading-snug">{option}</span>
+            </label>
+          );
+        })}
+      </div>
+
+      {error && (
+        <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
