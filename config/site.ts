@@ -13,12 +13,30 @@ export interface PartnerConfig {
   websiteUrl?: string;
 }
 
+function resolveSiteUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.SITE_URL ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    "https://campusinnovationgroup.org";
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    return new URL(withProtocol).toString().replace(/\/+$/, "");
+  } catch {
+    return "https://campusinnovationgroup.org";
+  }
+}
+
 export const siteConfig = {
   name: "Campus Innovation Group",
   shortName: "CIG",
   legalStatusNote:
     "Projet d'innovation universitaire en phase pilote (constitution juridique en cours).",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://campusinnovationgroup.org",
+  url: resolveSiteUrl(),
   locale: "fr_BJ",
   language: "fr",
   hero: {
