@@ -480,3 +480,122 @@ export const adminMfaVerifySchema = z
       .regex(/^\d{6}$/, "Le code doit contenir exactement 6 chiffres."),
   })
   .strict();
+
+const SAFE_DATA_IMAGE_REGEX =
+  /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+function isSafeImageReference(val: string): boolean {
+  if (!val) return true;
+  if (SAFE_DATA_IMAGE_REGEX.test(val)) {
+    return val.length <= 140_000;
+  }
+  if (val.length > 500 || /\s/.test(val)) return false;
+  try {
+    const u = new URL(val);
+    return u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isSafeHttpUrl(val: string): boolean {
+  if (!val) return true;
+  if (val.length > 500 || /\s/.test(val)) return false;
+  try {
+    const u = new URL(val);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export const adminMentorSchema = z
+  .object({
+    full_name: singleLineText(
+      2,
+      120,
+      "Le nom complet du mentor est requis (min. 2 caractères).",
+      "Le nom ne doit pas dépasser 120 caractères."
+    ),
+    role: singleLineText(
+      2,
+      140,
+      "Le rôle ou la fonction est requis (min. 2 caractères).",
+      "La fonction ne doit pas dépasser 140 caractères."
+    ),
+    organization: z
+      .string()
+      .trim()
+      .max(140, "L'organisation ne doit pas dépasser 140 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    bio: z
+      .string()
+      .trim()
+      .max(240, "La courte présentation ne doit pas dépasser 240 caractères.")
+      .default(""),
+    photo_url: z
+      .string()
+      .trim()
+      .max(140_000, "L'image sélectionnée est trop volumineuse.")
+      .refine(isSafeImageReference, {
+        message:
+          "Photo invalide : importez un fichier PNG/JPEG/WebP ou indiquez une URL https:// valide.",
+      })
+      .default(""),
+    display_order: z.coerce
+      .number()
+      .int()
+      .min(0, "L'ordre doit être positif.")
+      .max(1000, "L'ordre ne doit pas dépasser 1000.")
+      .default(0),
+    is_published: z.boolean().default(true),
+  })
+  .strict();
+
+export const adminPartnerShowcaseSchema = z
+  .object({
+    name: singleLineText(
+      2,
+      140,
+      "Le nom de l'entreprise ou institution est requis (min. 2 caractères).",
+      "Le nom ne doit pas dépasser 140 caractères."
+    ),
+    sector: z
+      .string()
+      .trim()
+      .max(120, "Le secteur ne doit pas dépasser 120 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    contribution: z
+      .string()
+      .trim()
+      .max(180, "La description ne doit pas dépasser 180 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    logo_url: z
+      .string()
+      .trim()
+      .max(140_000, "Le logo sélectionné est trop volumineux.")
+      .refine(isSafeImageReference, {
+        message:
+          "Logo invalide : importez un fichier PNG/JPEG/WebP ou indiquez une URL https:// valide.",
+      })
+      .default(""),
+    website_url: z
+      .string()
+      .trim()
+      .max(500, "L'adresse du site ne doit pas dépasser 500 caractères.")
+      .refine(isSafeHttpUrl, {
+        message: "URL invalide (utilisez https://...).",
+      })
+      .default(""),
+    display_order: z.coerce
+      .number()
+      .int()
+      .min(0, "L'ordre doit être positif.")
+      .max(1000, "L'ordre ne doit pas dépasser 1000.")
+      .default(0),
+    is_published: z.boolean().default(true),
+  })
+  .strict();

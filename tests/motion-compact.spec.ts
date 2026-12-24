@@ -12,8 +12,8 @@ function ensureDir(dir: string) {
   }
 }
 
-test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Compact, Clavier & Hero", () => {
-  test("budget <= 5 100 px à 390 x 844 px en mode normal ET réduit (360/414), zéro FAQ sur l'accueil, CLS < 0,1", async ({
+test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Référents, FAQ hors accueil & Mode Réduit Compact", () => {
+  test("budget <= 5 100 px à 390 x 844 px en mode normal ET réduit (360/414), zéro FAQ sur l'accueil, aucun CTA partenaire/mentor public, CLS < 0,1", async ({
     page,
     browserName,
   }) => {
@@ -63,9 +63,12 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
         const footerHeight = footer
           ? Math.round(footer.getBoundingClientRect().height)
           : 0;
+        const mainText = document.querySelector("main")?.innerText ?? "";
         const faqOnHome =
           document.querySelector("#faq") !== null ||
-          /Questions fréquentes/i.test(document.querySelector("main")?.innerText ?? "");
+          /Questions fréquentes/i.test(mainText);
+        const unwantedPublicCtas =
+          /Devenir partenaire|Proposer votre expertise|Devenir Fellow/i.test(mainText);
 
         return {
           scrollHeight: document.documentElement.scrollHeight,
@@ -73,6 +76,7 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
           innerWidth: window.innerWidth,
           footerHeight,
           faqOnHome,
+          unwantedPublicCtas,
           cls: Number(
             (
               (window as unknown as { __cigCls?: number }).__cigCls ?? 0
@@ -82,11 +86,11 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
       });
 
       expect(normalMetrics.faqOnHome).toBe(false);
+      expect(normalMetrics.unwantedPublicCtas).toBe(false);
       expect(normalMetrics.scrollWidth).toBeLessThanOrEqual(normalMetrics.innerWidth);
       expect(normalMetrics.cls).toBeLessThan(0.1);
       expect(normalMetrics.footerHeight).toBeLessThanOrEqual(320);
 
-      // Passe en mode "Réduire les animations" via le bouton footer et vérifie que la page reste compacte
       const reduceBtn = page
         .locator("footer")
         .getByRole("button", { name: /Réduire les animations/i });
@@ -110,7 +114,6 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
         reduced: reducedMetrics,
       };
 
-      // Remet en mode normal pour les captures standard
       await reduceBtn.click();
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(100);
@@ -159,12 +162,12 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
     );
   });
 
-  test("Hero, référents visibles (>= 13 px), non-duplication Domaines/Récompenses, HTML SSR complet, /faq autonome et sitemap", async ({
+  test("Hero, banderole référents défilante (>= 13 px), non-duplication Domaines/Récompenses, HTML SSR complet, /faq et /partenaires sans formulaire", async ({
     page,
     request,
     browserName,
   }) => {
-    test.skip(browserName !== "chromium", "Audit Hero, SSR & /faq sous Chromium");
+    test.skip(browserName !== "chromium", "Audit Hero, SSR, /faq & /partenaires sous Chromium");
     ensureDir(HERO_AUDIT_DIR);
 
     const ssrRes = await request.get("/");
@@ -178,12 +181,15 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
       "Confronter à de vrais utilisateurs",
       "Suivi concret par des entrepreneurs béninois",
       "Conformité et accès à l'information juridique",
-      "Bootcamp et Fellow : deux engagements distincts.",
+      "Mentors &amp; Experts",
+      "Organisations partenaires.",
     ]) {
       expect(ssrHtml, `Texte absent du HTML SSR accueil: ${needle}`).toContain(needle);
     }
 
     expect(ssrHtml).not.toContain('id="faq"');
+    expect(ssrHtml).not.toContain("Devenir partenaire");
+    expect(ssrHtml).not.toContain("Proposer votre expertise");
 
     const rewardNoteMatches = ssrHtml.match(
       /Autres récompenses annoncées prochainement/gi
@@ -196,6 +202,12 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
     const faqHtml = await faqRes.text();
     expect(faqHtml).toContain("CIG n&#x27;a aucune part automatique");
     expect(faqHtml).toContain("Sélection au plus tard le 22 janvier");
+
+    // /partenaires n'expose aucun formulaire public
+    const partRes = await request.get("/partenaires");
+    expect(partRes.status()).toBe(200);
+    const partHtml = await partRes.text();
+    expect(partHtml).not.toContain("<form");
 
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.status()).toBe(200);
@@ -233,12 +245,18 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
     expect(await page.locator("#domaines [aria-roledescription='carrousel']").count()).toBe(1);
     expect(await page.locator("#domaines article").count()).toBe(8);
 
-    // Taille de police référents >= 13px
-    const referentFontPx = await page
-      .locator("#referents p")
-      .nth(1)
-      .evaluate((el) => parseFloat(window.getComputedStyle(el).fontSize));
-    expect(referentFontPx).toBeGreaterThanOrEqual(13);
+    // Banderole défilante référents (>= 13px + animation active hors mode réduit)
+    const marqueeCheck = await page.locator("#referents .cig-marquee-track").evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      const p = el.querySelector("p");
+      const fontPx = p ? parseFloat(window.getComputedStyle(p).fontSize) : 0;
+      return {
+        animationName: style.animationName,
+        fontPx,
+      };
+    });
+    expect(marqueeCheck.fontPx).toBeGreaterThanOrEqual(13);
+    expect(marqueeCheck.animationName).toContain("cigBannerMarquee");
 
     // Pied de page : aucun numéro +229 en clair
     const footerText = await page.locator("footer").innerText();
@@ -252,7 +270,6 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
   }) => {
     test.skip(browserName !== "chromium", "Audit interactif & axe-core sur Chromium");
 
-    // 1. Mobile (390x844) : Menu mobile -> FAQ drawer (<= 85 svh), focus retourné à la fermeture
     const touchCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -262,6 +279,7 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
 
+    // 1. Menu mobile -> FAQ drawer (<= 85 svh), focus retourné à la fermeture
     const menuToggle = page.getByRole("button", { name: "Ouvrir le menu" });
     await menuToggle.tap();
     const mobileMenu = page.locator("#mobile-navigation-drawer");
@@ -273,7 +291,6 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
     const box = (await faqDialog.boundingBox())!;
     expect(box.height).toBeLessThanOrEqual(844 * 0.86);
 
-    // Accordéon exclusif FAQ à l'intérieur du panneau
     const faqButtons = faqDialog.locator("button[aria-expanded]");
     await expect(faqButtons).toHaveCount(6);
     await faqButtons.nth(4).tap();
@@ -289,7 +306,7 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
     await page.waitForTimeout(150);
     await expect(page.locator("#mobile-sticky-apply")).toHaveAttribute("aria-hidden", "false");
 
-    // 3. Footer mobile : les 3 accordéons s'ouvrent et leurs liens s'affichent (dont FAQ -> /faq)
+    // 3. Footer mobile : les 3 accordéons s'ouvrent et leurs liens s'affichent
     const footer = page.locator("footer");
     const footerProgBtn = footer.getByRole("button", { name: "Programme" });
     await footerProgBtn.scrollIntoViewIfNeeded();
@@ -306,10 +323,15 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
     await expect(footer.getByRole("link", { name: "Confidentialité" })).toBeVisible();
     await footerLegalBtn.tap();
 
-    // 4. Mode utilisateur "Réduire les animations" : Domaines, Récompenses & Rejoindre restent en navigation MANUELLE compacte (1 élément visible)
+    // 4. Mode utilisateur "Réduire les animations" : banderole arrêtée, Domaines/Récompenses restent en navigation MANUELLE compacte
     const reduceBtn = footer.getByRole("button", { name: /Réduire les animations/i });
     await reduceBtn.tap();
     await expect(page.locator("html")).toHaveAttribute("data-cig-reduced", "true");
+
+    const reducedMarqueeAnim = await page
+      .locator("#referents .cig-marquee-track")
+      .evaluate((el) => window.getComputedStyle(el).animationName);
+    expect(reducedMarqueeAnim).toBe("none");
 
     const domainNextBtn = page
       .locator("#domaines")
@@ -361,7 +383,6 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
       viewport: { width: 390, height: 844 },
     });
 
-    // /faq lisible en entier sans JavaScript
     const faqNoJs = await noJsCtx.newPage();
     await faqNoJs.goto("/faq", { waitUntil: "domcontentloaded" });
     await expect(
@@ -371,7 +392,6 @@ test.describe("Vérifications Mobile Compact, FAQ hors accueil, Mode Réduit Com
       faqNoJs.getByText(/Sélection au plus tard le 22 janvier/i).first()
     ).toBeVisible();
 
-    // Accueil lisible sans JavaScript
     const homeNoJs = await noJsCtx.newPage();
     await homeNoJs.goto("/", { waitUntil: "domcontentloaded" });
     await expect(homeNoJs.getByText(/Dr Mebounou Crescent/i).first()).toBeVisible();

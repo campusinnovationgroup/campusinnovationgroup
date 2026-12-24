@@ -6,10 +6,15 @@ import { TrustBanner } from "@/components/landing/TrustBanner";
 import { ProblemApproachSection } from "@/components/landing/ProblemApproachSection";
 import { BootcampSection } from "@/components/landing/BootcampSection";
 import { DomainsSection } from "@/components/landing/DomainsSection";
-import { JoinAdventureSection } from "@/components/landing/JoinAdventureSection";
+import { MentorsPartnersSection } from "@/components/landing/MentorsPartnersSection";
 import { FinalCtaSection } from "@/components/landing/FinalCtaSection";
+import { getPublishedShowcase } from "@/lib/showcase";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const { mentors, partners } = await getPublishedShowcase();
+
   return (
     <>
       <SiteHeader />
@@ -19,7 +24,7 @@ export default function HomePage() {
         <ProblemApproachSection />
         <BootcampSection />
         <DomainsSection />
-        <JoinAdventureSection />
+        <MentorsPartnersSection mentors={mentors} partners={partners} />
         <FinalCtaSection />
       </main>
       <SiteFooter />

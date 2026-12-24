@@ -32,7 +32,7 @@ function buildCspHeader(nonce: string, request: NextRequest): string {
     "default-src 'self'",
     `script-src ${scriptSources.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' https: data: blob:",
     "font-src 'self' data:",
     `connect-src ${connectSources.join(" ")}`,
     "frame-src https://challenges.cloudflare.com",

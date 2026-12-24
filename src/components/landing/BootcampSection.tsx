@@ -149,18 +149,18 @@ export function BootcampSection() {
             triggerLabel={bootcamp.drawerTrigger}
             title={bootcamp.drawerTitle}
             variant="dark"
+            triggerVariant="link"
             footer={
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-3">
                 <Button asChild size="lg" className="flex-1 sm:flex-none">
                   <Link href="/postuler">Postuler</Link>
                 </Button>
-                <Button
-                  asChild
-                  variant="secondary"
-                  className="flex-1 sm:flex-none"
+                <Link
+                  href="/programme"
+                  className="inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-[#6F42B8] underline underline-offset-4 hover:text-[#2A1650]"
                 >
-                  <Link href="/programme">Page programme</Link>
-                </Button>
+                  Page programme
+                </Link>
               </div>
             }
           >

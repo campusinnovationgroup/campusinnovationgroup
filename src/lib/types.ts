@@ -128,3 +128,47 @@ export interface EmailLogRow {
   decision_status: string | null;
   provider_message_id: string | null;
 }
+
+export interface MentorRow {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  full_name: string;
+  role: string;
+  organization: string;
+  bio: string;
+  photo_url: string;
+  display_order: number;
+  is_published: boolean;
+}
+
+export interface PartnerShowcaseRow {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  name: string;
+  sector: string;
+  contribution: string;
+  logo_url: string;
+  website_url: string;
+  display_order: number;
+  is_published: boolean;
+}
+
+export interface PublicMentorItem {
+  id: string;
+  full_name: string;
+  role: string;
+  organization: string;
+  bio: string;
+  photo_url: string;
+}
+
+export interface PublicPartnerItem {
+  id: string;
+  name: string;
+  sector: string;
+  contribution: string;
+  logo_url: string;
+  website_url: string;
+}

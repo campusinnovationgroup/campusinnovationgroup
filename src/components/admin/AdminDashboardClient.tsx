@@ -214,7 +214,7 @@ export function AdminDashboardClient({
           className="block rounded-[14px] border border-[#E6DDF5] bg-white p-5 hover:border-[#6F42B8]/50 transition-colors"
         >
           <p className="text-xs font-medium uppercase tracking-wider text-[#6B6577]">
-            Demandes partenaires
+            Partenaires publiés
           </p>
           <p className="mt-2 font-serif text-3xl font-semibold text-[#78520E]">
             {partnerCount}

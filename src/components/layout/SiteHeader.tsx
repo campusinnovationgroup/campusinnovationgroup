@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: "/#programme", label: "Le programme" },
   { href: "/#bootcamp", label: "Le bootcamp" },
   { href: "/#domaines", label: "Domaines" },
-  { href: "/#fellows", label: "Fellows" },
+  { href: "/#mentors", label: "Mentors" },
   { href: "/#partenaires", label: "Partenaires" },
 ] as const;
 
@@ -204,7 +204,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="cig-nav-link inline-flex min-h-[44px] items-center rounded-[10px] px-2 xl:px-2.5 text-sm font-medium text-[#2A1650]/85 transition-colors hover:text-[#6F42B8]"
+                className="cig-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] px-2.5 text-sm font-medium text-[#2A1650]/85 transition-colors hover:text-[#6F42B8]"
               >
                 {item.label}
               </Link>
@@ -216,7 +216,7 @@ export function SiteHeader() {
               onClick={openFaqFromDesktop}
               aria-expanded={faqOpen}
               aria-controls="faq-drawer-dialog"
-              className="cig-nav-link inline-flex min-h-[44px] min-w-[44px] items-center rounded-[10px] px-2 xl:px-2.5 text-sm font-medium text-[#2A1650]/85 transition-colors hover:text-[#6F42B8] cursor-pointer"
+              className="cig-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] px-3 text-sm font-medium text-[#2A1650]/85 transition-colors hover:text-[#6F42B8] cursor-pointer"
             >
               FAQ
             </button>

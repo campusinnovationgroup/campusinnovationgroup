@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   adminApplicationUpdateSchema,
   adminLoginSchema,
+  adminMentorSchema,
+  adminPartnerShowcaseSchema,
   fullApplicationSchema,
   partnerInquirySchema,
   privacyRequestSchema,
@@ -117,6 +119,20 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
       bypass_mfa: true,
     });
     expect(loginExtra.success).toBe(false);
+
+    const badMentorSvg = adminMentorSchema.safeParse({
+      full_name: "Nadia Test",
+      role: "Fondatrice",
+      photo_url: "data:image/svg+xml;base64,PHN2Zz4=",
+      injected_field: true,
+    });
+    expect(badMentorSvg.success).toBe(false);
+
+    const badPartnerJsUrl = adminPartnerShowcaseSchema.safeParse({
+      name: "Entreprise Test",
+      website_url: "javascript:alert(1)",
+    });
+    expect(badPartnerJsUrl.success).toBe(false);
   });
 
   it("rejette l'injection de retour à la ligne et de destinataires multiples dans les e-mails", () => {

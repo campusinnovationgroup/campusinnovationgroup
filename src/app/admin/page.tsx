@@ -31,8 +31,9 @@ export default async function AdminDashboardPage() {
       .select("*")
       .order("created_at", { ascending: false }),
     supabase
-      .from("partner_inquiries")
-      .select("id", { count: "exact", head: true }),
+      .from("partners")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", true),
   ]);
 
   const reqHeaders = await headers();

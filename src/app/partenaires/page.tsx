@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Building2, Mail, Phone, Users } from "lucide-react";
+import { siteConfig } from "@/config/site";
+import { getPublishedShowcase } from "@/lib/showcase";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { PartnerForm } from "@/components/forms/PartnerForm";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Devenir partenaire",
+  title: "Mentors & Partenaires",
   description:
-    "Entreprises et institutions : soutenez Campus Innovation Group, offrez des lots ou des services, devenez mentor ou proposez un problème réel.",
+    "Mentors, entrepreneurs et organisations partenaires accompagnant la phase pilote Campus Innovation Group à l'ENEAM.",
 };
 
 export const dynamic = "force-dynamic";
 
-export default function PartenairesPage() {
-  const turnstileSiteKey =
-    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
-    process.env.TURNSTILE_SITE_KEY ||
-    "";
+export default async function PartenairesPage() {
+  const { mentors, partners } = await getPublishedShowcase();
+  const partnerPhone = siteConfig.contact.phones[1];
+
   return (
     <>
       <SiteHeader />
@@ -25,30 +26,143 @@ export default function PartenairesPage() {
         id="contenu-principal"
         className="flex-1 bg-[#F6F4FA] pt-28 pb-16 sm:pt-32 sm:pb-24"
       >
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Retour à l&apos;accueil</span>
-          </Link>
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="space-y-4">
+            <Link
+              href="/"
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Retour à l&apos;accueil</span>
+            </Link>
 
-          <div className="mt-4 mb-8 space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
-              Partenariats entreprises &amp; institutions
-            </p>
-            <h1 className="font-serif text-[clamp(1.65rem,2.5vw+0.85rem,2.25rem)] font-semibold text-[#2A1650]">
-              Contribuer au programme pilote CIG
-            </h1>
-            <p className="max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
-              Soumettez une problématique réelle vécue dans votre organisation,
-              proposez l&apos;accompagnement de vos experts, offrez des lots ou
-              soutenez le programme à l&apos;ENEAM.
-            </p>
+            <div className="space-y-2.5 max-w-3xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
+                Partenaires &amp; Mentors
+              </p>
+              <h1 className="font-serif text-[clamp(1.65rem,2.5vw+0.85rem,2.35rem)] font-semibold text-[#2A1650]">
+                Les praticiens et organisations engagés dans le pilote.
+              </h1>
+              <p className="max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#4F485F]">
+                Les mentors et entreprises partenaires sont publiés directement
+                par l&apos;équipe Campus Innovation Group après échange direct,
+                sans formulaire en ligne requis.
+              </p>
+            </div>
           </div>
 
-          <PartnerForm turnstileSiteKey={turnstileSiteKey} />
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
+              <Users className="h-4 w-4" aria-hidden="true" />
+              <span>Mentors &amp; Experts ({mentors.length})</span>
+            </div>
+
+            {mentors.length === 0 ? (
+              <div className="rounded-[16px] border border-dashed border-[#D3C6EA] bg-white p-6 text-sm text-[#4F485F]">
+                Les profils des mentors confirmés apparaîtront ici dès leur
+                ajout par l&apos;équipe CIG.
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {mentors.map((mentor) => (
+                  <article
+                    key={mentor.id}
+                    className="rounded-[16px] border border-[#E5DFF0] bg-white p-5 space-y-2"
+                  >
+                    <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
+                      {mentor.full_name}
+                    </h2>
+                    <p className="text-sm font-medium text-[#6F42B8]">
+                      {mentor.role}
+                    </p>
+                    {mentor.organization && (
+                      <p className="text-xs text-[#6B6577]">
+                        {mentor.organization}
+                      </p>
+                    )}
+                    {mentor.bio && (
+                      <p className="text-xs leading-relaxed text-[#4F485F]">
+                        {mentor.bio}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
+              <Building2 className="h-4 w-4" aria-hidden="true" />
+              <span>Entreprises &amp; Institutions ({partners.length})</span>
+            </div>
+
+            {partners.length === 0 ? (
+              <div className="rounded-[16px] border border-dashed border-[#D3C6EA] bg-white p-6 text-sm text-[#4F485F]">
+                Les organisations partenaires apparaîtront ici dès leur
+                publication par l&apos;équipe CIG.
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {partners.map((partner) => (
+                  <article
+                    key={partner.id}
+                    className="rounded-[16px] border border-[#E5DFF0] bg-white p-5 space-y-2"
+                  >
+                    <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
+                      {partner.name}
+                    </h2>
+                    {partner.sector && (
+                      <p className="text-xs font-semibold text-[#78520E]">
+                        {partner.sector}
+                      </p>
+                    )}
+                    {partner.contribution && (
+                      <p className="text-sm text-[#4F485F]">
+                        {partner.contribution}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-[18px] border border-[#DDD2F2] bg-white p-6 sm:p-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1.5">
+              <h2 className="font-serif text-xl font-semibold text-[#2A1650]">
+                Contact direct organisations
+              </h2>
+              <p className="text-sm text-[#4F485F]">
+                Pour soumettre une problématique réelle ou accompagner le
+                bootcamp par échange direct :
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-sm text-[#2A1650]">
+                <a
+                  href={`mailto:${siteConfig.contact.email}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 font-medium text-[#6F42B8] hover:underline"
+                >
+                  <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{siteConfig.contact.email}</span>
+                </a>
+                {partnerPhone && (
+                  <a
+                    href={partnerPhone.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-2 font-medium text-[#6F42B8] hover:underline"
+                  >
+                    <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{partnerPhone.audienceLabel}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <Button asChild size="lg" className="w-full sm:w-auto shrink-0">
+              <Link href="/postuler">Postuler (étudiants)</Link>
+            </Button>
+          </section>
         </div>
       </main>
       <SiteFooter />

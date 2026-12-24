@@ -2,6 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { logAdminAudit, verifyAdminSession } from "@/lib/admin-auth";
+import { getAdminShowcaseRecords } from "@/lib/showcase";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import type { PartnerInquiryRow } from "@/lib/types";
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -17,10 +18,13 @@ export default async function AdminPartnersPage() {
   }
 
   const supabase = getSupabaseServiceClient();
-  const { data } = await supabase
-    .from("partner_inquiries")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const [showcase, inquiriesRes] = await Promise.all([
+    getAdminShowcaseRecords(),
+    supabase
+      .from("partner_inquiries")
+      .select("*")
+      .order("created_at", { ascending: false }),
+  ]);
 
   const reqHeaders = await headers();
   const ip =
@@ -43,7 +47,12 @@ export default async function AdminPartnersPage() {
         id="contenu-principal"
         className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
       >
-        <PartnersAdminClient partners={(data ?? []) as PartnerInquiryRow[]} />
+        <PartnersAdminClient
+          initialMentors={showcase.mentors}
+          initialPartners={showcase.partners}
+          inquiries={(inquiriesRes.data ?? []) as PartnerInquiryRow[]}
+          schemaMissing={showcase.schemaMissing}
+        />
       </main>
     </div>
   );

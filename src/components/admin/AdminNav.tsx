@@ -14,7 +14,7 @@ interface AdminNavProps {
 
 const ADMIN_LINKS = [
   { href: "/admin", label: "Candidatures" },
-  { href: "/admin/partenaires", label: "Partenaires" },
+  { href: "/admin/partenaires", label: "Mentors & Partenaires" },
   { href: "/admin/audit", label: "Journal d'audit" },
 ] as const;
 

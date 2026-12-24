@@ -21,6 +21,7 @@ interface InfoDrawerProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   variant?: "light" | "dark";
+  triggerVariant?: "pill" | "link";
   triggerClassName?: string;
 }
 
@@ -36,6 +37,7 @@ export function InfoDrawer({
   children,
   footer,
   variant = "light",
+  triggerVariant = "pill",
   triggerClassName,
 }: InfoDrawerProps) {
   const [open, setOpen] = useState(false);
@@ -197,20 +199,28 @@ export function InfoDrawer({
         aria-controls={drawerId}
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer active:scale-[0.98]",
-          isDark
-            ? "border-[#E5C178]/45 bg-white/10 text-white hover:border-[#E5C178] hover:bg-white/18"
-            : "border-[#DDD2F2] bg-white text-[#6F42B8] hover:border-[#6F42B8] hover:bg-[#F6F4FA]",
+          triggerVariant === "link"
+            ? isDark
+              ? "inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 px-1 text-xs sm:text-sm font-medium text-[#E5C178] underline underline-offset-4 transition-colors hover:text-white cursor-pointer"
+              : "inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 px-1 text-xs sm:text-sm font-medium text-[#6F42B8] underline underline-offset-4 transition-colors hover:text-[#2A1650] cursor-pointer"
+            : cn(
+                "inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer active:scale-[0.98]",
+                isDark
+                  ? "border-[#E5C178]/45 bg-white/10 text-white hover:border-[#E5C178] hover:bg-white/18"
+                  : "border-[#DDD2F2] bg-white text-[#6F42B8] hover:border-[#6F42B8] hover:bg-[#F6F4FA]"
+              ),
           triggerClassName
         )}
       >
-        <Info
-          className={cn(
-            "h-4 w-4 shrink-0",
-            isDark ? "text-[#E5C178]" : "text-[#6F42B8]"
-          )}
-          aria-hidden="true"
-        />
+        {triggerVariant === "pill" && (
+          <Info
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isDark ? "text-[#E5C178]" : "text-[#6F42B8]"
+            )}
+            aria-hidden="true"
+          />
+        )}
         <span>{triggerLabel}</span>
         <ChevronRight
           className={cn(

@@ -162,10 +162,16 @@ CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
       'export_csv',
       'send_decision_email',
       'view_partners',
-      'update_partner'
+      'update_partner',
+      'create_mentor',
+      'update_mentor',
+      'delete_mentor',
+      'create_partner_showcase',
+      'update_partner_showcase',
+      'delete_partner_showcase'
     )
   ),
-  target_type TEXT NOT NULL CHECK (target_type IN ('application', 'partner', 'export', 'dashboard', 'auth')),
+  target_type TEXT NOT NULL CHECK (target_type IN ('application', 'partner', 'mentor', 'partner_showcase', 'export', 'dashboard', 'auth')),
   target_id UUID,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   ip_address TEXT
@@ -198,7 +204,57 @@ CREATE TABLE IF NOT EXISTS public.email_logs (
 CREATE INDEX IF NOT EXISTS idx_email_logs_application_id ON public.email_logs (application_id, created_at DESC);
 
 -- ============================================================================
--- 5. VERROUILLAGE STRICT ROW LEVEL SECURITY (RLS)
+-- 5. Mentors & Experts (ajoutés dans /admin, affichés sur l'accueil)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.mentors (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) BETWEEN 2 AND 120),
+  role TEXT NOT NULL CHECK (char_length(trim(role)) BETWEEN 2 AND 140),
+  organization TEXT NOT NULL DEFAULT '' CHECK (char_length(organization) <= 140),
+  bio TEXT NOT NULL DEFAULT '' CHECK (char_length(bio) <= 240),
+  photo_url TEXT NOT NULL DEFAULT '' CHECK (char_length(photo_url) <= 150000),
+  display_order INTEGER NOT NULL DEFAULT 0 CHECK (display_order BETWEEN 0 AND 1000),
+  is_published BOOLEAN NOT NULL DEFAULT true
+);
+
+CREATE INDEX IF NOT EXISTS idx_mentors_published_order ON public.mentors (is_published, display_order ASC, created_at ASC);
+
+DROP TRIGGER IF EXISTS trg_mentors_updated_at ON public.mentors;
+CREATE TRIGGER trg_mentors_updated_at
+  BEFORE UPDATE ON public.mentors
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_updated_at();
+
+-- ============================================================================
+-- 6. Entreprises & Institutions Partenaires (ajoutées dans /admin, affichées sur l'accueil)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.partners (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  name TEXT NOT NULL CHECK (char_length(trim(name)) BETWEEN 2 AND 140),
+  sector TEXT NOT NULL DEFAULT '' CHECK (char_length(sector) <= 120),
+  contribution TEXT NOT NULL DEFAULT '' CHECK (char_length(contribution) <= 180),
+  logo_url TEXT NOT NULL DEFAULT '' CHECK (char_length(logo_url) <= 150000),
+  website_url TEXT NOT NULL DEFAULT '' CHECK (char_length(website_url) <= 500),
+  display_order INTEGER NOT NULL DEFAULT 0 CHECK (display_order BETWEEN 0 AND 1000),
+  is_published BOOLEAN NOT NULL DEFAULT true
+);
+
+CREATE INDEX IF NOT EXISTS idx_partners_published_order ON public.partners (is_published, display_order ASC, created_at ASC);
+
+DROP TRIGGER IF EXISTS trg_partners_updated_at ON public.partners;
+CREATE TRIGGER trg_partners_updated_at
+  BEFORE UPDATE ON public.partners
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_updated_at();
+
+-- ============================================================================
+-- 7. VERROUILLAGE STRICT ROW LEVEL SECURITY (RLS)
 -- Aucune table n'est lisible ou modifiable depuis le navigateur (anon/authenticated).
 -- Toutes les lectures et écritures passent exclusivement par les Route Handlers
 -- et Server Components Next.js côté serveur via la clé service_role.
@@ -207,18 +263,26 @@ ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_inquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mentors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.partners ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.applications FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.partner_inquiries FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.admin_audit_logs FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.email_logs FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.mentors FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.partners FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.applications TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.partner_inquiries TO service_role;
 GRANT SELECT, INSERT ON public.admin_audit_logs TO service_role;
 GRANT SELECT, INSERT ON public.email_logs TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.mentors TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.partners TO service_role;
 
 COMMENT ON TABLE public.applications IS 'Candidatures CIG (accès exclusif serveur via service_role).';
-COMMENT ON TABLE public.partner_inquiries IS 'Demandes de partenariat entreprises CIG (accès exclusif serveur via service_role).';
+COMMENT ON TABLE public.partner_inquiries IS 'Historique demandes partenariat CIG (accès exclusif serveur via service_role).';
 COMMENT ON TABLE public.admin_audit_logs IS 'Journal d''audit immuable des connexions, consultations, exports et modifications admin.';
 COMMENT ON TABLE public.email_logs IS 'Traçabilité des e-mails de décision envoyés individuellement depuis /admin.';
+COMMENT ON TABLE public.mentors IS 'Mentors publiés sur la page d''accueil, gérés exclusivement depuis /admin (service_role).';
+COMMENT ON TABLE public.partners IS 'Entreprises et institutions partenaires publiées sur la page d''accueil, gérées exclusivement depuis /admin (service_role).';

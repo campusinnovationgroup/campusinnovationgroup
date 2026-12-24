@@ -33,7 +33,7 @@ const FOOTER_GROUPS: ReadonlyArray<{
     colClass: "row-start-1 col-start-2",
     links: [
       { label: "Postuler", href: "/postuler" },
-      { label: "Fellows", href: "/#fellows" },
+      { label: "Fellows", href: "/programme#fellows" },
       { label: "Partenaires", href: "/partenaires" },
     ],
   },

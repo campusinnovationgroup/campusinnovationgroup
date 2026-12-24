@@ -20,6 +20,12 @@ const ACTION_LABELS: Record<string, string> = {
   send_decision_email: "Envoi e-mail de décision",
   view_partners: "Consultation partenaires",
   update_partner: "Modification partenaire",
+  create_mentor: "Ajout d'un mentor",
+  update_mentor: "Modification d'un mentor",
+  delete_mentor: "Suppression d'un mentor",
+  create_partner_showcase: "Ajout d'une entreprise partenaire",
+  update_partner_showcase: "Modification d'une entreprise partenaire",
+  delete_partner_showcase: "Suppression d'une entreprise partenaire",
 };
 
 export default async function AdminAuditPage() {

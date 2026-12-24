@@ -177,8 +177,21 @@ export async function logAdminAudit(params: {
     | "export_csv"
     | "send_decision_email"
     | "view_partners"
-    | "update_partner";
-  targetType: "application" | "partner" | "export" | "dashboard" | "auth";
+    | "update_partner"
+    | "create_mentor"
+    | "update_mentor"
+    | "delete_mentor"
+    | "create_partner_showcase"
+    | "update_partner_showcase"
+    | "delete_partner_showcase";
+  targetType:
+    | "application"
+    | "partner"
+    | "mentor"
+    | "partner_showcase"
+    | "export"
+    | "dashboard"
+    | "auth";
   targetId?: string | null;
   metadata?: Record<string, unknown>;
   ipAddress?: string | null;

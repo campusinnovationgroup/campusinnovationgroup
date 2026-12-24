@@ -217,15 +217,12 @@ export default function ProgrammePage() {
               organisent des activités sur les campus, nouent des partenariats et
               préparent la 2e édition inter-écoles.
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2">
               <Button asChild>
                 <Link href="/postuler?profil=fellow">
-                  <span>Devenir Fellow</span>
+                  <span>Postuler (option Fellow)</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-              </Button>
-              <Button asChild variant="secondary">
-                <Link href="/partenaires">Devenir partenaire</Link>
               </Button>
             </div>
           </section>
