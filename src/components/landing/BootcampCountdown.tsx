@@ -70,8 +70,8 @@ export function BootcampCountdown({
 
   if (clientNowMs === null) {
     return (
-      <span className={cn("text-xs sm:text-sm", textCls)}>
-        Bootcamp : {siteConfig.dates.bootcampDatesShortLabel}
+      <span className={cn("text-xs sm:text-sm font-medium", textCls)}>
+        Bootcamp : <strong className={cn("font-semibold", strongCls)}>28–30 jan. 2027</strong>
       </span>
     );
   }

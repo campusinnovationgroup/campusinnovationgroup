@@ -98,7 +98,7 @@ export function HeroSection() {
               </Link>
             </div>
 
-            <p className="text-xs sm:text-sm text-white/85">
+            <p className="min-h-[2.5rem] sm:min-h-[1.5rem] text-xs sm:text-sm text-white/85">
               <BootcampCountdown tone="dark" /> · Candidatures jusqu&apos;au{" "}
               {siteConfig.dates.applicationDeadlineShortLabel}
             </p>

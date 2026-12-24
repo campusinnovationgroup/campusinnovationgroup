@@ -173,6 +173,10 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     const ssrRes = await request.get("/");
     expect(ssrRes.status()).toBe(200);
     const ssrHtml = await ssrRes.text();
+    const ssrDecoded = ssrHtml
+      .replaceAll("&#x27;", "'")
+      .replaceAll("&#39;", "'")
+      .replaceAll("&amp;", "&");
 
     for (const needle of [
       "Dr Mebounou Crescent",
@@ -181,10 +185,10 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
       "Confronter à de vrais utilisateurs",
       "Suivi concret par des entrepreneurs béninois",
       "Conformité et accès à l'information juridique",
-      "Mentors &amp; Experts",
+      "Mentors & Experts",
       "Organisations partenaires.",
     ]) {
-      expect(ssrHtml, `Texte absent du HTML SSR accueil: ${needle}`).toContain(needle);
+      expect(ssrDecoded, `Texte absent du HTML SSR accueil: ${needle}`).toContain(needle);
     }
 
     expect(ssrHtml).not.toContain('id="faq"');
@@ -208,6 +212,12 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     expect(partRes.status()).toBe(200);
     const partHtml = await partRes.text();
     expect(partHtml).not.toContain("<form");
+
+    // /mentors/[id] retourne proprement 404 sans planter si l'ID est inconnu ou invalide
+    const mentorUnknown = await request.get("/mentors/00000000-0000-4000-8000-000000000001");
+    expect(mentorUnknown.status()).toBe(404);
+    const mentorBadId = await request.get("/mentors/invalid-id");
+    expect(mentorBadId.status()).toBe(404);
 
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.status()).toBe(200);

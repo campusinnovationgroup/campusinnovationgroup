@@ -13,13 +13,11 @@ type FooterGroupKey = "programme" | "participer" | "legal";
 const FOOTER_GROUPS: ReadonlyArray<{
   id: FooterGroupKey;
   label: string;
-  colClass: string;
   links: ReadonlyArray<{ label: string; href: string }>;
 }> = [
   {
     id: "programme",
     label: "Programme",
-    colClass: "row-start-1 col-start-1",
     links: [
       { label: "Programme", href: "/programme" },
       { label: "Bootcamp", href: "/#bootcamp" },
@@ -30,7 +28,6 @@ const FOOTER_GROUPS: ReadonlyArray<{
   {
     id: "participer",
     label: "Participer",
-    colClass: "row-start-1 col-start-2",
     links: [
       { label: "Postuler", href: "/postuler" },
       { label: "Fellows", href: "/programme#fellows" },
@@ -40,7 +37,6 @@ const FOOTER_GROUPS: ReadonlyArray<{
   {
     id: "legal",
     label: "Légal",
-    colClass: "row-start-1 col-start-3",
     links: [
       { label: "Mentions légales", href: "/mentions-legales" },
       { label: "Confidentialité", href: "/confidentialite" },
@@ -77,22 +73,20 @@ export function SiteFooter() {
             </p>
           </div>
 
-          {/* 3 accordéons sur mobile (boutons sur 1 ligne, panneau pleine largeur dessous), 3 colonnes sur md+ */}
-          <div className="min-w-0 md:col-span-1 lg:col-span-1 grid grid-cols-3 gap-x-2 gap-y-0 md:grid-cols-[1.3fr_1.05fr_0.95fr] md:gap-2 lg:gap-3">
-            {FOOTER_GROUPS.map((group) => {
-              const isOpen = openGroup === group.id;
-              const panelId = `${baseId}-footer-${group.id}`;
-              return (
-                <div key={group.id} className="contents md:block min-w-0">
+          {/* 3 accordéons sur mobile (boutons sans chevauchement + contenu dessous), 3 colonnes sur md+ */}
+          <div className="min-w-0 md:col-span-1 lg:col-span-1">
+            <div className="grid grid-cols-3 gap-2 md:hidden">
+              {FOOTER_GROUPS.map((group) => {
+                const isOpen = openGroup === group.id;
+                const panelId = `${baseId}-footer-${group.id}`;
+                return (
                   <button
+                    key={group.id}
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleGroup(group.id)}
-                    className={cn(
-                      "md:hidden flex h-11 min-h-[44px] min-w-[44px] w-full items-center justify-between gap-1 rounded-[10px] border border-white/15 bg-white/[0.06] px-2 text-left text-xs font-medium text-white cursor-pointer",
-                      group.colClass
-                    )}
+                    className="flex h-11 min-h-[44px] min-w-0 w-full items-center justify-between gap-1 rounded-[10px] border border-white/15 bg-white/[0.06] px-2 text-left text-xs font-medium text-white cursor-pointer"
                   >
                     <span className="truncate">{group.label}</span>
                     <ChevronDown
@@ -103,20 +97,29 @@ export function SiteFooter() {
                       )}
                     />
                   </button>
+                );
+              })}
+            </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-[1.3fr_1.05fr_0.95fr] md:gap-2 lg:gap-3">
+              {FOOTER_GROUPS.map((group) => {
+                const isOpen = openGroup === group.id;
+                const panelId = `${baseId}-footer-${group.id}`;
+                return (
                   <div
+                    key={group.id}
                     id={panelId}
                     className={cn(
-                      "cig-footer-accordion-panel col-span-3 row-start-2 grid transition-[grid-template-rows] duration-150 md:col-span-1 md:row-auto md:grid-rows-[1fr]",
+                      "cig-footer-accordion-panel grid transition-[grid-template-rows] duration-150 md:grid-rows-[1fr]",
                       isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                     )}
                   >
                     <div
                       className={cn(
-                        "cig-footer-accordion-inner min-h-0 overflow-hidden transition-opacity duration-150 md:visible md:opacity-100",
+                        "cig-footer-accordion-inner min-h-0 overflow-hidden transition-opacity duration-150 md:visible md:opacity-100 md:pointer-events-auto",
                         isOpen
-                          ? "visible opacity-100 pt-2.5"
-                          : "invisible pointer-events-none opacity-0 md:pointer-events-auto md:pt-0"
+                          ? "visible opacity-100 pt-2.5 md:pt-0"
+                          : "invisible pointer-events-none opacity-0 md:pt-0"
                       )}
                     >
                       <h2 className="hidden md:block font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E5C178]">
@@ -136,9 +139,9 @@ export function SiteFooter() {
                       </ul>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           {/* 3 boutons ronds (E-mail, WhatsApp étudiants, WhatsApp entreprises) sans numéros en clair + interrupteur animations */}
