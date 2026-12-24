@@ -128,6 +128,21 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
     });
     expect(badMentorSvg.success).toBe(false);
 
+    const badMentorNonImgUrl = adminMentorSchema.safeParse({
+      full_name: "Nadia Test",
+      role: "Fondatrice",
+      photo_url: "https://example.com/malicious.svg",
+    });
+    expect(badMentorNonImgUrl.success).toBe(false);
+
+    const validMentorWebp = adminMentorSchema.safeParse({
+      full_name: "Nadia Test",
+      role: "Fondatrice",
+      photo_url: "https://cdn.example.com/avatar.webp",
+      bio: "8 ans d'expérience en structuration d'entreprises.",
+    });
+    expect(validMentorWebp.success).toBe(true);
+
     const badPartnerJsUrl = adminPartnerShowcaseSchema.safeParse({
       name: "Entreprise Test",
       website_url: "javascript:alert(1)",

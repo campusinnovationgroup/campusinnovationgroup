@@ -36,14 +36,22 @@ interface PartnersAdminClientProps {
 }
 
 /**
- * Redimensionne localement une image PNG/JPEG/WebP avant envoi en base
- * pour rester léger (< 90 Ko) sans nécessiter de bucket externe.
+ * Valide strictement le format, le poids, les dimensions minimales et le ratio :
+ * - mentor : portrait carré 1:1 recadré à 256 x 256 px (PNG/JPEG/WebP)
+ * - partner : logo cadré 2:1 (320 x 160 px sans rogner, PNG/JPEG/WebP)
  */
-async function compressImageFileToDataUrl(file: File): Promise<string> {
+async function processShowcaseImage(
+  file: File,
+  kind: "mentor" | "partner"
+): Promise<string> {
   const allowed = ["image/png", "image/jpeg", "image/webp"];
   if (!allowed.includes(file.type)) {
-    throw new Error("Formats acceptés : PNG, JPEG ou WebP uniquement.");
+    throw new Error("Format refusé : utilisez uniquement PNG, JPEG ou WebP.");
   }
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error("Fichier trop lourd : limite fixée à 2 Mo avant compression.");
+  }
+
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -52,24 +60,58 @@ async function compressImageFileToDataUrl(file: File): Promise<string> {
       el.onerror = () => reject(new Error("Impossible de lire l'image."));
       el.src = objectUrl;
     });
-    const maxSide = 256;
-    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-    const width = Math.max(1, Math.round(img.width * scale));
-    const height = Math.max(1, Math.round(img.height * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      throw new Error("Traitement image indisponible.");
+
+    const ratio = img.width / img.height;
+    if (kind === "mentor") {
+      if (img.width < 100 || img.height < 100) {
+        throw new Error("Photo trop petite : minimum 100 x 100 px requis.");
+      }
+      if (ratio < 0.6 || ratio > 1.7) {
+        throw new Error(
+          "Format inadapté pour un mentor : choisissez un portrait proche du carré (ratio 1:1)."
+        );
+      }
+    } else {
+      if (img.width < 80 || img.height < 40) {
+        throw new Error("Logo trop petit : minimum 80 x 40 px requis.");
+      }
+      if (ratio < 0.5 || ratio > 4.0) {
+        throw new Error(
+          "Ratio inadapté pour un logo partenaire : accepté de 1:2 à 4:1 (idéal 2:1 ou carré)."
+        );
+      }
     }
-    ctx.drawImage(img, 0, 0, width, height);
-    let dataUrl = canvas.toDataURL("image/webp", 0.82);
-    if (!dataUrl.startsWith("data:image/webp")) {
-      dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+    const canvas = document.createElement("canvas");
+    if (kind === "mentor") {
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Traitement image indisponible.");
+      const side = Math.min(img.width, img.height);
+      const sx = Math.round((img.width - side) / 2);
+      const sy = Math.round((img.height - side) / 2);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, 256, 256);
+    } else {
+      canvas.width = 320;
+      canvas.height = 160;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Traitement image indisponible.");
+      const scale = Math.min(320 / img.width, 160 / img.height);
+      const dw = Math.round(img.width * scale);
+      const dh = Math.round(img.height * scale);
+      const dx = Math.round((320 - dw) / 2);
+      const dy = Math.round((160 - dh) / 2);
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    const preferredType = file.type === "image/png" && kind === "partner" ? "image/png" : "image/webp";
+    let dataUrl = canvas.toDataURL(preferredType, 0.82);
+    if (dataUrl.length > 135_000 || !dataUrl.startsWith("data:image/")) {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.8);
     }
     if (dataUrl.length > 135_000) {
-      throw new Error("Image trop lourde même après compression.");
+      throw new Error("Image trop lourde même après mise au format.");
     }
     return dataUrl;
   } finally {
@@ -551,16 +593,20 @@ export function PartnersAdminClient({
               htmlFor="mentor-bio"
               className="block text-xs font-medium text-[#2A1650]"
             >
-              Courte présentation (facultatif, 240 car. max)
+              Petit historique / parcours du mentor (2 000 car. max)
             </label>
             <Textarea
               id="mentor-bio"
-              rows={2}
-              maxLength={240}
+              rows={4}
+              maxLength={2000}
               value={mBio}
               onChange={(e) => setMBio(e.target.value)}
-              placeholder="Accompagnement terrain en structuration de projets..."
+              placeholder="Ex. 8 ans d'expérience dans la finance agricole, ex-fondateur d'une entreprise de logistique au Bénin..."
             />
+            <p className="text-[11px] leading-snug text-[#6B6577]">
+              Un aperçu s&apos;affiche sur la carte d&apos;accueil ; l&apos;histoire complète
+              s&apos;ouvre en cliquant sur la photo du mentor.
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -568,14 +614,14 @@ export function PartnersAdminClient({
               htmlFor="mentor-photo-url"
               className="block text-xs font-medium text-[#2A1650]"
             >
-              Photo (facultatif : importer ou URL https://)
+              Photo portrait (format carré 1:1 obligatoire)
             </label>
             <Input
               id="mentor-photo-url"
               maxLength={140000}
               value={mPhotoUrl}
               onChange={(e) => setMPhotoUrl(e.target.value)}
-              placeholder="https://... (ou laisser vide pour afficher les initiales)"
+              placeholder="https://.../portrait.jpg (ou importer ci-dessous)"
             />
             <input
               type="file"
@@ -585,7 +631,7 @@ export function PartnersAdminClient({
                 const f = e.target.files?.[0];
                 if (!f) return;
                 try {
-                  const dataUrl = await compressImageFileToDataUrl(f);
+                  const dataUrl = await processShowcaseImage(f, "mentor");
                   setMPhotoUrl(dataUrl);
                   setMMsg(null);
                 } catch (err) {
@@ -600,6 +646,10 @@ export function PartnersAdminClient({
               }}
               className="block w-full text-xs text-[#4F485F] file:mr-3 file:min-h-[44px] file:rounded-[10px] file:border file:border-[#E5DFF0] file:bg-[#F6F4FA] file:px-3 file:text-xs file:font-medium file:text-[#2A1650]"
             />
+            <p className="text-[11px] leading-snug text-[#6B6577]">
+              Format exigé : PNG, JPEG ou WebP uniquement · Ratio carré 1:1
+              (recadré automatiquement à 256 × 256 px, min. 100 × 100 px, max 2 Mo).
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 items-center">
@@ -858,14 +908,14 @@ export function PartnersAdminClient({
               htmlFor="partner-logo-url"
               className="block text-xs font-medium text-[#2A1650]"
             >
-              Logo (facultatif : importer ou URL https://)
+              Logo (format 2:1 ou carré obligatoire : PNG/JPEG/WebP)
             </label>
             <Input
               id="partner-logo-url"
               maxLength={140000}
               value={pLogoUrl}
               onChange={(e) => setPLogoUrl(e.target.value)}
-              placeholder="https://... (ou laisser vide pour afficher l'icône)"
+              placeholder="https://.../logo.png (ou importer ci-dessous)"
             />
             <input
               type="file"
@@ -875,7 +925,7 @@ export function PartnersAdminClient({
                 const f = e.target.files?.[0];
                 if (!f) return;
                 try {
-                  const dataUrl = await compressImageFileToDataUrl(f);
+                  const dataUrl = await processShowcaseImage(f, "partner");
                   setPLogoUrl(dataUrl);
                   setPMsg(null);
                 } catch (err) {
@@ -890,6 +940,10 @@ export function PartnersAdminClient({
               }}
               className="block w-full text-xs text-[#4F485F] file:mr-3 file:min-h-[44px] file:rounded-[10px] file:border file:border-[#E5DFF0] file:bg-[#F6F4FA] file:px-3 file:text-xs file:font-medium file:text-[#2A1650]"
             />
+            <p className="text-[11px] leading-snug text-[#6B6577]">
+              Format exigé : PNG, JPEG ou WebP (sans SVG) · Cadré automatiquement en
+              320 × 160 px sans déborder (min. 80 × 40 px, max 2 Mo).
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 items-center">

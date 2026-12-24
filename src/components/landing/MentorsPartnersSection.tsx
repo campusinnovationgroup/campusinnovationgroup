@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { Building2, ExternalLink } from "lucide-react";
 import { homeContent } from "@/content/fr";
 import type { PublicMentorItem, PublicPartnerItem } from "@/lib/types";
@@ -70,25 +71,34 @@ export function MentorsPartnersSection({
                   key={mentor.id}
                   className="flex h-full items-start gap-3.5 rounded-[16px] border border-[#E5DFF0] bg-white p-4 shadow-xs"
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E5DFF0] bg-[#EFEAF8] font-serif text-sm font-semibold text-[#6F42B8]">
+                  <Link
+                    href={`/mentors/${mentor.id}`}
+                    aria-label={`Découvrir l'histoire de ${mentor.full_name}`}
+                    className="group flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#E5DFF0] bg-[#EFEAF8] font-serif text-sm font-semibold text-[#6F42B8] transition-colors hover:border-[#6F42B8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6F42B8]"
+                  >
                     {photoSrc ? (
                       <img
                         src={photoSrc}
                         alt={mentor.full_name}
-                        width={48}
-                        height={48}
+                        width={64}
+                        height={64}
                         loading="lazy"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
+                        className="block h-full w-full max-h-full max-w-full object-cover object-center transition-transform duration-150 group-hover:scale-105"
                       />
                     ) : (
                       <span aria-hidden="true">{getInitials(mentor.full_name)}</span>
                     )}
-                  </div>
-                  <div className="min-w-0 space-y-0.5">
+                  </Link>
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <h3 className="font-serif text-base font-semibold leading-snug text-[#2A1650] break-words">
-                      {mentor.full_name}
+                      <Link
+                        href={`/mentors/${mentor.id}`}
+                        className="inline-flex min-h-[44px] items-center hover:text-[#6F42B8] hover:underline underline-offset-4"
+                      >
+                        {mentor.full_name}
+                      </Link>
                     </h3>
                     <p className="text-xs sm:text-sm font-medium text-[#6F42B8] break-words">
                       {mentor.role}
@@ -99,8 +109,17 @@ export function MentorsPartnersSection({
                       </p>
                     )}
                     {mentor.bio && (
-                      <p className="pt-1 text-xs text-[#4F485F] leading-snug break-words">
-                        {mentor.bio}
+                      <p className="mt-1.5 border-t border-[#EFEAF7] pt-1.5 text-xs text-[#4F485F] leading-relaxed break-words">
+                        <span className="font-semibold text-[#78520E]">
+                          Parcours :
+                        </span>{" "}
+                        <span className="line-clamp-2">{mentor.bio}</span>{" "}
+                        <Link
+                          href={`/mentors/${mentor.id}`}
+                          className="font-medium text-[#6F42B8] underline underline-offset-2 hover:text-[#2A1650]"
+                        >
+                          Lire son histoire
+                        </Link>
                       </p>
                     )}
                   </div>
@@ -145,17 +164,17 @@ export function MentorsPartnersSection({
                   key={partner.id}
                   className="flex h-full items-start gap-3.5 rounded-[16px] border border-[#E5DFF0] bg-white p-4 shadow-xs"
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[#E5DFF0] bg-[#FBF9FE] font-serif text-sm font-semibold text-[#2A1650]">
+                  <div className="flex h-12 w-20 sm:h-14 sm:w-24 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[#E5DFF0] bg-[#FBF9FE] p-1.5 font-serif text-sm font-semibold text-[#2A1650]">
                     {logoSrc ? (
                       <img
                         src={logoSrc}
                         alt={`Logo de ${partner.name}`}
-                        width={48}
+                        width={96}
                         height={48}
                         loading="lazy"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        className="h-full w-full object-contain p-1"
+                        className="block h-full w-full max-h-full max-w-full object-contain object-center"
                       />
                     ) : (
                       <Building2

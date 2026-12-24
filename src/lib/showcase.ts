@@ -1,5 +1,6 @@
 import { getSupabaseServiceConfig } from "@/lib/supabase/config";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
+import { UUID_REGEX } from "@/lib/request-security";
 import type {
   MentorRow,
   PartnerShowcaseRow,
@@ -70,6 +71,34 @@ export async function getPublishedShowcase(): Promise<ShowcaseDataResult> {
   } catch {
     console.error("[Showcase] Exception lecture vitrine publique.");
     return { mentors: [], partners: [] };
+  }
+}
+
+export async function getPublishedMentorById(
+  id: string
+): Promise<PublicMentorItem | null> {
+  if (!UUID_REGEX.test(id)) {
+    return null;
+  }
+  const { url, serviceRoleKey } = getSupabaseServiceConfig();
+  if (!url || !serviceRoleKey) {
+    return null;
+  }
+  try {
+    const supabase = getSupabaseServiceClient();
+    const { data, error } = await supabase
+      .from("mentors")
+      .select("id, full_name, role, organization, bio, photo_url")
+      .eq("id", id)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (error || !data) {
+      return null;
+    }
+    return data as PublicMentorItem;
+  } catch {
+    return null;
   }
 }
 

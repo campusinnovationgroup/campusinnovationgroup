@@ -483,6 +483,7 @@ export const adminMfaVerifySchema = z
 
 const SAFE_DATA_IMAGE_REGEX =
   /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const ALLOWED_IMAGE_EXT_REGEX = /\.(png|jpe?g|webp)$/i;
 
 function isSafeImageReference(val: string): boolean {
   if (!val) return true;
@@ -492,7 +493,7 @@ function isSafeImageReference(val: string): boolean {
   if (val.length > 500 || /\s/.test(val)) return false;
   try {
     const u = new URL(val);
-    return u.protocol === "https:";
+    return u.protocol === "https:" && ALLOWED_IMAGE_EXT_REGEX.test(u.pathname);
   } catch {
     return false;
   }
@@ -532,15 +533,15 @@ export const adminMentorSchema = z
     bio: z
       .string()
       .trim()
-      .max(240, "La courte présentation ne doit pas dépasser 240 caractères.")
+      .max(2000, "L'historique ne doit pas dépasser 2 000 caractères.")
       .default(""),
     photo_url: z
       .string()
       .trim()
-      .max(140_000, "L'image sélectionnée est trop volumineuse.")
+      .max(140_000, "La photo sélectionnée est trop volumineuse (max 90 Ko compressé).")
       .refine(isSafeImageReference, {
         message:
-          "Photo invalide : importez un fichier PNG/JPEG/WebP ou indiquez une URL https:// valide.",
+          "Format photo refusé : PNG, JPEG ou WebP uniquement (carré 1:1 recommandé, URL .png/.jpg/.webp).",
       })
       .default(""),
     display_order: z.coerce
@@ -576,10 +577,10 @@ export const adminPartnerShowcaseSchema = z
     logo_url: z
       .string()
       .trim()
-      .max(140_000, "Le logo sélectionné est trop volumineux.")
+      .max(140_000, "Le logo sélectionné est trop volumineux (max 90 Ko compressé).")
       .refine(isSafeImageReference, {
         message:
-          "Logo invalide : importez un fichier PNG/JPEG/WebP ou indiquez une URL https:// valide.",
+          "Format logo refusé : PNG, JPEG ou WebP uniquement (format 2:1 ou carré, URL .png/.jpg/.webp).",
       })
       .default(""),
     website_url: z

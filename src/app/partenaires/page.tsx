@@ -67,24 +67,61 @@ export default async function PartenairesPage() {
                 {mentors.map((mentor) => (
                   <article
                     key={mentor.id}
-                    className="rounded-[16px] border border-[#E5DFF0] bg-white p-5 space-y-2"
+                    className="rounded-[16px] border border-[#E5DFF0] bg-white p-5 space-y-2.5"
                   >
-                    <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
-                      {mentor.full_name}
-                    </h2>
-                    <p className="text-sm font-medium text-[#6F42B8]">
-                      {mentor.role}
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/mentors/${mentor.id}`}
+                        aria-label={`Découvrir l'histoire de ${mentor.full_name}`}
+                        className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E5DFF0] bg-[#EFEAF8] font-serif text-sm font-semibold text-[#6F42B8] hover:border-[#6F42B8]"
+                      >
+                        {mentor.photo_url ? (
+                          <img
+                            src={mentor.photo_url}
+                            alt={mentor.full_name}
+                            width={56}
+                            height={56}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="block h-full w-full max-h-full max-w-full object-cover"
+                          />
+                        ) : (
+                          <span aria-hidden="true">
+                            {mentor.full_name.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                      </Link>
+                      <div className="min-w-0">
+                        <h2 className="font-serif text-lg font-semibold text-[#2A1650] break-words">
+                          {mentor.full_name}
+                        </h2>
+                        <p className="text-sm font-medium text-[#6F42B8] break-words">
+                          {mentor.role}
+                        </p>
+                        {mentor.organization && (
+                          <p className="text-xs text-[#6B6577] break-words">
+                            {mentor.organization}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <p className="border-t border-[#EFEAF7] pt-2 text-xs leading-relaxed text-[#4F485F] break-words">
+                      {mentor.bio ? (
+                        <>
+                          <span className="font-semibold text-[#78520E]">
+                            Parcours :
+                          </span>{" "}
+                          <span className="line-clamp-3">{mentor.bio}</span>{" "}
+                        </>
+                      ) : null}
+                      <Link
+                        href={`/mentors/${mentor.id}`}
+                        className="font-medium text-[#6F42B8] underline underline-offset-2 hover:text-[#2A1650]"
+                      >
+                        Lire son histoire
+                      </Link>
                     </p>
-                    {mentor.organization && (
-                      <p className="text-xs text-[#6B6577]">
-                        {mentor.organization}
-                      </p>
-                    )}
-                    {mentor.bio && (
-                      <p className="text-xs leading-relaxed text-[#4F485F]">
-                        {mentor.bio}
-                      </p>
-                    )}
                   </article>
                 ))}
               </div>
@@ -107,21 +144,42 @@ export default async function PartenairesPage() {
                 {partners.map((partner) => (
                   <article
                     key={partner.id}
-                    className="rounded-[16px] border border-[#E5DFF0] bg-white p-5 space-y-2"
+                    className="flex items-start gap-3 rounded-[16px] border border-[#E5DFF0] bg-white p-5"
                   >
-                    <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
-                      {partner.name}
-                    </h2>
-                    {partner.sector && (
-                      <p className="text-xs font-semibold text-[#78520E]">
-                        {partner.sector}
-                      </p>
-                    )}
-                    {partner.contribution && (
-                      <p className="text-sm text-[#4F485F]">
-                        {partner.contribution}
-                      </p>
-                    )}
+                    <div className="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[#E5DFF0] bg-[#FBF9FE] p-1">
+                      {partner.logo_url ? (
+                        <img
+                          src={partner.logo_url}
+                          alt={`Logo de ${partner.name}`}
+                          width={80}
+                          height={48}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="block h-full w-full max-h-full max-w-full object-contain"
+                        />
+                      ) : (
+                        <Building2
+                          className="h-5 w-5 text-[#6F42B8]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <h2 className="font-serif text-lg font-semibold text-[#2A1650] break-words">
+                        {partner.name}
+                      </h2>
+                      {partner.sector && (
+                        <p className="text-xs font-semibold text-[#78520E] break-words">
+                          {partner.sector}
+                        </p>
+                      )}
+                      {partner.contribution && (
+                        <p className="text-sm text-[#4F485F] break-words">
+                          {partner.contribution}
+                        </p>
+                      )}
+                    </div>
                   </article>
                 ))}
               </div>

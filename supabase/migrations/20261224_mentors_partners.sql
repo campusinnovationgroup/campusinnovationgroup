@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public.mentors (
   full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) BETWEEN 2 AND 120),
   role TEXT NOT NULL CHECK (char_length(trim(role)) BETWEEN 2 AND 140),
   organization TEXT NOT NULL DEFAULT '' CHECK (char_length(organization) <= 140),
-  bio TEXT NOT NULL DEFAULT '' CHECK (char_length(bio) <= 240),
+  bio TEXT NOT NULL DEFAULT '' CHECK (char_length(bio) <= 2000),
   photo_url TEXT NOT NULL DEFAULT '' CHECK (char_length(photo_url) <= 150000),
   display_order INTEGER NOT NULL DEFAULT 0 CHECK (display_order BETWEEN 0 AND 1000),
   is_published BOOLEAN NOT NULL DEFAULT true
