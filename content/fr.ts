@@ -43,41 +43,14 @@ export const homeContent = {
   },
   trust: {
     summary: `Accord Direction ENEAM · Gratuit · Jusqu'au ${siteConfig.dates.applicationDeadlineShortLabel}`,
-    referentsButton: "Référents académiques",
-    referentsDetail: `Référents académiques : ${siteConfig.governance.academicReferents.join(" · ")}`,
+    referentsLine: `Référents académiques : ${siteConfig.governance.academicReferents.join(" · ")}`,
   },
-  problem: {
-    eyebrow: "Le constat",
-    title: "Des talents d'un côté. Des problèmes de l'autre.",
-    stories: [
-      {
-        id: "students",
-        short: "Des étudiants brillants, rarement face à de vrais problèmes.",
-        detail:
-          "Des compétences solides, mais peu confrontées aux réalités locales.",
-        icon: "arrowLR" as ContentIconKey,
-      },
-      {
-        id: "orgs",
-        short: "Des organisations cherchent des solutions, sans porte d'entrée.",
-        detail:
-          "Entreprises et institutions peinent à mobiliser les talents des campus.",
-        icon: "building" as ContentIconKey,
-      },
-      {
-        id: "projects",
-        short: "Des projets qui s'arrêtent juste après la soutenance.",
-        detail:
-          "Faute de méthode et de suivi terrain, les initiatives restent théoriques.",
-        icon: "rocket" as ContentIconKey,
-      },
-    ],
-    closingLine: "Les idées ne manquent pas. Il manque le chemin pour les réaliser.",
-  },
-  approach: {
-    eyebrow: "Notre réponse",
-    title: "Un chemin de l'idée au projet.",
-    subtitle: "Un pilote d'un semestre à l'ENEAM, puis d'autres écoles.",
+  problemApproach: {
+    eyebrow: "Constats & programme",
+    strongPhrase:
+      "Des talents d'un côté, des problèmes réels de l'autre : il manque le chemin pour les réaliser.",
+    summaryLine:
+      "Pilote d'un semestre à l'ENEAM, puis ouvert aux autres écoles : du terrain jusqu'au lancement.",
     countValue: 6,
     countLabel: "étapes",
     closingLine: "Un problème réel d'abord. Pas un concours d'idées.",
@@ -193,9 +166,9 @@ export const homeContent = {
         icon: "building" as ContentIconKey,
       },
       {
-        id: "upcoming",
-        short: "À suivre",
-        detail: "Autres récompenses annoncées prochainement.",
+        id: "network",
+        short: "Accompagnement",
+        detail: "Mise en réseau et suivi terrain post-bootcamp.",
         icon: "award" as ContentIconKey,
       },
     ] satisfies CondenseItem[],
@@ -204,18 +177,6 @@ export const homeContent = {
     eyebrow: "Domaines",
     title: "Tous les domaines. Un critère : un vrai problème.",
     subtitle: "Pas besoin de coder.",
-    marqueeForward: [
-      "Gestion et finance",
-      "Santé",
-      "Agriculture",
-      "Administration",
-    ],
-    marqueeReverse: [
-      "Éducation",
-      "Droit",
-      "Énergie et environnement",
-      "Autres",
-    ],
     items: [
       {
         id: "finance",
@@ -267,74 +228,58 @@ export const homeContent = {
       },
     ] satisfies CondenseItem[],
   },
-  mentors: {
-    eyebrow: "Mentors",
-    title: "Des entrepreneurs qui ont vécu le terrain.",
-    subtitle: "Témoignages sans filtre, conseils concrets et réseau.",
-    emptyState: "Mentors annoncés prochainement.",
-  },
-  fellows: {
-    eyebrow: "CIG Innovation Fellows",
-    title: "Ne participez pas seulement. Construisez.",
-    subtitle: "Bootcamp et Fellow : deux engagements distincts.",
-    cta: "Devenir Fellow",
-    items: [
+  joinAdventure: {
+    eyebrow: "Ensemble sur le terrain",
+    title: "Rejoindre l'aventure.",
+    subtitle: "Mentors, étudiants bâtisseurs et entreprises partenaires.",
+    cards: [
       {
-        id: "mobiliser",
-        short: "Mobiliser",
-        detail: "Mobiliser les talents sur les campus.",
-        icon: "users" as ContentIconKey,
-      },
-      {
-        id: "organiser",
-        short: "Organiser",
-        detail: "Organiser des activités pratiques.",
-        icon: "calendar" as ContentIconKey,
-      },
-      {
-        id: "connecter",
-        short: "Connecter",
-        detail: "Chercher des partenaires. L'un, l'autre, ou les deux.",
-        icon: "sparkles" as ContentIconKey,
-      },
-    ] satisfies CondenseItem[],
-  },
-  partners: {
-    eyebrow: "Entreprises",
-    title: "Entreprises : investissez dans la relève.",
-    cta: "Devenir partenaire",
-    items: [
-      {
-        id: "soutenir",
-        short: "Soutenir",
-        detail: "Soutenir le bootcamp et les équipes.",
-        icon: "handshake" as ContentIconKey,
-      },
-      {
-        id: "offrir",
-        short: "Offrir",
-        detail: "Offrir des lots ou des services.",
-        icon: "gift" as ContentIconKey,
-      },
-      {
-        id: "accompagner",
-        short: "Accompagner",
-        detail: "Devenir mentor et partager votre expertise.",
+        id: "mentors",
+        anchorId: "mentors",
+        badge: "Mentors",
+        title: "Des entrepreneurs de terrain.",
         icon: "userCheck" as ContentIconKey,
+        points: [
+          "Témoignages sans filtre",
+          "Conseils concrets & réseau",
+        ],
+        note: "Mentors annoncés prochainement.",
+        ctaLabel: "Proposer votre expertise",
+        ctaHref: "/partenaires",
       },
       {
-        id: "proposer",
-        short: "Proposer",
-        detail: "Proposer un problème réel de votre organisation.",
-        icon: "target" as ContentIconKey,
+        id: "fellows",
+        anchorId: "fellows",
+        badge: "CIG Innovation Fellows",
+        title: "Ne participez pas seulement. Construisez.",
+        icon: "users" as ContentIconKey,
+        points: [
+          "Mobiliser les talents sur les campus",
+          "Organiser des activités & chercher des partenaires",
+        ],
+        note: "Bootcamp et Fellow : deux engagements distincts.",
+        ctaLabel: "Devenir Fellow",
+        ctaHref: "/postuler?profil=fellow",
       },
-    ] satisfies CondenseItem[],
+      {
+        id: "partenaires",
+        anchorId: "partenaires",
+        badge: "Entreprises",
+        title: "Investissez dans la relève.",
+        icon: "handshake" as ContentIconKey,
+        points: [
+          "Soutenir le bootcamp ou offrir des lots/services",
+          "Devenir mentor ou proposer un problème réel",
+        ],
+        note: "Modalités adaptées à chaque organisation.",
+        ctaLabel: "Devenir partenaire",
+        ctaHref: "/partenaires",
+      },
+    ],
   },
   faq: {
     eyebrow: "FAQ",
     title: "Questions fréquentes.",
-    drawerTrigger: "Toutes les questions",
-    drawerTitle: "Foire aux questions complète",
     items: [
       {
         id: "code",
@@ -372,8 +317,6 @@ export const homeContent = {
     ],
   },
   finalCta: {
-    slotPrefix: "Un projet pour",
-    slotWords: ["la santé", "l'agriculture", "la finance", "l'éducation"],
     title: "Prêt à lancer votre projet ?",
     button: "Postuler",
   },

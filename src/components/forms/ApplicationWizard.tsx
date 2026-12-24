@@ -4,10 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { m } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Trash2 } from "lucide-react";
-import { MOTION_EASE, MOTION_DISTANCE } from "@/lib/motion";
-import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { siteConfig } from "@/config/site";
 import {
   APPLICATION_DOMAINS,
@@ -175,9 +172,7 @@ export function ApplicationWizard({
   turnstileSiteKey,
 }: ApplicationWizardProps) {
   const router = useRouter();
-  const { isReduced } = useMotionPreferences();
   const [stepIndex, setStepIndex] = useState(0);
-  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
   const [skippedSteps, setSkippedSteps] = useState<string[]>([]);
   const [draftRestored, setDraftRestored] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -402,7 +397,6 @@ export function ApplicationWizard({
 
     const currentId = STEPS[stepIndex].id;
     setSkippedSteps((prev) => prev.filter((item) => item !== currentId));
-    setStepDirection(1);
     setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1));
     window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
@@ -412,13 +406,11 @@ export function ApplicationWizard({
     setSkippedSteps((prev) =>
       prev.includes(currentId) ? prev : [...prev, currentId]
     );
-    setStepDirection(1);
     setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1));
     window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   const handlePrev = () => {
-    setStepDirection(-1);
     setStepIndex((prev) => Math.max(0, prev - 1));
     window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
@@ -453,9 +445,7 @@ export function ApplicationWizard({
 
         window.localStorage.removeItem(DRAFT_STORAGE_KEY);
         setSubmitSuccess(true);
-        window.setTimeout(() => {
-          router.push("/postuler/confirmation");
-        }, isReduced ? 60 : 280);
+        router.push("/postuler/confirmation");
       } catch {
         setSubmitError(
           "Impossible de joindre le serveur. Vérifiez votre connexion Internet et réessayez."
@@ -584,22 +574,7 @@ export function ApplicationWizard({
         }}
         className="rounded-[18px] border border-[#E6DDF5] bg-white p-5 sm:p-8 shadow-[0_6px_28px_-12px_rgba(42,22,80,0.09)]"
       >
-        <m.div
-          key={stepIndex}
-          initial={
-            isReduced
-              ? { opacity: 0.9 }
-              : { opacity: 0.65, x: stepDirection * MOTION_DISTANCE.slideX }
-          }
-          animate={{
-            opacity: 1,
-            x: 0,
-            transition: {
-              duration: isReduced ? 0.12 : 0.28,
-              ease: MOTION_EASE.enter,
-            },
-          }}
-        >
+        <div key={stepIndex}>
           <div className="mb-6 border-b border-[#EFEAF7] pb-4">
             <h2 className="font-serif text-[clamp(1.35rem,2vw+0.75rem,1.65rem)] font-semibold text-[#2A1650]">
               {currentStep.title}
@@ -946,14 +921,13 @@ export function ApplicationWizard({
           <WizardReviewStep
             form={form}
             onJumpToStep={(idx) => {
-              setStepDirection(idx < stepIndex ? -1 : 1);
               setStepIndex(idx);
             }}
             skippedSteps={skippedSteps}
             turnstileSiteKey={turnstileSiteKey}
           />
         )}
-        </m.div>
+        </div>
 
         {submitError && (
           <div
@@ -1011,18 +985,7 @@ export function ApplicationWizard({
               >
                 {submitSuccess ? (
                   <>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
-                      <m.path
-                        d="M5 13l4 4L19 7"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        initial={{ pathLength: 0 }}
-                        animate={{ pathLength: 1 }}
-                        transition={{ duration: 0.24, ease: MOTION_EASE.enter }}
-                      />
-                    </svg>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     <span>Candidature envoyée</span>
                   </>
                 ) : isSubmitting ? (

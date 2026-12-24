@@ -95,10 +95,10 @@ export function TabPanel({
               aria-hidden={!isCurrent}
               data-tab-panel={isCurrent ? "active" : "inactive"}
               className={cn(
-                "cig-tabpanel-item col-start-1 row-start-1 min-w-0 transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                "cig-tabpanel-item col-start-1 row-start-1 min-w-0 transition-opacity duration-150",
                 isCurrent
-                  ? "visible opacity-100 translate-y-0"
-                  : "invisible pointer-events-none opacity-0 translate-y-2"
+                  ? "visible opacity-100"
+                  : "invisible pointer-events-none opacity-0"
               )}
             >
               {item.content}

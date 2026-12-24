@@ -29,17 +29,12 @@ export function FieldWrapper({
   const helpId = useId();
 
   return (
-    <div
-      className={cn(
-        "group/field min-w-0 space-y-1.5",
-        error && "cig-error-shake"
-      )}
-    >
+    <div className="group/field min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Label
             htmlFor={id}
-            className="min-w-0 break-words leading-snug transition-[color,transform] duration-150 group-focus-within/field:-translate-y-0.5 group-focus-within/field:text-[#6F42B8]"
+            className="min-w-0 break-words leading-snug transition-colors duration-150 group-focus-within/field:text-[#6F42B8]"
           >
             {label}
             {required ? (

@@ -117,12 +117,18 @@ export function TurnstileWidget({
   }, [resolvedSiteKey]);
 
   if (!resolvedSiteKey) {
+    const isProd = process.env.NODE_ENV === "production";
     return (
-      <div className="rounded-[12px] border border-dashed border-[#D9D1E8] bg-[#F6F4FA] px-4 py-3 text-xs text-[#6B6577]">
-        Protection anti-spam Cloudflare Turnstile inactive en environnement local
-        (configurez <code className="font-mono text-[#2A1650]">TURNSTILE_SITE_KEY</code>{" "}
-        ou <code className="font-mono text-[#2A1650]">NEXT_PUBLIC_TURNSTILE_SITE_KEY</code>{" "}
-        avant la mise en production).
+      <div
+        className={
+          isProd
+            ? "rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]"
+            : "rounded-[12px] border border-dashed border-[#D9D1E8] bg-[#F6F4FA] px-4 py-3 text-xs text-[#6B6577]"
+        }
+      >
+        {isProd
+          ? "Vérification anti-spam Cloudflare Turnstile non configurée : ajoutez NEXT_PUBLIC_TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY dans Vercel pour activer l'envoi."
+          : "Protection anti-spam Cloudflare Turnstile inactive en développement local (configurez NEXT_PUBLIC_TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY avant la mise en production)."}
       </div>
     );
   }

@@ -78,14 +78,11 @@ export function KeywordStepper({
               aria-controls={`${baseId}-panel-${idx}`}
               tabIndex={active ? 0 : -1}
               onClick={() => setActive(idx)}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setActive(idx);
-              }}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={cn(
-                "flex min-h-[48px] items-center gap-2 rounded-[12px] border px-3 py-2 text-left transition-all duration-200 cursor-pointer active:scale-[0.98]",
+                "flex min-h-[48px] items-center gap-2 rounded-[12px] border px-3 py-2 text-left transition-colors duration-150 cursor-pointer",
                 active
-                  ? "border-[#6F42B8] bg-[#6F42B8] text-white shadow-[0_6px_16px_-6px_rgba(111,66,184,0.45)]"
+                  ? "border-[#6F42B8] bg-[#6F42B8] text-white"
                   : "border-[#E6DDF5] bg-[#FBF9FE] text-[#2A1650] hover:border-[#6F42B8]/50 hover:bg-white"
               )}
             >
@@ -117,10 +114,10 @@ export function KeywordStepper({
                 aria-labelledby={`${baseId}-kw-${idx}`}
                 aria-hidden={!isCurrent}
                 className={cn(
-                  "cig-stepper-panel col-start-1 row-start-1 flex items-center gap-3 transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                  "cig-stepper-panel col-start-1 row-start-1 flex items-center gap-3 transition-opacity duration-150",
                   isCurrent
-                    ? "visible opacity-100 translate-y-0"
-                    : "invisible pointer-events-none opacity-0 translate-y-2"
+                    ? "visible opacity-100"
+                    : "invisible pointer-events-none opacity-0"
                 )}
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFEAF7] text-[#6F42B8]">

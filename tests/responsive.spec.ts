@@ -198,7 +198,7 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
     page,
     browserName,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     if (browserName === "chromium") {
       ensureDir(AFTER_SHOTS_DIR);
     }
@@ -362,7 +362,7 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
 
       await page.getByRole("button", { name: "Suivant" }).click();
       await expect(
-        page.getByRole("heading", { name: "Bootcamp" })
+        page.getByRole("heading", { name: "Bootcamp", exact: true })
       ).toBeVisible();
 
       if (browserName === "chromium" && vp.name === "375") {

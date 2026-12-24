@@ -13,30 +13,34 @@ type FooterGroupKey = "programme" | "participer" | "legal";
 const FOOTER_GROUPS: ReadonlyArray<{
   id: FooterGroupKey;
   label: string;
+  colClass: string;
   links: ReadonlyArray<{ label: string; href: string }>;
 }> = [
   {
     id: "programme",
     label: "Programme",
+    colClass: "row-start-1 col-start-1",
     links: [
       { label: "Programme", href: "/programme" },
       { label: "Bootcamp", href: "/#bootcamp" },
       { label: "Domaines", href: "/#domaines" },
-      { label: "FAQ", href: "/#faq" },
+      { label: "FAQ", href: "/faq" },
     ],
   },
   {
     id: "participer",
     label: "Participer",
+    colClass: "row-start-1 col-start-2",
     links: [
       { label: "Postuler", href: "/postuler" },
-      { label: "Fellows", href: "/postuler?profil=fellow" },
+      { label: "Fellows", href: "/#fellows" },
       { label: "Partenaires", href: "/partenaires" },
     ],
   },
   {
     id: "legal",
     label: "Légal",
+    colClass: "row-start-1 col-start-3",
     links: [
       { label: "Mentions légales", href: "/mentions-legales" },
       { label: "Confidentialité", href: "/confidentialite" },
@@ -46,7 +50,6 @@ const FOOTER_GROUPS: ReadonlyArray<{
 
 export function SiteFooter() {
   const [openGroup, setOpenGroup] = useState<FooterGroupKey | null>(null);
-  const [contactOpen, setContactOpen] = useState(false);
   const baseId = useId();
 
   const toggleGroup = (id: FooterGroupKey) => {
@@ -58,10 +61,10 @@ export function SiteFooter() {
 
   return (
     <footer className="overflow-x-clip bg-[#2A1650] text-white">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:py-4">
-        <div className="grid gap-2 md:grid-cols-12 md:items-start md:gap-4">
-          {/* Ligne 1 mobile / Colonne 1 ordinateur : Logo + description courte */}
-          <div className="min-w-0 md:col-span-3 space-y-0.5">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:py-3">
+        <div className="grid gap-2.5 md:grid-cols-2 md:gap-4 lg:grid-cols-[minmax(265px,1.1fr)_1.85fr_auto] lg:items-start lg:gap-5">
+          {/* Logo + description courte */}
+          <div className="min-w-0 md:col-span-2 lg:col-span-1 space-y-1">
             <Link
               href="/"
               className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
@@ -74,25 +77,28 @@ export function SiteFooter() {
             </p>
           </div>
 
-          {/* Ligne 2 mobile (3 accordéons sur une ligne) / Colonnes 2-3 ordinateur */}
-          <div className="md:col-span-5 grid grid-cols-3 gap-2 md:gap-3">
+          {/* 3 accordéons sur mobile (boutons sur 1 ligne, panneau pleine largeur dessous), 3 colonnes sur md+ */}
+          <div className="min-w-0 md:col-span-1 lg:col-span-1 grid grid-cols-3 gap-x-2 gap-y-0 md:grid-cols-[1.3fr_1.05fr_0.95fr] md:gap-2 lg:gap-3">
             {FOOTER_GROUPS.map((group) => {
               const isOpen = openGroup === group.id;
               const panelId = `${baseId}-footer-${group.id}`;
               return (
-                <div key={group.id} className="min-w-0">
+                <div key={group.id} className="contents md:block min-w-0">
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleGroup(group.id)}
-                    className="md:hidden flex h-11 min-h-[44px] min-w-[44px] w-full items-center justify-between gap-1 rounded-[10px] border border-white/15 bg-white/[0.06] px-2 text-left text-xs font-medium text-white cursor-pointer"
+                    className={cn(
+                      "md:hidden flex h-11 min-h-[44px] min-w-[44px] w-full items-center justify-between gap-1 rounded-[10px] border border-white/15 bg-white/[0.06] px-2 text-left text-xs font-medium text-white cursor-pointer",
+                      group.colClass
+                    )}
                   >
                     <span className="truncate">{group.label}</span>
                     <ChevronDown
                       aria-hidden="true"
                       className={cn(
-                        "h-3.5 w-3.5 shrink-0 text-[#E5C178] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                        "h-3.5 w-3.5 shrink-0 text-[#E5C178] transition-transform duration-150",
                         isOpen && "rotate-180"
                       )}
                     />
@@ -101,25 +107,27 @@ export function SiteFooter() {
                   <div
                     id={panelId}
                     className={cn(
-                      "cig-footer-accordion-panel grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:grid-rows-[1fr]",
+                      "cig-footer-accordion-panel col-span-3 row-start-2 grid transition-[grid-template-rows] duration-150 md:col-span-1 md:row-auto md:grid-rows-[1fr]",
                       isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                     )}
                   >
                     <div
                       className={cn(
-                        "cig-footer-accordion-inner overflow-hidden transition-opacity duration-200 md:visible md:opacity-100",
-                        isOpen ? "visible opacity-100 pt-2" : "invisible opacity-0 md:pt-0"
+                        "cig-footer-accordion-inner min-h-0 overflow-hidden transition-opacity duration-150 md:visible md:opacity-100",
+                        isOpen
+                          ? "visible opacity-100 pt-2.5"
+                          : "invisible pointer-events-none opacity-0 md:pointer-events-auto md:pt-0"
                       )}
                     >
                       <h2 className="hidden md:block font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E5C178]">
                         {group.label}
                       </h2>
-                      <ul className="mt-1 flex flex-col gap-2 md:flex-row md:flex-wrap text-xs text-white/85">
+                      <ul className="mt-1 flex flex-wrap gap-2 text-xs text-white/85">
                         {group.links.map((item) => (
                           <li key={item.href}>
                             <Link
                               href={item.href}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center rounded px-1 hover:text-white hover:underline underline-offset-4"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center rounded px-2 hover:text-white hover:underline underline-offset-4"
                             >
                               {item.label}
                             </Link>
@@ -133,134 +141,57 @@ export function SiteFooter() {
             })}
           </div>
 
-          {/* Ligne 3 mobile : 3 boutons ronds 44x44 + panneau Contact dépliable / Colonne 4 ordinateur */}
-          <div className="min-w-0 md:col-span-4 space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 md:hidden">
-              <div className="flex items-center gap-2.5">
+          {/* 3 boutons ronds (E-mail, WhatsApp étudiants, WhatsApp entreprises) sans numéros en clair + interrupteur animations */}
+          <div className="min-w-0 md:col-span-1 lg:col-span-1 flex flex-wrap items-center justify-between gap-2.5 lg:flex-col lg:items-end lg:gap-2">
+            <div
+              className="flex items-center gap-2.5"
+              role="group"
+              aria-label="Contacts directs"
+            >
+              <a
+                href={`mailto:${siteConfig.contact.email}`}
+                aria-label="E-mail"
+                title="E-mail"
+                className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#E5C178] hover:bg-white/20"
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+              </a>
+
+              {studentPhone && (
                 <a
-                  href={`mailto:${siteConfig.contact.email}`}
-                  aria-label="E-mail"
-                  title="E-mail"
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    setContactOpen(true);
-                  }}
+                  href={studentPhone.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp étudiants"
+                  title="WhatsApp étudiants"
                   className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#E5C178] hover:bg-white/20"
                 >
-                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 </a>
-
-                {studentPhone && (
-                  <a
-                    href={studentPhone.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={studentPhone.audienceLabel}
-                    title={studentPhone.audienceLabel}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setContactOpen(true);
-                    }}
-                    className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#E5C178] hover:bg-white/20"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                )}
-
-                {partnerPhone && (
-                  <a
-                    href={partnerPhone.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={partnerPhone.audienceLabel}
-                    title={partnerPhone.audienceLabel}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setContactOpen(true);
-                    }}
-                    className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#E5C178] hover:bg-white/20"
-                  >
-                    <Phone className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-
-              <button
-                type="button"
-                aria-expanded={contactOpen}
-                aria-controls={`${baseId}-contact-details`}
-                onClick={() => setContactOpen((v) => !v)}
-                className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3.5 text-xs font-medium text-white cursor-pointer"
-              >
-                <span>Contact</span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={cn(
-                    "h-3.5 w-3.5 text-[#E5C178] transition-transform duration-300",
-                    contactOpen && "rotate-180"
-                  )}
-                />
-              </button>
-            </div>
-
-            <div
-              id={`${baseId}-contact-details`}
-              className={cn(
-                "cig-footer-accordion-panel grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:grid-rows-[1fr]",
-                contactOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
               )}
-            >
-              <div
-                className={cn(
-                  "cig-footer-accordion-inner overflow-hidden transition-opacity duration-200 md:visible md:opacity-100",
-                  contactOpen ? "visible opacity-100 pt-1.5" : "invisible opacity-0 md:pt-0"
-                )}
-              >
-                <h2 className="hidden md:block font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E5C178]">
-                  Contact
-                </h2>
-                <ul className="mt-1 flex flex-col gap-2 md:flex-row md:flex-wrap text-xs text-white/85">
-                  <li>
-                    <a
-                      href={`mailto:${siteConfig.contact.email}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 hover:text-white hover:underline break-all"
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0 text-[#E5C178]" aria-hidden="true" />
-                      <span>{siteConfig.contact.email}</span>
-                    </a>
-                  </li>
-                  {siteConfig.contact.phones.map((phone) => (
-                    <li key={phone.label}>
-                      <a
-                        href={phone.whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 hover:text-white hover:underline"
-                      >
-                        <Phone className="h-3.5 w-3.5 shrink-0 text-[#E5C178]" aria-hidden="true" />
-                        <span>
-                          <span className="text-[#E5C178] font-medium">
-                            {phone.audienceLabel}
-                          </span>{" "}
-                          · {phone.label}
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+
+              {partnerPhone && (
+                <a
+                  href={partnerPhone.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp entreprises"
+                  title="WhatsApp entreprises"
+                  className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#E5C178] hover:bg-white/20"
+                >
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
             </div>
+
+            <ReducedMotionToggle />
           </div>
         </div>
 
-        {/* Ligne 4 : mention légale 11 px + Réduire les animations */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2">
-          <p className="min-w-0 flex-1 text-[11px] leading-tight text-white/75">
+        <div className="mt-2 border-t border-white/15 pt-1.5">
+          <p className="text-[11px] leading-tight text-white/75">
             © 2026 Campus Innovation Group · Phase pilote (constitution juridique en cours)
           </p>
-          <div className="shrink-0">
-            <ReducedMotionToggle />
-          </div>
         </div>
       </div>
     </footer>

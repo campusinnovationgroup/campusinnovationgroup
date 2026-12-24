@@ -1,167 +1,24 @@
 {
   "360": {
-    "scrollHeight": 5424,
+    "scrollHeight": 5293,
     "scrollWidth": 360,
     "innerWidth": 360,
-    "sections": [
-      {
-        "id": "section-0",
-        "height": 534
-      },
-      {
-        "id": "_R_955flb_",
-        "height": 100
-      },
-      {
-        "id": "section-2",
-        "height": 378
-      },
-      {
-        "id": "programme",
-        "height": 508
-      },
-      {
-        "id": "bootcamp",
-        "height": 766
-      },
-      {
-        "id": "domaines",
-        "height": 595
-      },
-      {
-        "id": "section-6",
-        "height": 225
-      },
-      {
-        "id": "fellows",
-        "height": 477
-      },
-      {
-        "id": "partenaires",
-        "height": 489
-      },
-      {
-        "id": "faq",
-        "height": 508
-      },
-      {
-        "id": "section-10",
-        "height": 148
-      },
-      {
-        "id": "footer",
-        "height": 696
-      }
-    ]
+    "footerHeight": 290,
+    "aiElementsCount": 0
   },
   "390": {
-    "scrollHeight": 5365,
+    "scrollHeight": 5250,
     "scrollWidth": 390,
     "innerWidth": 390,
-    "sections": [
-      {
-        "id": "section-0",
-        "height": 536
-      },
-      {
-        "id": "_R_955flb_",
-        "height": 100
-      },
-      {
-        "id": "section-2",
-        "height": 378
-      },
-      {
-        "id": "programme",
-        "height": 480
-      },
-      {
-        "id": "bootcamp",
-        "height": 766
-      },
-      {
-        "id": "domaines",
-        "height": 595
-      },
-      {
-        "id": "section-6",
-        "height": 225
-      },
-      {
-        "id": "fellows",
-        "height": 477
-      },
-      {
-        "id": "partenaires",
-        "height": 489
-      },
-      {
-        "id": "faq",
-        "height": 508
-      },
-      {
-        "id": "section-10",
-        "height": 148
-      },
-      {
-        "id": "footer",
-        "height": 664
-      }
-    ]
+    "footerHeight": 290,
+    "aiElementsCount": 0
   },
   "414": {
-    "scrollHeight": 5367,
+    "scrollHeight": 5235,
     "scrollWidth": 414,
     "innerWidth": 414,
-    "sections": [
-      {
-        "id": "section-0",
-        "height": 538
-      },
-      {
-        "id": "_R_955flb_",
-        "height": 100
-      },
-      {
-        "id": "section-2",
-        "height": 378
-      },
-      {
-        "id": "programme",
-        "height": 480
-      },
-      {
-        "id": "bootcamp",
-        "height": 766
-      },
-      {
-        "id": "domaines",
-        "height": 595
-      },
-      {
-        "id": "section-6",
-        "height": 225
-      },
-      {
-        "id": "fellows",
-        "height": 477
-      },
-      {
-        "id": "partenaires",
-        "height": 489
-      },
-      {
-        "id": "faq",
-        "height": 508
-      },
-      {
-        "id": "section-10",
-        "height": 148
-      },
-      {
-        "id": "footer",
-        "height": 664
-      }
-    ]
-  }
+    "footerHeight": 290,
+    "aiElementsCount": 0
+  },
+  "desktop1440FooterHeight": 217
 }

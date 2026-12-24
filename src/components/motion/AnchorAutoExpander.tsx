@@ -6,6 +6,7 @@ const KNOWN_ANCHORS = new Set([
   "programme",
   "bootcamp",
   "domaines",
+  "mentors",
   "fellows",
   "partenaires",
   "faq",

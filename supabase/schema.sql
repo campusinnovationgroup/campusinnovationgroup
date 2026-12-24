@@ -213,6 +213,11 @@ REVOKE ALL ON public.partner_inquiries FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.admin_audit_logs FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.email_logs FROM PUBLIC, anon, authenticated;
 
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.applications TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.partner_inquiries TO service_role;
+GRANT SELECT, INSERT ON public.admin_audit_logs TO service_role;
+GRANT SELECT, INSERT ON public.email_logs TO service_role;
+
 COMMENT ON TABLE public.applications IS 'Candidatures CIG (accès exclusif serveur via service_role).';
 COMMENT ON TABLE public.partner_inquiries IS 'Demandes de partenariat entreprises CIG (accès exclusif serveur via service_role).';
 COMMENT ON TABLE public.admin_audit_logs IS 'Journal d''audit immuable des connexions, consultations, exports et modifications admin.';

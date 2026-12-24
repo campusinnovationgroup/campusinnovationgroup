@@ -3,14 +3,10 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { TrustBanner } from "@/components/landing/TrustBanner";
-import { ProblemSection } from "@/components/landing/ProblemSection";
-import { ApproachSection } from "@/components/landing/ApproachSection";
+import { ProblemApproachSection } from "@/components/landing/ProblemApproachSection";
 import { BootcampSection } from "@/components/landing/BootcampSection";
 import { DomainsSection } from "@/components/landing/DomainsSection";
-import { MentorsSection } from "@/components/landing/MentorsSection";
-import { FellowsSection } from "@/components/landing/FellowsSection";
-import { PartnersSection } from "@/components/landing/PartnersSection";
-import { FaqSection } from "@/components/landing/FaqSection";
+import { JoinAdventureSection } from "@/components/landing/JoinAdventureSection";
 import { FinalCtaSection } from "@/components/landing/FinalCtaSection";
 
 export default function HomePage() {
@@ -20,14 +16,10 @@ export default function HomePage() {
       <main id="contenu-principal" className="flex-1">
         <HeroSection />
         <TrustBanner />
-        <ProblemSection />
-        <ApproachSection />
+        <ProblemApproachSection />
         <BootcampSection />
         <DomainsSection />
-        <MentorsSection />
-        <FellowsSection />
-        <PartnersSection />
-        <FaqSection />
+        <JoinAdventureSection />
         <FinalCtaSection />
       </main>
       <SiteFooter />

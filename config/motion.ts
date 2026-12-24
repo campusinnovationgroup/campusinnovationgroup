@@ -1,20 +1,16 @@
 export type MotionMode = "off" | "reduced" | "full";
 
 /**
- * Configuration globale de la couche d'animations et du repli mobile compact.
- * Modifier `mode` ("off" | "reduced" | "full") ou `compactMobile` pour ajuster globalement le comportement.
+ * Configuration globale sobre :
+ * - Transitions rapides sur transform / opacity uniquement
+ * - Rotateurs fonctionnels (Domaines, Récompenses, Carrousel mobile) mis en pause automatique
+ *   sur interaction et désactivés immédiatement en mode « Réduire les animations » ou sans JS.
  */
 export const motionConfig = {
-  /** Interrupteur global d'intensité : "off" (désactivé), "reduced" (réduit), "full" (complet) */
   mode: "full" as MotionMode,
-
-  /** Active le repli progressif des sections sur mobile (< 768 px) afin de tenir dans 7 écrans */
   compactMobile: true,
-
-  /** Seuil mobile en pixels (aligné sur Tailwind `md`) */
   mobileBreakpointPx: 767,
 
-  /** Courbes de Bézier du système de mouvement CIG */
   easings: {
     enter: [0.16, 1, 0.3, 1] as const,
     exit: [0.7, 0, 0.84, 0] as const,
@@ -27,49 +23,44 @@ export const motionConfig = {
     comfort: "cubic-bezier(0.65, 0, 0.35, 1)",
   },
 
-  /** Durées principales en secondes */
   durations: {
     micro: 0.15,
-    standard: 0.48,
-    scene: 0.95,
-    reducedFade: 0.14,
-    splashMaxMs: 580,
-    stepTransition: 0.28,
-    accordion: 0.3,
+    standard: 0.25,
+    scene: 0.3,
+    reducedFade: 0.12,
+    splashMaxMs: 0,
+    stepTransition: 0.15,
+    accordion: 0.2,
   },
 
-  /** Décalages entre éléments en cascade (en secondes) */
   stagger: {
-    base: 0.075,
-    heroWord: 0.07,
-    fast: 0.055,
+    base: 0,
+    heroWord: 0,
+    fast: 0,
   },
 
-  /** Distances maximales de translation (en pixels) */
   distance: {
-    revealY: 28,
-    slideX: 24,
-    pageSlideY: 16,
-    magneticMax: 6,
-    parallaxMax: 20,
-    tiltMaxDeg: 4,
-    errorShakeX: 6,
+    revealY: 0,
+    slideX: 0,
+    pageSlideY: 0,
+    magneticMax: 0,
+    parallaxMax: 0,
+    tiltMaxDeg: 0,
+    errorShakeX: 0,
   },
 
-  /** Déclenchement d'entrée une seule fois à 15 % de visibilité */
   viewport: {
     once: true,
     amount: 0.15,
   },
 
-  /** Garde-fous de performance et limites de particules SVG/CSS */
   performance: {
     minFpsThreshold: 40,
     lowFpsWindowMs: 2000,
     maxDeviceMemoryGb: 2,
-    maxNetworkDotsDesktop: 24,
-    maxNetworkDotsMobile: 10,
-    maxBurstParticles: 12,
-    maxConfettiParticles: 36,
+    maxNetworkDotsDesktop: 0,
+    maxNetworkDotsMobile: 0,
+    maxBurstParticles: 0,
+    maxConfettiParticles: 0,
   },
 } as const;
