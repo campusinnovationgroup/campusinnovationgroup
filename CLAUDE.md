@@ -1,0 +1,35 @@
+# Règles permanentes — Campus Innovation Group
+
+## Projet
+Site vitrine + formulaire de candidature intégré + espace admin. Next.js (App Router) + TypeScript + Tailwind, Supabase, Vercel. Langue : français.
+
+## Marque
+Violet #6F42B8, violet clair #8257C5, violet foncé #2A1650, or #B8862D (rare), blanc, gris clair #F6F4FA. Logo : « C » avec personnage-flèche. Aucun curseur personnalisé, aucun emoji.
+
+## Contenu (interdits)
+- Aucun nom de fondateur sur le site (ni « Mario », « Mitchoagan », « Dahlia », « Adjibi »). Seuls les référents académiques peuvent être cités : Dr Mebounou Crescent, Dr Chabi Taba Wahabou Kassim.
+- Aucune mention d'argent : prix en argent, montant, FCFA, bourse, dotation, cash.
+- Aucune promesse non confirmée, aucun chiffre ou témoignage inventé.
+- Textes courts : phrases de 3 à 10 mots, page d'accueil ≤ 400 mots visibles.
+
+## Structure de l'accueil
+Hero avec image · bannière défilante · constat + réponse (une section) · bootcamp + récompenses · domaines (un seul rotateur) · rejoindre l'aventure (mentors, Fellows, entreprises) · appel final · pied de page compact.
+- La FAQ n'est PAS sur l'accueil : panneau ouvert depuis le menu + page /faq.
+- Bannière défilante : CSS pur, boucle infinie, sans pause, texte : « Accord Direction ENEAM ◆ Référents académiques : Dr Mebounou Crescent · Dr Chabi Taba Wahabou Kassim ◆ Phase pilote ENEAM (Université d'Abomey-Calavi) ». Statique seulement en mode « animations réduites ».
+
+## Mobile
+Page d'accueil ≤ 5 100 px de haut à 390 x 844 px, y compris en mode « animations réduites ». Un seul élément visible à la fois pour les listes (rotateurs, onglets, carrousels). Tout le contenu reste dans le HTML. Aucun défilement horizontal de la page.
+
+## Animations
+Niveaux : Max / Lite / Réduit. Transform et opacity uniquement. Respect de prefers-reduced-motion et du bouton « Réduire les animations ». Le mode réduit ne doit jamais allonger la page.
+
+## Sécurité (non négociable)
+RLS Supabase sur toutes les tables, écritures serveur uniquement, validation Zod stricte côté serveur, Turnstile, limitation de débit, admin avec MFA et liste blanche, CSP stricte sans unsafe-eval, aucun secret côté client.
+
+## Méthode de travail
+1. Une seule tâche à la fois. Ne modifie QUE ce qui est demandé.
+2. Avant de modifier : dis en 3 lignes ce que tu vas toucher. Fais un commit git (« avant : <tâche> ») pour pouvoir revenir en arrière.
+3. Après : prouve que ça marche (test, capture, commande avec résultat). Si tu ne peux pas le prouver, dis-le clairement au lieu de dire « c'est fait ».
+4. Si quelque chose ne marche pas, copie l'erreur exacte, trouve la cause, corrige la cause (pas un contournement), puis reteste.
+5. Ne change jamais le design, les textes ou la sécurité sans qu'on te l'ait demandé.
+6. À la fin : liste des fichiers modifiés + « Rien d'autre n'a été modifié ».
