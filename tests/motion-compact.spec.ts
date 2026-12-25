@@ -256,9 +256,8 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     expect(await page.locator("#domaines [aria-roledescription='carrousel']").count()).toBe(1);
     expect(await page.locator("#domaines article").count()).toBe(8);
 
-    // Banderole défilante JavaScript (>= 13px, translate3d continu même au survol, sans coupure)
-    const marqueeTrack = page.locator("#referents .cig-marquee-track");
-    await marqueeTrack.hover();
+    // Banderole défilante JavaScript (>= 13px, translate3d continu même au survol du bandeau, sans coupure)
+    await page.locator("#referents").hover();
     const marqueeCheck = await page.locator("#referents").evaluate(async (root) => {
       const track = root.querySelector(".cig-marquee-track") as HTMLElement;
       const items = Array.from(root.querySelectorAll(".cig-marquee-item")) as HTMLElement[];
