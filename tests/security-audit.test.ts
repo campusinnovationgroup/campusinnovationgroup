@@ -20,6 +20,8 @@ import {
 } from "@/lib/request-security";
 import {
   normalizeSingleRecipientEmail,
+  renderApplicationConfirmationEmailHtml,
+  renderDecisionEmailHtml,
   sanitizeEmailHeaderValue,
 } from "@/lib/email";
 import { sanitizeCsvCell } from "@/lib/csv";
@@ -444,5 +446,26 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
     expect(body).toContain("Contact: mailto:");
     expect(body).toContain("Expires:");
     expect(body).toContain("Preferred-Languages: fr, en");
+  });
+
+  it("génère des e-mails HTML identitaires CIG échappés (XSS, zéro nom de fondateur, zéro mention d'argent)", () => {
+    const confirmHtml = renderApplicationConfirmationEmailHtml(
+      'Nadia <script>alert(1)</script>'
+    );
+    expect(confirmHtml).not.toContain("<script>alert(1)</script>");
+    expect(confirmHtml).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(confirmHtml).toContain("#2A1650");
+    expect(confirmHtml).toContain("#6F42B8");
+    expect(confirmHtml).toContain("#B8862D");
+    expect(confirmHtml).not.toMatch(/\b(Mario|Mitchoagan|Dahlia|Adjibi|FCFA|XOF|argent|montant|bourse|dotation)\b/i);
+
+    const decisionHtml = renderDecisionEmailHtml({
+      subject: "Félicitations",
+      bodyText: 'Bonjour <img src=x onerror=alert(1)>\n\nVotre dossier est retenu.',
+      decisionStatus: "retenue",
+    });
+    expect(decisionHtml).not.toContain("<img src=x");
+    expect(decisionHtml).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(decisionHtml).toContain("Candidature retenue");
   });
 });

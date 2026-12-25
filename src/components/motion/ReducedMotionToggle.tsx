@@ -13,7 +13,6 @@ export function ReducedMotionToggle() {
       type="button"
       onClick={toggleUserReduced}
       aria-pressed={isHydrated ? userReduced : false}
-      aria-label="Réduire les animations"
       className={cn(
         "inline-flex h-11 min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-[10px] border px-2.5 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer",
         userReduced

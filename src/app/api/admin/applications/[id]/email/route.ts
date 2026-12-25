@@ -9,7 +9,7 @@ import {
 } from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import { adminDecisionEmailSchema } from "@/lib/validation";
-import { sendDecisionEmail } from "@/lib/email";
+import { EmailDeliveryConfigError, sendDecisionEmail } from "@/lib/email";
 import { getClientIp } from "@/lib/utils";
 
 export function OPTIONS(request: Request) {
@@ -100,6 +100,7 @@ export async function POST(
       to: application.email,
       subject: parsed.data.subject,
       bodyText: parsed.data.body,
+      decisionStatus: parsed.data.decision_status ?? application.status,
     });
 
     await supabase.from("email_logs").insert({
@@ -129,13 +130,22 @@ export async function POST(
       ok: true,
       simulated: sendResult.simulated,
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof EmailDeliveryConfigError) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: err.message,
+        },
+        { status: 422 }
+      );
+    }
     console.error("[Admin Decision Email] Exception serveur.");
     return NextResponse.json(
       {
         ok: false,
         error:
-          "L'envoi de l'e-mail a échoué. Vérifiez la configuration Resend côté serveur.",
+          "L'envoi de l'e-mail a échoué. Vérifiez la configuration d'envoi côté serveur.",
       },
       { status: 500 }
     );

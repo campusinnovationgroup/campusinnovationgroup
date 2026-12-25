@@ -1,24 +1,61 @@
 {
   "360": {
-    "scrollHeight": 5293,
-    "scrollWidth": 360,
-    "innerWidth": 360,
-    "footerHeight": 290,
-    "aiElementsCount": 0
+    "normal": {
+      "scrollHeight": 3241,
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "footerHeight": 268,
+      "faqOnHome": false,
+      "unwantedPublicCtas": false,
+      "cls": 0.0035
+    },
+    "reduced": {
+      "scrollHeight": 3230,
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "dataReduced": "true"
+    }
   },
   "390": {
-    "scrollHeight": 5250,
-    "scrollWidth": 390,
-    "innerWidth": 390,
-    "footerHeight": 290,
-    "aiElementsCount": 0
+    "normal": {
+      "scrollHeight": 3166,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "footerHeight": 268,
+      "faqOnHome": false,
+      "unwantedPublicCtas": false,
+      "cls": 0.0012
+    },
+    "reduced": {
+      "scrollHeight": 3155,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataReduced": "true"
+    }
   },
   "414": {
-    "scrollHeight": 5235,
-    "scrollWidth": 414,
-    "innerWidth": 414,
-    "footerHeight": 290,
-    "aiElementsCount": 0
+    "normal": {
+      "scrollHeight": 3129,
+      "scrollWidth": 414,
+      "innerWidth": 414,
+      "footerHeight": 268,
+      "faqOnHome": false,
+      "unwantedPublicCtas": false,
+      "cls": 0.0016
+    },
+    "reduced": {
+      "scrollHeight": 3066,
+      "scrollWidth": 414,
+      "innerWidth": 414,
+      "dataReduced": "true"
+    }
   },
-  "desktop1440FooterHeight": 217
+  "beforeBaseline390": {
+    "scrollHeight": 5250
+  },
+  "desktop1440": {
+    "footerHeight": 171,
+    "scrollHeight": 3227,
+    "faqOnHome": false
+  }
 }
