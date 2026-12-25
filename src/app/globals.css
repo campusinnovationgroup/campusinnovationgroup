@@ -94,10 +94,10 @@
 
 @keyframes cigBannerMarquee {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0%, 0, 0);
   }
   100% {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(-100%, 0, 0);
   }
 }
 
@@ -108,10 +108,9 @@
 
 .cig-marquee-track {
   display: flex;
-  width: max-content;
+  flex-wrap: nowrap;
+  width: 100%;
   align-items: center;
-  animation: cigBannerMarquee 48s linear infinite;
-  will-change: transform;
 }
 
 .cig-marquee-item {
@@ -121,6 +120,8 @@
   gap: 0.5rem;
   padding-right: 3.5rem;
   white-space: nowrap;
+  animation: cigBannerMarquee 20s linear infinite;
+  backface-visibility: hidden;
 }
 
 .no-scrollbar {
@@ -144,10 +145,14 @@
 
   .cig-marquee-item {
     display: block !important;
+    flex-shrink: 1 !important;
+    width: 100% !important;
     white-space: normal !important;
     text-align: center !important;
     padding-right: 0 !important;
     line-height: 1.45 !important;
+    animation: none !important;
+    transform: none !important;
   }
 
   .cig-marquee-clone {
@@ -238,10 +243,14 @@
 
   .cig-marquee-item {
     display: block !important;
+    flex-shrink: 1 !important;
+    width: 100% !important;
     white-space: normal !important;
     text-align: center !important;
     padding-right: 0 !important;
     line-height: 1.45 !important;
+    animation: none !important;
+    transform: none !important;
   }
 
   .cig-marquee-clone {
@@ -266,10 +275,14 @@
 
 :root[data-cig-reduced="true"] .cig-marquee-item {
   display: block !important;
+  flex-shrink: 1 !important;
+  width: 100% !important;
   white-space: normal !important;
   text-align: center !important;
   padding-right: 0 !important;
   line-height: 1.45 !important;
+  animation: none !important;
+  transform: none !important;
 }
 
 :root[data-cig-reduced="true"] .cig-marquee-clone {

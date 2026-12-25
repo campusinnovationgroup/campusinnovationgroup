@@ -256,18 +256,29 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     expect(await page.locator("#domaines [aria-roledescription='carrousel']").count()).toBe(1);
     expect(await page.locator("#domaines article").count()).toBe(8);
 
-    // Banderole défilante référents (>= 13px + animation active hors mode réduit)
-    const marqueeCheck = await page.locator("#referents .cig-marquee-track").evaluate((el) => {
+    // Banderole défilante référents (>= 13px, défilement continu même au survol, sans coupure)
+    const firstItem = page.locator("#referents .cig-marquee-item").first();
+    await firstItem.hover();
+    const marqueeCheck = await page.locator("#referents .cig-marquee-item").evaluateAll(async (els) => {
+      const el = els[0] as HTMLElement;
       const style = window.getComputedStyle(el);
-      const p = el.querySelector("p");
-      const fontPx = p ? parseFloat(window.getComputedStyle(p).fontSize) : 0;
+      const t0 = style.transform;
+      await new Promise((r) => setTimeout(r, 350));
+      const t1 = window.getComputedStyle(el).transform;
+      const lastRect = els[els.length - 1].getBoundingClientRect();
       return {
         animationName: style.animationName,
-        fontPx,
+        playState: style.animationPlayState,
+        fontPx: parseFloat(style.fontSize),
+        moved: t0 !== t1,
+        coversViewport: lastRect.right >= window.innerWidth,
       };
     });
     expect(marqueeCheck.fontPx).toBeGreaterThanOrEqual(13);
     expect(marqueeCheck.animationName).toContain("cigBannerMarquee");
+    expect(marqueeCheck.playState).toBe("running");
+    expect(marqueeCheck.moved).toBe(true);
+    expect(marqueeCheck.coversViewport).toBe(true);
 
     // Pied de page : aucun numéro +229 en clair
     const footerText = await page.locator("footer").innerText();
@@ -340,7 +351,8 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     await expect(page.locator("html")).toHaveAttribute("data-cig-reduced", "true");
 
     const reducedMarqueeAnim = await page
-      .locator("#referents .cig-marquee-track")
+      .locator("#referents .cig-marquee-item")
+      .first()
       .evaluate((el) => window.getComputedStyle(el).animationName);
     expect(reducedMarqueeAnim).toBe("none");
 

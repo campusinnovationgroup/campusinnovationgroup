@@ -39,15 +39,14 @@ export function TrustBanner() {
       className="relative overflow-x-clip border-y border-[#E9E2F5] bg-white"
     >
       <div
-        className="cig-marquee-viewport py-2.5 sm:py-3 px-4"
+        className="cig-marquee-viewport py-2.5 sm:py-3"
         aria-label={combinedAriaLabel}
       >
         <div className="cig-marquee-track">
-          {/* 4 segments (2 par moitié) pour assurer un défilement permanent sans coupure jusqu'aux grands écrans 1920px+ */}
+          {/* 3 segments indépendants translatés chacun de 0% à -100% : défilement infini permanent sans couche GPU géante ni espace vide */}
           {renderSegment(false, "seg-0")}
           {renderSegment(true, "seg-1")}
           {renderSegment(true, "seg-2")}
-          {renderSegment(true, "seg-3")}
         </div>
       </div>
     </div>
