@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import { usePathname } from "next/navigation";
 import { motionConfig, type MotionMode } from "@/config/motion";
+import { hasConstrainedDevice, resolveAutoMotionMode } from "@/lib/motion";
 
 const STORAGE_KEY = "cig_reduced_motion";
 
@@ -68,6 +69,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   );
   const [userReduced, setUserReducedState] = useState(false);
   const [systemReduced, setSystemReduced] = useState(false);
+  const [isConstrained, setIsConstrained] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
@@ -80,13 +82,12 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 
     const sync = () => {
       try {
-        if (window.localStorage.getItem(STORAGE_KEY) === "1") {
-          setUserReducedState(true);
-        }
+        setUserReducedState(window.localStorage.getItem(STORAGE_KEY) === "1");
       } catch {
         // Stockage local indisponible
       }
       setSystemReduced(mqReduced.matches);
+      setIsConstrained(hasConstrainedDevice());
       setIsMobile(mqMobile.matches);
       setIsTouchDevice(mqCoarse.matches || navigator.maxTouchPoints > 0);
     };
@@ -110,8 +111,16 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     systemReduced ||
     userReduced;
 
+  const autoMode = resolveAutoMotionMode(isConstrained);
+
   const effectiveMode: MotionMode =
-    motionConfig.mode === "off" ? "off" : isReduced ? "reduced" : "full";
+    motionConfig.mode === "off"
+      ? "off"
+      : isReduced
+        ? "reduced"
+        : motionConfig.mode === "lite"
+          ? "lite"
+          : autoMode;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -126,7 +135,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       delete root.dataset.cigUserReduced;
     }
     root.dataset.cigMotion = effectiveMode;
-    root.dataset.motion = isReduced ? "reduced" : effectiveMode;
+    root.dataset.motion = effectiveMode;
   }, [isReduced, userReduced, effectiveMode]);
 
   const setUserReduced = useCallback((reduced: boolean) => {

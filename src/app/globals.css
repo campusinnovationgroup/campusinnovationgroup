@@ -102,7 +102,7 @@
 }
 
 .marquee {
-  --marquee-duration: 32s;
+  --marquee-duration: 58s;
   display: flex;
   align-items: center;
   width: 100%;
@@ -119,7 +119,7 @@
 
 @media (min-width: 768px) {
   .marquee {
-    --marquee-duration: 40s;
+    --marquee-duration: 46s;
     height: 48px;
     font-size: 14px;
   }
@@ -252,11 +252,32 @@
 
 /* Respect strict de prefers-reduced-motion et du bouton utilisateur "Réduire les animations" */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .motion-managed,
+  .motion-managed::before,
+  .motion-managed::after,
+  .cig-nav-link,
+  .cig-nav-link::after,
+  .cig-collapsible-panel,
+  .cig-collapsible-inner,
+  .cig-footer-accordion-panel,
+  .cig-footer-accordion-inner,
+  .cig-info-drawer,
+  .cig-rotator-slide,
+  .cig-rotator-desc,
+  .cig-stepper-panel,
+  .cig-tabpanel-item,
+  .cig-hero-word,
+  .cig-hero-eyebrow,
+  .cig-cta-pulse,
+  [class*="animate-[cigPanelIn"],
+  .animate-spin {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 
   .marquee {
@@ -343,11 +364,30 @@
   gap: 0.35rem 0.75rem;
 }
 
-:root[data-cig-reduced="true"] *,
-:root[data-cig-reduced="true"] *::before,
-:root[data-cig-reduced="true"] *::after {
+:root[data-cig-reduced="true"] {
+  scroll-behavior: auto !important;
+}
+
+:root[data-cig-reduced="true"] .motion-managed,
+:root[data-cig-reduced="true"] .motion-managed::before,
+:root[data-cig-reduced="true"] .motion-managed::after,
+:root[data-cig-reduced="true"] .cig-nav-link,
+:root[data-cig-reduced="true"] .cig-nav-link::after,
+:root[data-cig-reduced="true"] .cig-collapsible-panel,
+:root[data-cig-reduced="true"] .cig-collapsible-inner,
+:root[data-cig-reduced="true"] .cig-footer-accordion-panel,
+:root[data-cig-reduced="true"] .cig-footer-accordion-inner,
+:root[data-cig-reduced="true"] .cig-info-drawer,
+:root[data-cig-reduced="true"] .cig-rotator-slide,
+:root[data-cig-reduced="true"] .cig-rotator-desc,
+:root[data-cig-reduced="true"] .cig-stepper-panel,
+:root[data-cig-reduced="true"] .cig-tabpanel-item,
+:root[data-cig-reduced="true"] .cig-hero-word,
+:root[data-cig-reduced="true"] .cig-hero-eyebrow,
+:root[data-cig-reduced="true"] .cig-cta-pulse,
+:root[data-cig-reduced="true"] [class*="animate-[cigPanelIn"],
+:root[data-cig-reduced="true"] .animate-spin {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
 }

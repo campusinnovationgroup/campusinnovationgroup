@@ -1,4 +1,4 @@
-export type MotionMode = "off" | "reduced" | "full";
+export type MotionMode = "off" | "lite" | "reduced" | "full";
 
 /**
  * Configuration globale sobre :
@@ -55,6 +55,7 @@ export const motionConfig = {
   },
 
   performance: {
+    lowestAutoMode: "lite" as const,
     minFpsThreshold: 40,
     lowFpsWindowMs: 2000,
     maxDeviceMemoryGb: 2,

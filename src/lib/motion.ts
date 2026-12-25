@@ -26,3 +26,12 @@ export function hasConstrainedDevice(): boolean {
 
   return false;
 }
+
+export function resolveAutoMotionMode(isLowFps = false): "full" | "lite" {
+  // La dégradation automatique de fluidité descend au maximum au mode "lite", jamais "reduced".
+  if (isLowFps || hasConstrainedDevice()) {
+    return motionConfig.performance.lowestAutoMode;
+  }
+
+  return "full";
+}
