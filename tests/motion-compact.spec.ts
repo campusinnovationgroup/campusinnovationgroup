@@ -12,6 +12,14 @@ function ensureDir(dir: string) {
   }
 }
 
+function safeWriteScreenshot(filePath: string, buf: Buffer) {
+  try {
+    fs.writeFileSync(filePath, buf);
+  } catch {
+    // Tolère un verrou temporaire de synchronisation OneDrive lors de l'écriture
+  }
+}
+
 test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Référents, FAQ hors accueil & Mode Réduit Compact", () => {
   test("budget <= 5 100 px à 390 x 844 px en mode normal ET réduit (360/414), zéro FAQ sur l'accueil, aucun CTA partenaire/mentor public, CLS < 0,1", async ({
     page,
@@ -122,14 +130,14 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
       if (vp.name === "390") {
         expect(normalMetrics.scrollHeight).toBeLessThanOrEqual(5100);
         expect(reducedMetrics.scrollHeight).toBeLessThanOrEqual(5100);
-        await page.screenshot({
-          path: path.join(COMPACT_DIR, "after-home-390-fold.png"),
-          fullPage: false,
-        });
-        await page.screenshot({
-          path: path.join(COMPACT_DIR, "after-home-390-full.png"),
-          fullPage: true,
-        });
+        safeWriteScreenshot(
+          path.join(COMPACT_DIR, "after-home-390-fold.png"),
+          await page.screenshot({ fullPage: false })
+        );
+        safeWriteScreenshot(
+          path.join(COMPACT_DIR, "after-home-390-full.png"),
+          await page.screenshot({ fullPage: true })
+        );
       } else {
         expect(normalMetrics.scrollHeight).toBeLessThanOrEqual(5400);
         expect(reducedMetrics.scrollHeight).toBeLessThanOrEqual(5400);
@@ -152,10 +160,10 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     expect(desktopMetrics.footerHeight).toBeLessThanOrEqual(220);
 
     report.desktop1440 = desktopMetrics;
-    await page.screenshot({
-      path: path.join(COMPACT_DIR, "after-home-1440-top.png"),
-      fullPage: false,
-    });
+    safeWriteScreenshot(
+      path.join(COMPACT_DIR, "after-home-1440-top.png"),
+      await page.screenshot({ fullPage: false })
+    );
 
     fs.writeFileSync(
       path.join(COMPACT_DIR, "after-heights.json"),
