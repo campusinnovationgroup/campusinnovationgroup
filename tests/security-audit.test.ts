@@ -148,6 +148,24 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
       website_url: "javascript:alert(1)",
     });
     expect(badPartnerJsUrl.success).toBe(false);
+
+    const partnerDomainNormalized = adminPartnerShowcaseSchema.safeParse({
+      name: "Entreprise Test",
+      website_url: "organisation.bj",
+      logo_url: "https://cdn.example.com/images/company-logo",
+    });
+    expect(partnerDomainNormalized.success).toBe(true);
+    if (partnerDomainNormalized.success) {
+      expect(partnerDomainNormalized.data.website_url).toBe(
+        "https://organisation.bj"
+      );
+    }
+
+    const badPartnerSvgUrl = adminPartnerShowcaseSchema.safeParse({
+      name: "Entreprise Test",
+      logo_url: "https://cdn.example.com/logo.svg",
+    });
+    expect(badPartnerSvgUrl.success).toBe(false);
   });
 
   it("rejette l'injection de retour à la ligne et de destinataires multiples dans les e-mails", () => {

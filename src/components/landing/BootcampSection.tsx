@@ -56,8 +56,10 @@ function RewardsDetailStage({
     return (
       <div
         ref={trackRef}
+        tabIndex={0}
+        aria-label="Détails des distinctions (défilement horizontal)"
         onScroll={handleScroll}
-        className="cig-rotator-stage no-scrollbar mt-2 flex overflow-x-auto snap-x snap-mandatory rounded-[10px] border border-white/15 bg-white/[0.05]"
+        className="cig-rotator-stage no-scrollbar mt-2 flex overflow-x-auto snap-x snap-mandatory rounded-[10px] border border-white/15 bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-[#E5C178]"
       >
         {rewards.map((reward, idx) => {
           const active = idx === activeIndex;

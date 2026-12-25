@@ -66,9 +66,9 @@ async function processShowcaseImage(
       if (img.width < 100 || img.height < 100) {
         throw new Error("Photo trop petite : minimum 100 x 100 px requis.");
       }
-      if (ratio < 0.6 || ratio > 1.7) {
+      if (ratio < 0.5 || ratio > 2.0) {
         throw new Error(
-          "Format inadapté pour un mentor : choisissez un portrait proche du carré (ratio 1:1)."
+          "Format inadapté pour un mentor : choisissez un portrait proche du carré (ratio 1:1 à 2:1)."
         );
       }
     } else {
@@ -105,18 +105,48 @@ async function processShowcaseImage(
       ctx.drawImage(img, dx, dy, dw, dh);
     }
 
-    const preferredType = file.type === "image/png" && kind === "partner" ? "image/png" : "image/webp";
-    let dataUrl = canvas.toDataURL(preferredType, 0.82);
-    if (dataUrl.length > 135_000 || !dataUrl.startsWith("data:image/")) {
-      dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+    const candidates: Array<[string, number]> =
+      file.type === "image/png" && kind === "partner"
+        ? [
+            ["image/png", 0.9],
+            ["image/webp", 0.82],
+            ["image/webp", 0.65],
+            ["image/jpeg", 0.72],
+          ]
+        : [
+            ["image/webp", 0.82],
+            ["image/webp", 0.65],
+            ["image/jpeg", 0.75],
+          ];
+
+    let dataUrl = "";
+    for (const [mime, q] of candidates) {
+      const attempt = canvas.toDataURL(mime, q);
+      if (attempt.startsWith("data:image/") && attempt.length <= 135_000) {
+        dataUrl = attempt;
+        break;
+      }
     }
-    if (dataUrl.length > 135_000) {
+    if (!dataUrl) {
       throw new Error("Image trop lourde même après mise au format.");
     }
     return dataUrl;
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+function formatApiErrorMessage(
+  json: { error?: string; fieldErrors?: Record<string, string[] | undefined> },
+  fallback: string
+): string {
+  const details = Object.values(json.fieldErrors ?? {})
+    .flat()
+    .filter((msg): msg is string => typeof msg === "string" && msg.length > 0);
+  if (details.length > 0) {
+    return details.join(" · ");
+  }
+  return json.error ?? fallback;
 }
 
 function LegacyInquiryCard({ partner }: { partner: PartnerInquiryRow }) {
@@ -317,11 +347,12 @@ export function PartnersAdminClient({
         ok: boolean;
         mentor?: MentorRow;
         error?: string;
+        fieldErrors?: Record<string, string[] | undefined>;
       };
       if (!res.ok || !json.ok || !json.mentor) {
         setMMsg({
           ok: false,
-          text: json.error ?? "Impossible d'enregistrer ce mentor.",
+          text: formatApiErrorMessage(json, "Impossible d'enregistrer ce mentor."),
         });
         return;
       }
@@ -406,11 +437,12 @@ export function PartnersAdminClient({
         ok: boolean;
         partner?: PartnerShowcaseRow;
         error?: string;
+        fieldErrors?: Record<string, string[] | undefined>;
       };
       if (!res.ok || !json.ok || !json.partner) {
         setPMsg({
           ok: false,
-          text: json.error ?? "Impossible d'enregistrer ce partenaire.",
+          text: formatApiErrorMessage(json, "Impossible d'enregistrer ce partenaire."),
         });
         return;
       }

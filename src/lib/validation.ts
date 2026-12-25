@@ -484,27 +484,47 @@ export const adminMfaVerifySchema = z
 const SAFE_DATA_IMAGE_REGEX =
   /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const ALLOWED_IMAGE_EXT_REGEX = /\.(png|jpe?g|webp)$/i;
+const FORBIDDEN_IMAGE_EXT_REGEX = /\.(svgz?|html?|xhtml|js|mjs|cjs|css|pdf|xml|txt)$/i;
 
 function isSafeImageReference(val: string): boolean {
   if (!val) return true;
   if (SAFE_DATA_IMAGE_REGEX.test(val)) {
-    return val.length <= 140_000;
+    return val.length <= 145_000;
   }
   if (val.length > 500 || /\s/.test(val)) return false;
   try {
     const u = new URL(val);
-    return u.protocol === "https:" && ALLOWED_IMAGE_EXT_REGEX.test(u.pathname);
+    if (u.protocol !== "https:") return false;
+    if (FORBIDDEN_IMAGE_EXT_REGEX.test(u.pathname)) return false;
+    const lastSeg = u.pathname.split("/").pop() ?? "";
+    if (lastSeg.includes(".") && !ALLOWED_IMAGE_EXT_REGEX.test(lastSeg)) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
 }
 
+function normalizeHttpUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) && trimmed.includes(".")) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
+
 function isSafeHttpUrl(val: string): boolean {
-  if (!val) return true;
-  if (val.length > 500 || /\s/.test(val)) return false;
+  const normalized = normalizeHttpUrl(val);
+  if (!normalized) return true;
+  if (normalized.length > 500 || /\s/.test(normalized)) return false;
   try {
-    const u = new URL(val);
-    return u.protocol === "https:" || u.protocol === "http:";
+    const u = new URL(normalized);
+    return (
+      (u.protocol === "https:" || u.protocol === "http:") &&
+      u.hostname.includes(".")
+    );
   } catch {
     return false;
   }
@@ -538,10 +558,10 @@ export const adminMentorSchema = z
     photo_url: z
       .string()
       .trim()
-      .max(140_000, "La photo sélectionnée est trop volumineuse (max 90 Ko compressé).")
+      .max(145_000, "La photo sélectionnée est trop volumineuse (max 100 Ko compressé).")
       .refine(isSafeImageReference, {
         message:
-          "Format photo refusé : PNG, JPEG ou WebP uniquement (carré 1:1 recommandé, URL .png/.jpg/.webp).",
+          "Format photo refusé : PNG, JPEG ou WebP uniquement (carré 1:1 recommandé).",
       })
       .default(""),
     display_order: z.coerce
@@ -577,10 +597,10 @@ export const adminPartnerShowcaseSchema = z
     logo_url: z
       .string()
       .trim()
-      .max(140_000, "Le logo sélectionné est trop volumineux (max 90 Ko compressé).")
+      .max(145_000, "Le logo sélectionné est trop volumineux (max 100 Ko compressé).")
       .refine(isSafeImageReference, {
         message:
-          "Format logo refusé : PNG, JPEG ou WebP uniquement (format 2:1 ou carré, URL .png/.jpg/.webp).",
+          "Format logo refusé : PNG, JPEG ou WebP uniquement (format 2:1 ou carré).",
       })
       .default(""),
     website_url: z
@@ -588,8 +608,9 @@ export const adminPartnerShowcaseSchema = z
       .trim()
       .max(500, "L'adresse du site ne doit pas dépasser 500 caractères.")
       .refine(isSafeHttpUrl, {
-        message: "URL invalide (utilisez https://...).",
+        message: "URL invalide (ex. https://organisation.bj).",
       })
+      .transform(normalizeHttpUrl)
       .default(""),
     display_order: z.coerce
       .number()

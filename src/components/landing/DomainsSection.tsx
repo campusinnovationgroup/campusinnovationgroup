@@ -51,8 +51,10 @@ function DomainSnapSlider({
   return (
     <div
       ref={trackRef}
+      tabIndex={0}
+      aria-label="Domaines éligibles (défilement horizontal)"
       onScroll={handleScroll}
-      className="cig-rotator-stage no-scrollbar mx-auto flex h-[176px] sm:h-[188px] max-w-2xl items-center overflow-x-auto snap-x snap-mandatory rounded-[16px] border border-[#E5DFF0] bg-[#FBF9FE]"
+      className="cig-rotator-stage no-scrollbar mx-auto flex h-[176px] sm:h-[188px] max-w-2xl items-center overflow-x-auto snap-x snap-mandatory rounded-[16px] border border-[#E5DFF0] bg-[#FBF9FE] focus-visible:outline-2 focus-visible:outline-[#6F42B8]"
     >
       {domains.items.map((domain, idx) => {
         const isActive = idx === activeIndex;

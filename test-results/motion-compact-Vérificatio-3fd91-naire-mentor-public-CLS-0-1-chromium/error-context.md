@@ -12,10 +12,10 @@
 # Error details
 
 ```
-Error: expect(received).toBeLessThan(expected)
+Error: expect(received).toBeLessThanOrEqual(expected)
 
-Expected: < 0.1
-Received:   0.1083
+Expected: <= 320
+Received:    338
 ```
 
 # Page snapshot
@@ -210,21 +210,21 @@ Received:   0.1083
               - /url: ""
               - generic [ref=e286]: Campus Innovation Group
             - paragraph [ref=e293]: Initiative d'étudiants béninois pour l'innovation universitaire.
-          - generic [ref=e294]:
+          - generic [ref=e295]:
             - button "Programme" [ref=e296] [cursor=pointer]
-            - button "Participer" [ref=e301] [cursor=pointer]
-            - button "Légal" [ref=e306] [cursor=pointer]
-          - generic [ref=e310]:
-            - group "Contacts directs" [ref=e311]:
-              - link "E-mail" [ref=e312] [cursor=pointer]:
+            - button "Participer" [ref=e300] [cursor=pointer]
+            - button "Légal" [ref=e304] [cursor=pointer]
+          - generic [ref=e308]:
+            - group "Contacts directs" [ref=e309]:
+              - link "E-mail" [ref=e310] [cursor=pointer]:
                 - /url: mailto:campusinnovationgroup@gmail.com
-              - link "WhatsApp étudiants" [ref=e316] [cursor=pointer]:
+              - link "WhatsApp étudiants" [ref=e314] [cursor=pointer]:
                 - /url: https://wa.me/2290156722257
-              - link "WhatsApp entreprises" [ref=e319] [cursor=pointer]:
+              - link "WhatsApp entreprises" [ref=e317] [cursor=pointer]:
                 - /url: https://wa.me/2290161135008
-            - button "Réduire les animations" [ref=e322] [cursor=pointer]
-        - paragraph [ref=e327]: © 2026 Campus Innovation Group · Phase pilote (constitution juridique en cours)
-  - alert [ref=e328]
+            - button "Réduire les animations" [ref=e320] [cursor=pointer]
+        - paragraph [ref=e325]: © 2026 Campus Innovation Group · Phase pilote (constitution juridique en cours)
+  - alert [ref=e326]
 ```
 
 # Test source
@@ -320,9 +320,9 @@ Received:   0.1083
   88  |       expect(normalMetrics.faqOnHome).toBe(false);
   89  |       expect(normalMetrics.unwantedPublicCtas).toBe(false);
   90  |       expect(normalMetrics.scrollWidth).toBeLessThanOrEqual(normalMetrics.innerWidth);
-> 91  |       expect(normalMetrics.cls).toBeLessThan(0.1);
-      |                                 ^ Error: expect(received).toBeLessThan(expected)
-  92  |       expect(normalMetrics.footerHeight).toBeLessThanOrEqual(320);
+  91  |       expect(normalMetrics.cls).toBeLessThan(0.1);
+> 92  |       expect(normalMetrics.footerHeight).toBeLessThanOrEqual(320);
+      |                                          ^ Error: expect(received).toBeLessThanOrEqual(expected)
   93  | 
   94  |       const reduceBtn = page
   95  |         .locator("footer")
@@ -406,20 +406,21 @@ Received:   0.1083
   173 |     const ssrRes = await request.get("/");
   174 |     expect(ssrRes.status()).toBe(200);
   175 |     const ssrHtml = await ssrRes.text();
-  176 | 
-  177 |     for (const needle of [
-  178 |       "Dr Mebounou Crescent",
-  179 |       "Dr Chabi Taba Wahabou Kassim",
-  180 |       "Comprendre le vrai problème",
-  181 |       "Confronter à de vrais utilisateurs",
-  182 |       "Suivi concret par des entrepreneurs béninois",
-  183 |       "Conformité et accès à l'information juridique",
-  184 |       "Mentors &amp; Experts",
-  185 |       "Organisations partenaires.",
-  186 |     ]) {
-  187 |       expect(ssrHtml, `Texte absent du HTML SSR accueil: ${needle}`).toContain(needle);
-  188 |     }
-  189 | 
-  190 |     expect(ssrHtml).not.toContain('id="faq"');
-  191 |     expect(ssrHtml).not.toContain("Devenir partenaire");
+  176 |     const ssrDecoded = ssrHtml
+  177 |       .replaceAll("&#x27;", "'")
+  178 |       .replaceAll("&#39;", "'")
+  179 |       .replaceAll("&amp;", "&");
+  180 | 
+  181 |     for (const needle of [
+  182 |       "Dr Mebounou Crescent",
+  183 |       "Dr Chabi Taba Wahabou Kassim",
+  184 |       "Comprendre le vrai problème",
+  185 |       "Confronter à de vrais utilisateurs",
+  186 |       "Suivi concret par des entrepreneurs béninois",
+  187 |       "Conformité et accès à l'information juridique",
+  188 |       "Mentors & Experts",
+  189 |       "Organisations partenaires.",
+  190 |     ]) {
+  191 |       expect(ssrDecoded, `Texte absent du HTML SSR accueil: ${needle}`).toContain(needle);
+  192 |     }
 ```

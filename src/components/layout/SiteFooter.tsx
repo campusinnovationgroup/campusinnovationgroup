@@ -57,10 +57,10 @@ export function SiteFooter() {
 
   return (
     <footer className="overflow-x-clip bg-[#2A1650] text-white">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:py-3">
-        <div className="grid gap-2.5 md:grid-cols-2 md:gap-4 lg:grid-cols-[minmax(265px,1.1fr)_1.85fr_auto] lg:items-start lg:gap-5">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-2.5 pb-[calc(3.25rem+env(safe-area-inset-bottom))] lg:py-3">
+        <div className="grid gap-2 md:grid-cols-2 md:gap-4 lg:grid-cols-[minmax(265px,1.1fr)_1.85fr_auto] lg:items-start lg:gap-5">
           {/* Logo + description courte */}
-          <div className="min-w-0 md:col-span-2 lg:col-span-1 space-y-1">
+          <div className="min-w-0 md:col-span-2 lg:col-span-1 space-y-0.5">
             <Link
               href="/"
               className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
@@ -145,9 +145,9 @@ export function SiteFooter() {
           </div>
 
           {/* 3 boutons ronds (E-mail, WhatsApp étudiants, WhatsApp entreprises) sans numéros en clair + interrupteur animations */}
-          <div className="min-w-0 md:col-span-1 lg:col-span-1 flex flex-wrap items-center justify-between gap-2.5 lg:flex-col lg:items-end lg:gap-2">
+          <div className="min-w-0 md:col-span-1 lg:col-span-1 flex flex-wrap items-center justify-between gap-2 lg:flex-col lg:items-end lg:gap-2">
             <div
-              className="flex items-center gap-2.5"
+              className="flex items-center gap-2"
               role="group"
               aria-label="Contacts directs"
             >

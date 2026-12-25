@@ -334,7 +334,7 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     await footerLegalBtn.tap();
 
     // 4. Mode utilisateur "Réduire les animations" : banderole arrêtée, Domaines/Récompenses restent en navigation MANUELLE compacte
-    const reduceBtn = footer.getByRole("button", { name: /Réduire les animations/i });
+    const reduceBtn = footer.getByRole("button", { name: "Réduire les animations" });
     await reduceBtn.tap();
     await expect(page.locator("html")).toHaveAttribute("data-cig-reduced", "true");
 
