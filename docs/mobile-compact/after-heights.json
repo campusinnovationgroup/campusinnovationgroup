@@ -1,16 +1,16 @@
 {
   "360": {
     "normal": {
-      "scrollHeight": 3241,
+      "scrollHeight": 3194,
       "scrollWidth": 360,
       "innerWidth": 360,
       "footerHeight": 268,
       "faqOnHome": false,
       "unwantedPublicCtas": false,
-      "cls": 0.0035
+      "cls": 0.0007
     },
     "reduced": {
-      "scrollHeight": 3230,
+      "scrollHeight": 3181,
       "scrollWidth": 360,
       "innerWidth": 360,
       "dataReduced": "true"
@@ -18,7 +18,7 @@
   },
   "390": {
     "normal": {
-      "scrollHeight": 3166,
+      "scrollHeight": 3140,
       "scrollWidth": 390,
       "innerWidth": 390,
       "footerHeight": 268,
@@ -27,7 +27,7 @@
       "cls": 0.0012
     },
     "reduced": {
-      "scrollHeight": 3155,
+      "scrollHeight": 3127,
       "scrollWidth": 390,
       "innerWidth": 390,
       "dataReduced": "true"
@@ -35,7 +35,7 @@
   },
   "414": {
     "normal": {
-      "scrollHeight": 3129,
+      "scrollHeight": 3104,
       "scrollWidth": 414,
       "innerWidth": 414,
       "footerHeight": 268,
@@ -44,7 +44,7 @@
       "cls": 0.0016
     },
     "reduced": {
-      "scrollHeight": 3066,
+      "scrollHeight": 3038,
       "scrollWidth": 414,
       "innerWidth": 414,
       "dataReduced": "true"
@@ -55,7 +55,7 @@
   },
   "desktop1440": {
     "footerHeight": 171,
-    "scrollHeight": 3227,
+    "scrollHeight": 3204,
     "faqOnHome": false
   }
 }
