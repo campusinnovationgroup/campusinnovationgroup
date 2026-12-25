@@ -7,7 +7,7 @@
       "footerHeight": 268,
       "faqOnHome": false,
       "unwantedPublicCtas": false,
-      "cls": 0.0007
+      "cls": 0.0046
     },
     "reduced": {
       "scrollHeight": 3181,
@@ -55,7 +55,7 @@
   },
   "desktop1440": {
     "footerHeight": 171,
-    "scrollHeight": 3204,
+    "scrollHeight": 3203,
     "faqOnHome": false
   }
 }
