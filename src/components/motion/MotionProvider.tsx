@@ -126,6 +126,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       delete root.dataset.cigUserReduced;
     }
     root.dataset.cigMotion = effectiveMode;
+    root.dataset.motion = isReduced ? "reduced" : effectiveMode;
   }, [isReduced, userReduced, effectiveMode]);
 
   const setUserReduced = useCallback((reduced: boolean) => {

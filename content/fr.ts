@@ -33,6 +33,12 @@ export interface CondenseItem {
   icon: ContentIconKey;
 }
 
+export const bannerItems = [
+  "Accord Direction ENEAM",
+  `Référents académiques : ${siteConfig.governance.academicReferents.join(" · ")}`,
+  `Phase pilote ${siteConfig.governance.pilotSchool}`,
+] as const;
+
 export const homeContent = {
   hero: {
     eyebrow: "ENEAM · PHASE PILOTE",
@@ -41,10 +47,7 @@ export const homeContent = {
     primaryCta: "Postuler",
     secondaryCta: "Découvrir le programme",
   },
-  trust: {
-    summary: `Accord Direction ENEAM · Gratuit · Jusqu'au ${siteConfig.dates.applicationDeadlineShortLabel}`,
-    referentsLine: `Référents académiques : ${siteConfig.governance.academicReferents.join(" · ")}`,
-  },
+  bannerItems,
   problemApproach: {
     eyebrow: "Constats & programme",
     strongPhrase:

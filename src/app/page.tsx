@@ -2,7 +2,7 @@ import React from "react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { HeroSection } from "@/components/landing/HeroSection";
-import { TrustBanner } from "@/components/landing/TrustBanner";
+import { MarqueeBanner } from "@/components/MarqueeBanner";
 import { ProblemApproachSection } from "@/components/landing/ProblemApproachSection";
 import { BootcampSection } from "@/components/landing/BootcampSection";
 import { DomainsSection } from "@/components/landing/DomainsSection";
@@ -20,7 +20,7 @@ export default async function HomePage() {
       <SiteHeader />
       <main id="contenu-principal" className="flex-1">
         <HeroSection />
-        <TrustBanner />
+        <MarqueeBanner />
         <ProblemApproachSection />
         <BootcampSection />
         <DomainsSection />

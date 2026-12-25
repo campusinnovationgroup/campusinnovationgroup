@@ -264,30 +264,33 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     expect(await page.locator("#domaines [aria-roledescription='carrousel']").count()).toBe(1);
     expect(await page.locator("#domaines article").count()).toBe(8);
 
-    // Banderole défilante JavaScript (>= 13px, translate3d continu même au survol du bandeau, sans coupure)
-    await page.locator("#referents").hover();
-    const marqueeCheck = await page.locator("#referents").evaluate(async (root) => {
-      const track = root.querySelector(".cig-marquee-track") as HTMLElement;
-      const items = Array.from(root.querySelectorAll(".cig-marquee-item")) as HTMLElement[];
-      const getTx = () => new DOMMatrix(window.getComputedStyle(track).transform).m41;
-      const x0 = getTx();
+    // Bannière défilante CSS pure (13px mobile / 14px desktop, continue au survol, sans coupure)
+    await page.locator(".marquee").hover();
+    const marqueeCheck = await page.locator(".marquee").evaluate(async (root) => {
+      const track = root.querySelector(".marquee__track") as HTMLElement;
+      const groups = Array.from(root.querySelectorAll(".marquee__group")) as HTMLElement[];
+      const x0 = track.getBoundingClientRect().x;
       await new Promise((r) => setTimeout(r, 350));
-      const x1 = getTx();
-      await new Promise((r) => setTimeout(r, 350));
-      const x2 = getTx();
-      const lastRect = items[items.length - 1].getBoundingClientRect();
+      const x1 = track.getBoundingClientRect().x;
+      const style = window.getComputedStyle(root);
+      const trackStyle = window.getComputedStyle(track);
       return {
-        fontPx: parseFloat(window.getComputedStyle(items[0]).fontSize),
+        fontPx: parseFloat(style.fontSize),
+        animationName: trackStyle.animationName,
+        playState: trackStyle.animationPlayState,
         x0,
         x1,
-        x2,
-        movedContinuously: x1 !== x0 && x2 !== x1 && x2 !== x0,
-        coversViewport: lastRect.right >= window.innerWidth,
+        movedContinuously: x1 < x0,
+        group1Width: groups[0]?.getBoundingClientRect().width ?? 0,
+        group2Width: groups[1]?.getBoundingClientRect().width ?? 0,
+        viewportWidth: window.innerWidth,
       };
     });
     expect(marqueeCheck.fontPx).toBeGreaterThanOrEqual(13);
+    expect(marqueeCheck.animationName).toBe("marquee-scroll");
+    expect(marqueeCheck.playState).toBe("running");
     expect(marqueeCheck.movedContinuously).toBe(true);
-    expect(marqueeCheck.coversViewport).toBe(true);
+    expect(marqueeCheck.group1Width).toBeGreaterThanOrEqual(marqueeCheck.viewportWidth);
 
     // Pied de page : aucun numéro +229 en clair
     const footerText = await page.locator("footer").innerText();
@@ -357,14 +360,18 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     // 4. Mode utilisateur "Réduire les animations" : banderole arrêtée, Domaines/Récompenses restent en navigation MANUELLE compacte
     const reduceBtn = footer.getByRole("button", { name: /Réduire|Animations réduites/i });
     await reduceBtn.tap();
-    await expect(page.locator("html")).toHaveAttribute("data-cig-reduced", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
 
-    const reducedMarqueeTransform = await page
-      .locator("#referents .cig-marquee-track")
-      .evaluate((el) => window.getComputedStyle(el).transform);
+    const reducedMarquee = await page
+      .locator(".marquee__track")
+      .evaluate((el) => {
+        const st = window.getComputedStyle(el);
+        return { anim: st.animationName, transform: st.transform };
+      });
+    expect(reducedMarquee.anim).toBe("none");
     expect(
-      reducedMarqueeTransform === "none" ||
-        reducedMarqueeTransform === "matrix(1, 0, 0, 1, 0, 0)"
+      reducedMarquee.transform === "none" ||
+        reducedMarquee.transform === "matrix(1, 0, 0, 1, 0, 0)"
     ).toBe(true);
 
     const domainNextBtn = page
