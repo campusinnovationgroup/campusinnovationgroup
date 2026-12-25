@@ -92,15 +92,6 @@
   }
 }
 
-@keyframes cigBannerMarquee {
-  0% {
-    transform: translate3d(0%, 0, 0);
-  }
-  100% {
-    transform: translate3d(-100%, 0, 0);
-  }
-}
-
 .cig-marquee-viewport {
   overflow: hidden;
   width: 100%;
@@ -109,7 +100,7 @@
 .cig-marquee-track {
   display: flex;
   flex-wrap: nowrap;
-  width: 100%;
+  width: max-content;
   align-items: center;
 }
 
@@ -120,8 +111,6 @@
   gap: 0.5rem;
   padding-right: 3.5rem;
   white-space: nowrap;
-  animation: cigBannerMarquee 20s linear infinite;
-  backface-visibility: hidden;
 }
 
 .no-scrollbar {
@@ -233,30 +222,6 @@
 
 /* Respect strict de prefers-reduced-motion et du bouton utilisateur "Réduire les animations" */
 @media (prefers-reduced-motion: reduce) {
-  .cig-marquee-track {
-    width: 100% !important;
-    animation: none !important;
-    transform: none !important;
-    justify-content: center !important;
-    flex-wrap: wrap !important;
-  }
-
-  .cig-marquee-item {
-    display: block !important;
-    flex-shrink: 1 !important;
-    width: 100% !important;
-    white-space: normal !important;
-    text-align: center !important;
-    padding-right: 0 !important;
-    line-height: 1.45 !important;
-    animation: none !important;
-    transform: none !important;
-  }
-
-  .cig-marquee-clone {
-    display: none !important;
-  }
-
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -265,15 +230,14 @@
   }
 }
 
-:root[data-cig-reduced="true"] .cig-marquee-track {
+:root[data-cig-user-reduced="true"] .cig-marquee-track {
   width: 100% !important;
-  animation: none !important;
   transform: none !important;
   justify-content: center !important;
   flex-wrap: wrap !important;
 }
 
-:root[data-cig-reduced="true"] .cig-marquee-item {
+:root[data-cig-user-reduced="true"] .cig-marquee-item {
   display: block !important;
   flex-shrink: 1 !important;
   width: 100% !important;
@@ -281,11 +245,9 @@
   text-align: center !important;
   padding-right: 0 !important;
   line-height: 1.45 !important;
-  animation: none !important;
-  transform: none !important;
 }
 
-:root[data-cig-reduced="true"] .cig-marquee-clone {
+:root[data-cig-user-reduced="true"] .cig-marquee-clone {
   display: none !important;
 }
 

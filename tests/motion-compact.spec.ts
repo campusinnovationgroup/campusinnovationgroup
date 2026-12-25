@@ -256,28 +256,30 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     expect(await page.locator("#domaines [aria-roledescription='carrousel']").count()).toBe(1);
     expect(await page.locator("#domaines article").count()).toBe(8);
 
-    // Banderole défilante référents (>= 13px, défilement continu même au survol, sans coupure)
-    const firstItem = page.locator("#referents .cig-marquee-item").first();
-    await firstItem.hover();
-    const marqueeCheck = await page.locator("#referents .cig-marquee-item").evaluateAll(async (els) => {
-      const el = els[0] as HTMLElement;
-      const style = window.getComputedStyle(el);
-      const t0 = style.transform;
+    // Banderole défilante JavaScript (>= 13px, translate3d continu même au survol, sans coupure)
+    const marqueeTrack = page.locator("#referents .cig-marquee-track");
+    await marqueeTrack.hover();
+    const marqueeCheck = await page.locator("#referents").evaluate(async (root) => {
+      const track = root.querySelector(".cig-marquee-track") as HTMLElement;
+      const items = Array.from(root.querySelectorAll(".cig-marquee-item")) as HTMLElement[];
+      const getTx = () => new DOMMatrix(window.getComputedStyle(track).transform).m41;
+      const x0 = getTx();
       await new Promise((r) => setTimeout(r, 350));
-      const t1 = window.getComputedStyle(el).transform;
-      const lastRect = els[els.length - 1].getBoundingClientRect();
+      const x1 = getTx();
+      await new Promise((r) => setTimeout(r, 350));
+      const x2 = getTx();
+      const lastRect = items[items.length - 1].getBoundingClientRect();
       return {
-        animationName: style.animationName,
-        playState: style.animationPlayState,
-        fontPx: parseFloat(style.fontSize),
-        moved: t0 !== t1,
+        fontPx: parseFloat(window.getComputedStyle(items[0]).fontSize),
+        x0,
+        x1,
+        x2,
+        movedContinuously: x1 !== x0 && x2 !== x1 && x2 !== x0,
         coversViewport: lastRect.right >= window.innerWidth,
       };
     });
     expect(marqueeCheck.fontPx).toBeGreaterThanOrEqual(13);
-    expect(marqueeCheck.animationName).toContain("cigBannerMarquee");
-    expect(marqueeCheck.playState).toBe("running");
-    expect(marqueeCheck.moved).toBe(true);
+    expect(marqueeCheck.movedContinuously).toBe(true);
     expect(marqueeCheck.coversViewport).toBe(true);
 
     // Pied de page : aucun numéro +229 en clair
@@ -350,11 +352,13 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     await reduceBtn.tap();
     await expect(page.locator("html")).toHaveAttribute("data-cig-reduced", "true");
 
-    const reducedMarqueeAnim = await page
-      .locator("#referents .cig-marquee-item")
-      .first()
-      .evaluate((el) => window.getComputedStyle(el).animationName);
-    expect(reducedMarqueeAnim).toBe("none");
+    const reducedMarqueeTransform = await page
+      .locator("#referents .cig-marquee-track")
+      .evaluate((el) => window.getComputedStyle(el).transform);
+    expect(
+      reducedMarqueeTransform === "none" ||
+        reducedMarqueeTransform === "matrix(1, 0, 0, 1, 0, 0)"
+    ).toBe(true);
 
     const domainNextBtn = page
       .locator("#domaines")
