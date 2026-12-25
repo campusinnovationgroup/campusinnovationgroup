@@ -273,6 +273,7 @@
   .cig-hero-word,
   .cig-hero-eyebrow,
   .cig-cta-pulse,
+  .cig-count-roll,
   [class*="animate-[cigPanelIn"],
   .animate-spin {
     animation-duration: 0.01ms !important;
@@ -385,6 +386,7 @@
 :root[data-cig-reduced="true"] .cig-hero-word,
 :root[data-cig-reduced="true"] .cig-hero-eyebrow,
 :root[data-cig-reduced="true"] .cig-cta-pulse,
+:root[data-cig-reduced="true"] .cig-count-roll,
 :root[data-cig-reduced="true"] [class*="animate-[cigPanelIn"],
 :root[data-cig-reduced="true"] .animate-spin {
   animation-duration: 0.01ms !important;

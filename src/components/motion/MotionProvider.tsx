@@ -111,7 +111,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     systemReduced ||
     userReduced;
 
-  const autoMode = resolveAutoMotionMode(isConstrained);
+  const autoMode = resolveAutoMotionMode(false, isConstrained);
 
   const effectiveMode: MotionMode =
     motionConfig.mode === "off"

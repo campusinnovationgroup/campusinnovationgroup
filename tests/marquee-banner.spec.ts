@@ -210,15 +210,29 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
       uploadThroughput: (400 * 1024) / 8,
     });
 
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".marquee__track");
+    await page.evaluate(() => {
+      (window as unknown as { __marqueeTrackRef?: Element | null }).__marqueeTrackRef =
+        document.querySelector(".marquee__track");
+    });
     await page.waitForTimeout(800);
 
     const readState = () =>
       page.evaluate(() => {
+        const win = window as unknown as { __marqueeTrackRef?: Element | null };
         const track = document.querySelector(".marquee__track") as HTMLElement;
+        const anim = track.getAnimations()[0];
         return {
           x: Math.round(track.getBoundingClientRect().x * 100) / 100,
+          currentTimeMs:
+            anim && typeof anim.currentTime === "number"
+              ? Math.round(anim.currentTime * 10) / 10
+              : null,
+          sameNode: win.__marqueeTrackRef === track,
           playState: window.getComputedStyle(track).animationPlayState,
           motion: document.documentElement.dataset.motion ?? null,
           cigReduced: document.documentElement.dataset.cigReduced ?? null,
@@ -231,16 +245,22 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
     await page.waitForTimeout(3000);
     const s6 = await readState();
 
-    console.log("CPU_X6_CONSTRAINED:", JSON.stringify({ s0, s3, s6 }));
+    console.log("CPU_X6_CONSTRAINED:", JSON.stringify({ pageErrors, s0, s3, s6 }));
 
+    expect(pageErrors).toEqual([]);
     expect(s3.motion).toBe("lite");
     expect(s6.motion).toBe("lite");
     expect(s6.cigReduced).toBeNull();
+    expect(s0.sameNode).toBe(true);
+    expect(s3.sameNode).toBe(true);
+    expect(s6.sameNode).toBe(true);
     expect(s0.playState).toBe("running");
     expect(s3.playState).toBe("running");
     expect(s6.playState).toBe("running");
-    expect(s3.x).not.toBe(s0.x);
-    expect(s6.x).not.toBe(s3.x);
+    expect(s3.currentTimeMs ?? 0).toBeGreaterThan(s0.currentTimeMs ?? 0);
+    expect(s6.currentTimeMs ?? 0).toBeGreaterThan(s3.currentTimeMs ?? 0);
+    expect(s3.x).toBeLessThan(s0.x);
+    expect(s6.x).toBeLessThan(s3.x);
 
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await ctx.close();
