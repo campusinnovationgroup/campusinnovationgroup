@@ -1020,7 +1020,7 @@ export function CandidateDetailClient({
           <DialogTitle>Confirmer l&apos;envoi de l&apos;e-mail</DialogTitle>
           <DialogDescription>
             Vous êtes sur le point d&apos;envoyer cet e-mail uniquement à{" "}
-            <strong className="break-all text-[#2A1650]">
+            <strong className="break-words [overflow-wrap:anywhere] text-[#2A1650]">
               {application.email}
             </strong>
             .
@@ -1075,7 +1075,7 @@ export function CandidateDetailClient({
                   {application.full_name}
                 </strong>{" "}
                 ? Un e-mail sera envoyé à{" "}
-                <strong className="break-all text-[#2A1650]">
+                <strong className="break-words [overflow-wrap:anywhere] text-[#2A1650]">
                   {application.email}
                 </strong>{" "}
                 avec le lien vers la suite du dossier.
@@ -1124,7 +1124,7 @@ export function CandidateDetailClient({
               <DialogTitle>Renvoyer l&apos;e-mail de sélection</DialogTitle>
               <DialogDescription>
                 Un nouveau lien personnel sera généré et envoyé à{" "}
-                <strong className="break-all text-[#2A1650]">
+                <strong className="break-words [overflow-wrap:anywhere] text-[#2A1650]">
                   {application.email}
                 </strong>
                 . L&apos;ancien lien sera immédiatement invalidé (renvoi{" "}

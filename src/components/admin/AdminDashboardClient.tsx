@@ -1062,7 +1062,7 @@ export function AdminDashboardClient({
                   {actionModal.app.full_name}
                 </strong>{" "}
                 ? Un e-mail sera envoyé à{" "}
-                <strong className="break-all text-[#2A1650]">
+                <strong className="break-words [overflow-wrap:anywhere] text-[#2A1650]">
                   {actionModal.app.email}
                 </strong>{" "}
                 avec le lien vers la suite du dossier.
@@ -1111,7 +1111,7 @@ export function AdminDashboardClient({
               <DialogTitle>Renvoyer l&apos;e-mail de sélection</DialogTitle>
               <DialogDescription>
                 Un nouveau lien personnel sera généré et envoyé à{" "}
-                <strong className="break-all text-[#2A1650]">
+                <strong className="break-words [overflow-wrap:anywhere] text-[#2A1650]">
                   {actionModal.app.email}
                 </strong>
                 . L&apos;ancien lien sera immédiatement invalidé (renvoi{" "}
