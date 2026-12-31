@@ -5,16 +5,11 @@ import { HeroSection } from "@/components/landing/HeroSection";
 import { MarqueeBanner } from "@/components/MarqueeBanner";
 import { ProblemApproachSection } from "@/components/landing/ProblemApproachSection";
 import { BootcampSection } from "@/components/landing/BootcampSection";
-import { DomainsSection } from "@/components/landing/DomainsSection";
-import { MentorsPartnersSection } from "@/components/landing/MentorsPartnersSection";
 import { FinalCtaSection } from "@/components/landing/FinalCtaSection";
-import { getPublishedShowcase } from "@/lib/showcase";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const { mentors, partners } = await getPublishedShowcase();
-
+export default function HomePage() {
   return (
     <>
       <SiteHeader />
@@ -23,8 +18,6 @@ export default async function HomePage() {
         <MarqueeBanner />
         <ProblemApproachSection />
         <BootcampSection />
-        <DomainsSection />
-        <MentorsPartnersSection mentors={mentors} partners={partners} />
         <FinalCtaSection />
       </main>
       <SiteFooter />

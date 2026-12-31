@@ -10,15 +10,20 @@ Violet #6F42B8, violet clair #8257C5, violet foncé #2A1650, or #B8862D (rare), 
 - Aucun nom de fondateur sur le site (ni « Mario », « Mitchoagan », « Dahlia », « Adjibi »). Seuls les référents académiques peuvent être cités : Dr Mebounou Crescent, Dr Chabi Taba Wahabou Kassim.
 - Aucune mention d'argent : prix en argent, montant, FCFA, bourse, dotation, cash.
 - Aucune promesse non confirmée, aucun chiffre ou témoignage inventé.
-- Textes courts : phrases de 3 à 10 mots, page d'accueil ≤ 400 mots visibles.
+- Ne jamais citer publiquement : PNIUD, PIIU, CIG Ventures, prise de participation ou modèle de revenus.
+- Textes courts : phrases de 3 à 10 mots, page d'accueil ≤ 300 mots visibles.
 
 ## Structure de l'accueil
-Hero avec image · bannière défilante · constat + réponse (une section) · bootcamp + récompenses · domaines (un seul rotateur) · rejoindre l'aventure (mentors, Fellows, entreprises) · appel final · pied de page compact.
+Accueil = 4 sections maximum (#hero avec bannière défilante dessous, #programme, #bootcamp avec récompenses et domaines inclus, #rejoindre). Mentors et entreprises ne sont jamais sur l'accueil.
+- Pages dédiées : /programme, /histoire, /mentors, /partenaires, /faq, /postuler.
 - La FAQ n'est PAS sur l'accueil : panneau ouvert depuis le menu + page /faq.
+- Menu d'en-tête : Programme · Bootcamp · Notre histoire · Mentors · Partenaires · FAQ · Postuler.
+- Pied de page : simples liens texte (sans boutons ronds ni accordéons), mentions légales et confidentialité toujours en liens texte.
 - Bannière défilante : CSS pur, boucle infinie, sans pause, texte : « Accord Direction ENEAM ◆ Référents académiques : Dr Mebounou Crescent · Dr Chabi Taba Wahabou Kassim ◆ Phase pilote ENEAM (Université d'Abomey-Calavi) ». Statique seulement en mode « animations réduites ».
+- Dates lues dans config/site.ts (UTC+1) : bootcamp du 25 au 27 février 2027, candidatures jusqu'au 17 février 2027, sélection au plus tard le 19 février 2027, confirmation avant le 22 février 2027.
 
 ## Mobile
-Page d'accueil ≤ 5 100 px de haut à 390 x 844 px, y compris en mode « animations réduites ». Un seul élément visible à la fois pour les listes (rotateurs, onglets, carrousels). Tout le contenu reste dans le HTML. Aucun défilement horizontal de la page.
+Page d'accueil ≤ 4 200 px de haut à 390 x 844 px, y compris en mode « animations réduites ». Un seul élément visible à la fois pour les listes (rotateurs, onglets, carrousels). Tout le contenu reste dans le HTML. Aucun défilement horizontal de la page.
 
 ## Animations
 Niveaux : Max / Lite / Réduit. Transform et opacity uniquement. Respect de prefers-reduced-motion et du bouton « Réduire les animations ». Le mode réduit ne doit jamais allonger la page.

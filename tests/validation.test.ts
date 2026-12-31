@@ -148,8 +148,8 @@ describe("Validation formulaire partenaire (/partenaires)", () => {
 
 describe("Date limite & sécurité CSV", () => {
   it("détecte la clôture des candidatures selon la date limite", () => {
-    expect(isApplicationClosed(new Date("2027-01-20T12:00:00+01:00"))).toBe(false);
-    expect(isApplicationClosed(new Date("2027-01-21T00:05:00+01:00"))).toBe(true);
+    expect(isApplicationClosed(new Date("2027-02-17T12:00:00+01:00"))).toBe(false);
+    expect(isApplicationClosed(new Date("2027-02-18T00:05:00+01:00"))).toBe(true);
   });
 
   it("neutralise les formules CSV potentiellement dangereuses", () => {

@@ -69,7 +69,7 @@ export default async function MentorStoryPage({
       >
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-6">
           <Link
-            href="/#mentors"
+            href="/mentors"
             className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#6F42B8] hover:underline underline-offset-4"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -137,10 +137,10 @@ export default async function MentorStoryPage({
                 </Link>
               </Button>
               <Link
-                href="/partenaires"
+                href="/mentors"
                 className="inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-[#6F42B8] underline underline-offset-4 hover:text-[#2A1650]"
               >
-                Voir tous les mentors et partenaires
+                Voir tous les mentors
               </Link>
             </div>
           </article>

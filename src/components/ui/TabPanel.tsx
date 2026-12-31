@@ -17,14 +17,12 @@ interface TabPanelProps {
 }
 
 /**
- * Onglets animés accessibles (ordinateur et mobile) :
- * affiche un seul onglet à la fois avec indicateur glissant et contenu en fondu.
- * Toutes les données restent dans le HTML initial.
+ * Onglets épurés soulignés : navigation simple et accessible.
  */
 export function TabPanel({
   items,
   ariaLabel,
-  variant = "dark",
+  variant = "light",
   className,
 }: TabPanelProps) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -49,10 +47,8 @@ export function TabPanel({
         role="tablist"
         aria-label={ariaLabel}
         className={cn(
-          "relative mb-4 grid grid-cols-3 gap-2 rounded-[14px] p-1.5 sm:max-w-md",
-          isDark
-            ? "border border-white/15 bg-white/[0.06]"
-            : "border border-[#E5DFF0] bg-[#F6F4FA]"
+          "flex flex-wrap items-center gap-4 sm:gap-8 border-b",
+          isDark ? "border-white/25" : "border-[#E5DFF0]"
         )}
       >
         {items.map((item, idx) => {
@@ -69,12 +65,17 @@ export function TabPanel({
               onClick={() => setActiveIndex(idx)}
               onKeyDown={(e) => onTabKeyDown(e, idx)}
               className={cn(
-                "relative z-10 min-h-[44px] rounded-[10px] px-3 py-2 text-xs sm:text-sm font-semibold uppercase tracking-[0.08em] transition-all duration-200 cursor-pointer",
+                "relative -mb-px inline-flex min-h-[44px] min-w-[44px] items-center border-b-2 px-1 py-2 text-sm sm:text-base font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2",
+                isDark
+                  ? "focus-visible:outline-white"
+                  : "focus-visible:outline-[#6F42B8]",
                 active
-                  ? "bg-[#6F42B8] text-white shadow-sm"
+                  ? isDark
+                    ? "border-white text-white font-semibold"
+                    : "border-[#6F42B8] text-[#6F42B8] font-semibold"
                   : isDark
-                    ? "text-white/80 hover:text-white"
-                    : "text-[#2A1650]/80 hover:text-[#2A1650]"
+                    ? "border-transparent text-white/80 hover:text-white"
+                    : "border-transparent text-[#6B6577] hover:text-[#2A1650]"
               )}
             >
               {item.label}
@@ -83,7 +84,7 @@ export function TabPanel({
         })}
       </div>
 
-      <div className="grid grid-cols-1">
+      <div className="pt-5">
         {items.map((item, idx) => {
           const isCurrent = idx === activeIndex;
           return (
@@ -95,10 +96,8 @@ export function TabPanel({
               aria-hidden={!isCurrent}
               data-tab-panel={isCurrent ? "active" : "inactive"}
               className={cn(
-                "cig-tabpanel-item col-start-1 row-start-1 min-w-0 transition-opacity duration-150",
-                isCurrent
-                  ? "visible opacity-100"
-                  : "invisible pointer-events-none opacity-0"
+                "cig-tabpanel-item min-w-0",
+                !isCurrent && "cig-js-hidden"
               )}
             >
               {item.content}

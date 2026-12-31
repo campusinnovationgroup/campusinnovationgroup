@@ -99,7 +99,7 @@ export function Collapsible({
         aria-controls={contentId}
         onClick={() => setOpen(!isOpen)}
         className={cn(
-          "flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5 text-left text-sm font-medium transition-colors duration-150 cursor-pointer active:scale-[0.98]",
+          "flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5 text-left text-sm font-medium cursor-pointer",
           mobileOnly && "md:hidden",
           isDark
             ? "border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.1]"
@@ -128,18 +128,17 @@ export function Collapsible({
           <span
             aria-hidden="true"
             className={cn(
-              "inline-flex h-6 w-6 shrink-0 items-center justify-center text-lg leading-none font-normal transition-transform duration-200",
-              isDark ? "text-[#E5C178]" : "text-[#6F42B8]",
-              isOpen ? "rotate-45" : "rotate-0"
+              "inline-flex h-6 w-6 shrink-0 items-center justify-center text-lg leading-none font-normal",
+              isDark ? "text-[#E5C178]" : "text-[#6F42B8]"
             )}
           >
-            +
+            {isOpen ? "−" : "+"}
           </span>
         ) : (
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "h-4.5 w-4.5 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+              "h-4.5 w-4.5 shrink-0",
               isDark ? "text-[#E5C178]" : "text-[#6F42B8]",
               isOpen && "rotate-180"
             )}
@@ -151,26 +150,16 @@ export function Collapsible({
         id={contentId}
         data-open={effectiveCollapsed ? "false" : "true"}
         className={cn(
-          "cig-collapsible-panel grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "cig-collapsible-panel",
           effectiveCollapsed
             ? mobileOnly
-              ? "grid-rows-[0fr] md:grid-rows-[1fr]"
-              : "grid-rows-[0fr]"
-            : "grid-rows-[1fr]",
+              ? "hidden md:block"
+              : "hidden"
+            : "block",
           mobileOnly && "md:mt-0"
         )}
       >
-        <div
-          className={cn(
-            "cig-collapsible-inner overflow-hidden transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-            effectiveCollapsed
-              ? mobileOnly
-                ? "invisible opacity-0 -translate-y-2 md:visible md:opacity-100 md:translate-y-0"
-                : "invisible opacity-0 -translate-y-2"
-              : "visible opacity-100 translate-y-0",
-            contentClassName
-          )}
-        >
+        <div className={cn("cig-collapsible-inner", contentClassName)}>
           {children}
         </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { ContentIcon } from "@/components/ui/ContentIcon";
 import type { ContentIconKey } from "@/content/fr";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +19,8 @@ interface KeywordStepperProps {
 }
 
 /**
- * Parcours à mots-clés cliquables :
- * seuls les 6 mots-clés sont visibles en permanence ;
- * une phrase de <= 8 mots change au toucher, au clavier ou au défilement.
+ * Frise éditoriale épurée à 6 étapes : filet supérieur violet sur l'étape active,
+ * texte minimal et une seule ligne explicative affichée à la fois.
  */
 export function KeywordStepper({
   stages,
@@ -60,11 +58,11 @@ export function KeywordStepper({
   };
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-5">
       <div
         role="tablist"
         aria-label={ariaLabel}
-        className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
+        className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-6"
       >
         {stages.map((stage, idx) => {
           const active = idx === activeIdx;
@@ -80,20 +78,21 @@ export function KeywordStepper({
               onClick={() => setActive(idx)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={cn(
-                "flex min-h-[48px] items-center gap-2 rounded-[12px] border px-3 py-2 text-left transition-colors duration-150 cursor-pointer",
+                "flex min-h-[48px] items-baseline gap-2 border-t-2 pt-2.5 pb-1 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6F42B8]",
                 active
-                  ? "border-[#6F42B8] bg-[#6F42B8] text-white"
-                  : "border-[#E6DDF5] bg-[#FBF9FE] text-[#2A1650] hover:border-[#6F42B8]/50 hover:bg-white"
+                  ? "border-[#6F42B8] text-[#2A1650]"
+                  : "border-[#E5DFF0] text-[#6B6577] hover:border-[#8257C5] hover:text-[#2A1650]"
               )}
             >
-              <ContentIcon
-                name={stage.icon}
+              <span
                 className={cn(
-                  "h-4 w-4 shrink-0",
-                  active ? "text-[#E5C178]" : "text-[#6F42B8]"
+                  "text-xs font-semibold tabular-nums",
+                  active ? "text-[#6F42B8]" : "text-[#8257C5]"
                 )}
-              />
-              <span className="min-w-0 truncate font-serif text-sm font-semibold">
+              >
+                0{idx + 1}
+              </span>
+              <span className="font-serif text-base font-semibold">
                 {stage.short}
               </span>
             </button>
@@ -101,38 +100,30 @@ export function KeywordStepper({
         })}
       </div>
 
-      {/* Panneau de la phrase active (toutes les étapes présentes dans le HTML) */}
-      <div className="rounded-[14px] border border-[#E6DDF5] bg-[#FBF9FE] px-4 py-3.5 sm:px-6 sm:py-4">
-        <div className="grid grid-cols-1">
-          {stages.map((stage, idx) => {
-            const isCurrent = idx === activeIdx;
-            return (
-              <div
-                key={stage.id}
-                id={`${baseId}-panel-${idx}`}
-                role="tabpanel"
-                aria-labelledby={`${baseId}-kw-${idx}`}
-                aria-hidden={!isCurrent}
-                className={cn(
-                  "cig-stepper-panel col-start-1 row-start-1 flex items-center gap-3 transition-opacity duration-150",
-                  isCurrent
-                    ? "visible opacity-100"
-                    : "invisible pointer-events-none opacity-0"
-                )}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFEAF7] text-[#6F42B8]">
-                  <ContentIcon name={stage.icon} className="h-4 w-4" />
-                </span>
-                <p
-                  aria-live={isCurrent ? "polite" : undefined}
-                  className="text-sm sm:text-base font-medium text-[#2A1650]"
-                >
-                  {stage.detail}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+      {/* Une seule phrase claire sans boîte lourde */}
+      <div>
+        {stages.map((stage, idx) => {
+          const isCurrent = idx === activeIdx;
+          return (
+            <p
+              key={stage.id}
+              id={`${baseId}-panel-${idx}`}
+              role="tabpanel"
+              aria-labelledby={`${baseId}-kw-${idx}`}
+              aria-hidden={!isCurrent}
+              aria-live={isCurrent ? "polite" : undefined}
+              className={cn(
+                "cig-stepper-panel text-sm sm:text-base text-[#4F485F]",
+                !isCurrent && "cig-js-hidden"
+              )}
+            >
+              <span className="font-semibold text-[#6F42B8]">
+                {stage.short} :
+              </span>{" "}
+              {stage.detail}
+            </p>
+          );
+        })}
       </div>
     </div>
   );

@@ -4,10 +4,8 @@ import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, X } from "lucide-react";
-import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { FaqAccordion } from "@/components/faq/FaqAccordion";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface FaqDrawerModalProps {
   open: boolean;
@@ -20,7 +18,6 @@ export function FaqDrawerModal({
   onClose,
   returnFocusTo,
 }: FaqDrawerModalProps) {
-  const { isReduced } = useMotionPreferences();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -99,12 +96,7 @@ export function FaqDrawerModal({
       <div
         aria-hidden="true"
         onClick={handleCloseClick}
-        className={cn(
-          "fixed inset-0 z-[70] bg-[#1B0D36]/60 backdrop-blur-[2px]",
-          isReduced
-            ? "transition-opacity duration-150"
-            : "transition-opacity duration-200"
-        )}
+        className="fixed inset-0 z-[70] bg-[#1B0D36]/60"
       />
 
       <div
@@ -128,12 +120,7 @@ export function FaqDrawerModal({
             handleCloseClick();
           }
         }}
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-[80] flex max-h-[85svh] w-full flex-col rounded-t-[24px] border-t border-[#E6DDF5] bg-white text-[#2A1650] shadow-[0_-18px_50px_-12px_rgba(27,13,54,0.35)] md:inset-y-0 md:left-auto md:right-0 md:h-full md:max-h-none md:w-[480px] md:max-w-[480px] md:rounded-none md:rounded-l-[24px] md:border-l md:border-t-0 md:shadow-[-18px_0_50px_-12px_rgba(27,13,54,0.3)]",
-          isReduced
-            ? "transition-opacity duration-150"
-            : "animate-[cigPanelIn_240ms_cubic-bezier(0.16,1,0.3,1)]"
-        )}
+        className="fixed inset-x-0 bottom-0 z-[80] flex max-h-[85svh] w-full flex-col rounded-t-[24px] border-t border-[#E6DDF5] bg-white text-[#2A1650] shadow-lg md:inset-y-0 md:left-auto md:right-0 md:h-full md:max-h-none md:w-[480px] md:max-w-[480px] md:rounded-none md:rounded-l-[24px] md:border-l md:border-t-0"
       >
         {/* Poignée visuelle mobile (glissement vers le bas pour fermer) */}
         <div

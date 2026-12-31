@@ -2,7 +2,6 @@
 
 import React, { useSyncExternalStore } from "react";
 import { siteConfig } from "@/config/site";
-import { useMotionPreferences } from "@/components/motion/MotionProvider";
 import { cn } from "@/lib/utils";
 
 interface TimeParts {
@@ -37,22 +36,6 @@ function getServerSnapshot(): number | null {
   return null;
 }
 
-function RollingNumber({ value }: { value: number }) {
-  const { isReduced } = useMotionPreferences();
-
-  if (isReduced) {
-    return <span>{value}</span>;
-  }
-
-  return (
-    <span className="inline-flex h-[1.25em] overflow-hidden align-bottom tabular-nums">
-      <span key={value} className="cig-count-roll">
-        {value}
-      </span>
-    </span>
-  );
-}
-
 export function BootcampCountdown({
   tone = "dark",
 }: {
@@ -69,15 +52,11 @@ export function BootcampCountdown({
   const strongCls = isDarkSurface ? "text-white" : "text-[#2A1650]";
 
   if (clientNowMs === null) {
-    return (
-      <span className={cn("text-xs sm:text-sm font-medium", textCls)}>
-        Bootcamp : <strong className={cn("font-semibold", strongCls)}>28–30 jan. 2027</strong>
-      </span>
-    );
+    return null;
   }
 
   const remaining = computeRemaining(
-    siteConfig.dates.bootcampStartISO,
+    siteConfig.dates.countdownTarget,
     clientNowMs
   );
 
@@ -86,21 +65,21 @@ export function BootcampCountdown({
       <span
         className={cn(
           "text-xs sm:text-sm font-medium",
-          isDarkSurface ? "text-[#E5C178]" : "text-[#6F42B8]"
+          isDarkSurface ? "text-[#FEF3C7]" : "text-[#6F42B8]"
         )}
       >
-        Bootcamp en cours ou clôturé ({siteConfig.dates.bootcampDatesShortLabel})
+        Bootcamp en cours ·{" "}
       </span>
     );
   }
 
   return (
     <span className={cn("text-xs sm:text-sm font-medium", textCls)}>
-      Bootcamp dans{" "}
-      <strong className={cn("font-semibold", strongCls)}>
-        <RollingNumber value={remaining.days} /> j{" "}
-        <RollingNumber value={remaining.hours} /> h
+      Dans{" "}
+      <strong className={cn("font-semibold tabular-nums", strongCls)}>
+        {remaining.days} j {remaining.hours} h
       </strong>
+      {" · "}
     </span>
   );
 }

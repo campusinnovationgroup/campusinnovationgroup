@@ -9,8 +9,26 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Le programme complet",
   description:
-    "Présentation détaillée du parcours Campus Innovation Group, de la phase pilote à l'ENEAM, des récompenses, des CIG Innovation Fellows et de la FAQ complète.",
+    "Présentation détaillée du constat, du parcours Campus Innovation Group, de la phase pilote à l'ENEAM, des récompenses, des CIG Innovation Fellows et de la FAQ complète.",
 };
+
+const DISCONNECTIONS = [
+  {
+    title: "Étudiants et terrain",
+    description:
+      "Des étudiants brillants, rarement confrontés à de vrais problèmes économiques et sociaux.",
+  },
+  {
+    title: "Organisations et universités",
+    description:
+      "Des organisations qui cherchent des solutions concrètes, sans porte d'entrée simple vers les campus.",
+  },
+  {
+    title: "Projets et déploiement",
+    description:
+      "Des travaux prometteurs qui s'arrêtent trop souvent le jour de la soutenance.",
+  },
+] as const;
 
 const FULL_STAGES = [
   {
@@ -119,9 +137,6 @@ const FULL_FAQ = [
 ] as const;
 
 export default function ProgrammePage() {
-  const section = Math.floor(1);
-  void section;
-
   return (
     <>
       <SiteHeader />
@@ -151,6 +166,27 @@ export default function ProgrammePage() {
 
           <section className="mt-10 space-y-4">
             <h2 className="font-serif text-2xl font-semibold text-[#2A1650]">
+              Des talents d&apos;un côté. Des problèmes de l&apos;autre.
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {DISCONNECTIONS.map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-[14px] border border-[#E6DDF5] bg-[#F6F4FA] p-4 space-y-1.5"
+                >
+                  <h3 className="font-serif text-base font-semibold text-[#2A1650]">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#4F485F]">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-10 space-y-4">
+            <h2 className="font-serif text-2xl font-semibold text-[#2A1650]">
               Un parcours en 6 étapes
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -175,9 +211,10 @@ export default function ProgrammePage() {
               Le bootcamp ({siteConfig.dates.bootcampDatesLabel})
             </h2>
             <p className="max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
-              Pendant 3 jours (Jeudi : choix des problèmes réels, équipes et
-              échanges avec les mentors ; Vendredi : conception et prototypage ;
-              Samedi : pitch devant le jury), les équipes transforment un besoin
+              Pendant 3 jours (Jeudi : choisir un vrai problème, former l&apos;équipe
+              et écouter des entrepreneurs ; Vendredi : concevoir, tester et
+              améliorer avec des praticiens ; Samedi : convaincre le jury et
+              découvrir les lauréats), les équipes transforment un besoin
               concret en projet présentable. Les 3 projets mis à l&apos;honneur
               reçoivent mentorat personnalisé, accès à la 2e édition et visibilité
               auprès des partenaires (autres récompenses annoncées prochainement).
@@ -209,13 +246,12 @@ export default function ProgrammePage() {
               <span>CIG Innovation Fellows</span>
             </div>
             <h2 className="font-serif text-2xl font-semibold text-[#2A1650]">
-              Bâtir la communauté étudiante tout au long de l&apos;année
+              Ne participez pas seulement. Construisez.
             </h2>
             <p className="max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
-              Participer au bootcamp et devenir Fellow sont deux engagements
-              complémentaires et distincts : les Fellows identifient les talents,
-              organisent des activités sur les campus, nouent des partenariats et
-              préparent la 2e édition inter-écoles.
+              Les Fellows s&apos;engagent pour mobiliser les talents, organiser des
+              activités et chercher des partenaires. Bootcamp et Fellow : deux
+              engagements distincts, complémentaires pour préparer la 2e édition.
             </p>
             <div className="pt-2">
               <Button asChild>
@@ -248,19 +284,19 @@ export default function ProgrammePage() {
             </div>
           </section>
 
-          <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-[18px] bg-[#2A1650] p-6 sm:flex-row sm:items-center text-white">
+          <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-[18px] bg-[#8257C5] p-6 sm:flex-row sm:items-center text-white">
             <div className="flex items-center gap-3">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-[#E5C178]" aria-hidden="true" />
+              <ShieldCheck className="h-5 w-5 shrink-0 text-[#FEF3C7]" aria-hidden="true" />
               <div>
-                <p className="font-serif text-lg font-semibold">
+                <p className="font-serif text-lg font-semibold text-white">
                   Prêt à lancer votre projet ?
                 </p>
-                <p className="text-xs text-white/80">
+                <p className="text-xs text-white">
                   Date limite : {siteConfig.dates.applicationDeadlineLabel}
                 </p>
               </div>
             </div>
-            <Button asChild variant="gold" size="lg" className="w-full sm:w-auto">
+            <Button asChild variant="white" size="lg" className="w-full sm:w-auto text-[#6F42B8] hover:text-[#2A1650]">
               <Link href="/postuler">Postuler</Link>
             </Button>
           </div>

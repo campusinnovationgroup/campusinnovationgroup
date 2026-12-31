@@ -514,7 +514,7 @@ export function ApplicationWizard({
           aria-valuemax={100}
         >
           <div
-            className="h-full w-full origin-left rounded-full bg-[#6F42B8] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            className="h-full w-full origin-left rounded-full bg-[#6F42B8]"
             style={{ transform: `scaleX(${progressPct / 100})` }}
           />
         </div>
@@ -746,7 +746,7 @@ export function ApplicationWizard({
           <div className="space-y-6">
             <RadioGroupField
               name="available_all_three_days"
-              label="Disponible les 3 jours (28 au 30 janvier) ?"
+              label={`Disponible les 3 jours (${siteConfig.dates.bootcampDaysRangeShortLabel}) ?`}
               required
               options={["Oui", "Non"]}
               value={values.available_all_three_days}
@@ -941,7 +941,7 @@ export function ApplicationWizard({
         {/* Barre d'actions collante en bas sur mobile et accessible au pouce */}
         <div
           id="wizard-sticky-actions"
-          className="sticky bottom-0 z-20 -mx-5 mt-8 flex flex-col-reverse gap-3 rounded-b-[18px] border-t border-[#EFEAF7] bg-white/95 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:bg-transparent sm:px-0 sm:pt-6 sm:pb-0 sm:backdrop-blur-none"
+          className="sticky bottom-0 z-20 -mx-5 mt-8 flex flex-col-reverse gap-3 rounded-b-[18px] border-t border-[#EFEAF7] bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:bg-transparent sm:px-0 sm:pt-6 sm:pb-0"
         >
           <div className="flex items-center gap-3">
             {stepIndex > 0 && (

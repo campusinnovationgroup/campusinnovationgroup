@@ -20,8 +20,8 @@ function safeWriteScreenshot(filePath: string, buf: Buffer) {
   }
 }
 
-test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Référents, FAQ hors accueil & Mode Réduit Compact", () => {
-  test("budget <= 5 100 px à 390 x 844 px en mode normal ET réduit (360/414), zéro FAQ sur l'accueil, aucun CTA partenaire/mentor public, CLS < 0,1", async ({
+test.describe("Vérifications Accueil 4 sections, Vitrine Admin-only déportée, Banderole, Pied de page texte & Mode Réduit Compact", () => {
+  test("budget <= 4 200 px à 390 x 844 px en mode normal ET réduit (360/414), <= 300 mots visibles, 4 sections max [hero, programme, bootcamp, rejoindre], CLS < 0,1", async ({
     page,
     browserName,
   }) => {
@@ -72,20 +72,35 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
         const footerHeight = footer
           ? Math.round(footer.getBoundingClientRect().height)
           : 0;
+        const sections = Array.from(document.querySelectorAll("main section")).map(
+          (s) => s.id || "(sans-id)"
+        );
         const mainText = document.querySelector("main")?.innerText ?? "";
+        const visibleWordsMain = mainText
+          .replace(/\s+/g, " ")
+          .trim()
+          .split(" ")
+          .filter(Boolean).length;
         const faqOnHome =
           document.querySelector("#faq") !== null ||
           /Questions fréquentes/i.test(mainText);
-        const unwantedPublicCtas =
-          /Devenir partenaire|Proposer votre expertise|Devenir Fellow/i.test(mainText);
+        const unwantedIds =
+          document.querySelector("#mentors, #partenaires, #domaines, #faq") !== null;
+        const unwantedWords =
+          /Devenir partenaire|Proposer votre expertise|Mentors & Experts|Entreprises partenaires|annoncées prochainement|Mentors annoncés prochainement/i.test(
+            mainText
+          );
 
         return {
+          sections,
+          visibleWordsMain,
           scrollHeight: document.documentElement.scrollHeight,
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,
           footerHeight,
           faqOnHome,
-          unwantedPublicCtas,
+          unwantedIds,
+          unwantedWords,
           cls: Number(
             (
               (window as unknown as { __cigCls?: number }).__cigCls ?? 0
@@ -94,11 +109,20 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
         };
       });
 
+      expect(normalMetrics.sections).toEqual([
+        "hero",
+        "programme",
+        "bootcamp",
+        "rejoindre",
+      ]);
+      expect(normalMetrics.sections.length).toBeLessThanOrEqual(4);
+      expect(normalMetrics.visibleWordsMain).toBeLessThanOrEqual(300);
       expect(normalMetrics.faqOnHome).toBe(false);
-      expect(normalMetrics.unwantedPublicCtas).toBe(false);
+      expect(normalMetrics.unwantedIds).toBe(false);
+      expect(normalMetrics.unwantedWords).toBe(false);
       expect(normalMetrics.scrollWidth).toBeLessThanOrEqual(normalMetrics.innerWidth);
       expect(normalMetrics.cls).toBeLessThan(0.1);
-      expect(normalMetrics.footerHeight).toBeLessThanOrEqual(320);
+      expect(normalMetrics.footerHeight).toBeLessThanOrEqual(395);
 
       const reduceBtn = page
         .locator("footer")
@@ -128,8 +152,8 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
       await page.waitForTimeout(100);
 
       if (vp.name === "390") {
-        expect(normalMetrics.scrollHeight).toBeLessThanOrEqual(5100);
-        expect(reducedMetrics.scrollHeight).toBeLessThanOrEqual(5100);
+        expect(normalMetrics.scrollHeight).toBeLessThanOrEqual(4200);
+        expect(reducedMetrics.scrollHeight).toBeLessThanOrEqual(4200);
         safeWriteScreenshot(
           path.join(COMPACT_DIR, "after-home-390-fold.png"),
           await page.screenshot({ fullPage: false })
@@ -139,8 +163,8 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
           await page.screenshot({ fullPage: true })
         );
       } else {
-        expect(normalMetrics.scrollHeight).toBeLessThanOrEqual(5400);
-        expect(reducedMetrics.scrollHeight).toBeLessThanOrEqual(5400);
+        expect(normalMetrics.scrollHeight).toBeLessThanOrEqual(4400);
+        expect(reducedMetrics.scrollHeight).toBeLessThanOrEqual(4400);
       }
     }
 
@@ -150,19 +174,32 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     await page.waitForTimeout(150);
 
     const desktopMetrics = await page.evaluate(() => ({
+      sections: Array.from(document.querySelectorAll("main section")).map(
+        (s) => s.id || "(sans-id)"
+      ),
       footerHeight: Math.round(
         document.querySelector("footer")?.getBoundingClientRect().height ?? 0
       ),
       scrollHeight: document.documentElement.scrollHeight,
       faqOnHome: document.querySelector("#faq") !== null,
     }));
+    expect(desktopMetrics.sections).toEqual([
+      "hero",
+      "programme",
+      "bootcamp",
+      "rejoindre",
+    ]);
     expect(desktopMetrics.faqOnHome).toBe(false);
-    expect(desktopMetrics.footerHeight).toBeLessThanOrEqual(220);
+    expect(desktopMetrics.footerHeight).toBeLessThanOrEqual(260);
 
     report.desktop1440 = desktopMetrics;
     safeWriteScreenshot(
       path.join(COMPACT_DIR, "after-home-1440-top.png"),
       await page.screenshot({ fullPage: false })
+    );
+    safeWriteScreenshot(
+      path.join(COMPACT_DIR, "after-home-1440-full.png"),
+      await page.screenshot({ fullPage: true })
     );
 
     fs.writeFileSync(
@@ -171,12 +208,12 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     );
   });
 
-  test("Hero, banderole référents défilante (>= 13 px), non-duplication Domaines/Récompenses, HTML SSR complet, /faq et /partenaires sans formulaire", async ({
+  test("SSR 4 sections, zéro Mentors/Entreprises sur /, /mentors et /partenaires, /programme complet, /histoire et sitemap", async ({
     page,
     request,
     browserName,
   }) => {
-    test.skip(browserName !== "chromium", "Audit Hero, SSR, /faq & /partenaires sous Chromium");
+    test.skip(browserName !== "chromium", "Audit Hero, SSR, /mentors, /partenaires & /faq sous Chromium");
     ensureDir(HERO_AUDIT_DIR);
 
     const ssrRes = await request.get("/");
@@ -187,40 +224,64 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
       .replaceAll("&#39;", "'")
       .replaceAll("&amp;", "&");
 
+    const mainMatch = ssrDecoded.match(/<main[\s\S]*?<\/main>/i);
+    const mainHtml = mainMatch?.[0] ?? "";
+
     for (const needle of [
       "Dr Mebounou Crescent",
       "Dr Chabi Taba Wahabou Kassim",
-      "Comprendre le vrai problème",
-      "Confronter à de vrais utilisateurs",
-      "Suivi concret par des entrepreneurs béninois",
-      "Conformité et accès à l'information juridique",
-      "Mentors & Experts",
-      "Organisations partenaires.",
+      "Comprendre le vrai problème.",
+      "Confronter à de vrais utilisateurs.",
+      "Conformité et accès à l'information juridique.",
+      "Participer au bootcamp",
+      "Devenir Fellow",
     ]) {
-      expect(ssrDecoded, `Texte absent du HTML SSR accueil: ${needle}`).toContain(needle);
+      expect(mainHtml, `Texte absent du <main> SSR accueil: ${needle}`).toContain(needle);
     }
 
-    expect(ssrHtml).not.toContain('id="faq"');
-    expect(ssrHtml).not.toContain("Devenir partenaire");
-    expect(ssrHtml).not.toContain("Proposer votre expertise");
+    expect(mainHtml).not.toContain('id="faq"');
+    expect(mainHtml).not.toContain('id="mentors"');
+    expect(mainHtml).not.toContain('id="partenaires"');
+    expect(mainHtml).not.toContain('id="domaines"');
+    expect(mainHtml).not.toMatch(/mentors/i);
+    expect(mainHtml).not.toMatch(/entreprises/i);
+    expect(mainHtml).not.toMatch(/partenaires/i);
+    expect(mainHtml).not.toMatch(/annoncées prochainement/i);
+    expect(mainHtml).not.toContain("Devenir partenaire");
+    expect(mainHtml).not.toContain("Proposer votre expertise");
 
-    const rewardNoteMatches = ssrHtml.match(
-      /Autres récompenses annoncées prochainement/gi
-    );
-    expect(rewardNoteMatches?.length ?? 0).toBe(1);
-
-    // /faq autonome et sitemap
+    // Pages dédiées : /faq, /mentors, /partenaires, /programme, /histoire
     const faqRes = await request.get("/faq");
     expect(faqRes.status()).toBe(200);
     const faqHtml = await faqRes.text();
     expect(faqHtml).toContain("CIG n&#x27;a aucune part automatique");
-    expect(faqHtml).toContain("Sélection au plus tard le 22 janvier");
+    expect(faqHtml).toContain("Réponse au plus tard le 19 février");
 
-    // /partenaires n'expose aucun formulaire public
+    const mentorsRes = await request.get("/mentors");
+    expect(mentorsRes.status()).toBe(200);
+    const mentorsHtml = await mentorsRes.text();
+    expect(mentorsHtml).toContain("Des entrepreneurs qui ont vécu le terrain");
+    expect(mentorsHtml).not.toContain("<form");
+
     const partRes = await request.get("/partenaires");
     expect(partRes.status()).toBe(200);
     const partHtml = await partRes.text();
+    expect(partHtml).toContain("Entreprises : investissez dans la relève");
     expect(partHtml).not.toContain("<form");
+
+    const progRes = await request.get("/programme");
+    expect(progRes.status()).toBe(200);
+    const progHtml = await progRes.text();
+    expect(progHtml).toContain("Des talents d&#x27;un côté");
+    expect(progHtml).toContain("CIG Innovation Fellows");
+
+    const histRes = await request.get("/histoire");
+    expect(histRes.status()).toBe(200);
+    const histHtml = await histRes.text();
+    expect(histHtml).toContain("Notre histoire.");
+    expect(histHtml).toContain("Dr Mebounou Crescent");
+    expect(histHtml).toContain("Dr Chabi Taba Wahabou Kassim");
+    expect(histHtml).toContain("ont cru au projet");
 
     // /mentors/[id] retourne proprement 404 sans planter si l'ID est inconnu ou invalide
     const mentorUnknown = await request.get("/mentors/00000000-0000-4000-8000-000000000001");
@@ -230,7 +291,12 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
 
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.status()).toBe(200);
-    expect(await sitemapRes.text()).toContain("/faq");
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain("/faq");
+    expect(sitemapXml).toContain("/mentors");
+    expect(sitemapXml).toContain("/histoire");
+    expect(sitemapXml).toContain("/partenaires");
+    expect(sitemapXml).toContain("/programme");
 
     for (const vp of [
       { name: "360x640", width: 360, height: 640 },
@@ -254,15 +320,16 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
         .evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
       expect(ctaBottom).toBeLessThanOrEqual(vp.height);
 
-      await page.screenshot({
-        path: path.join(HERO_AUDIT_DIR, `hero-${vp.name}.png`),
-        fullPage: false,
-      });
+      safeWriteScreenshot(
+        path.join(HERO_AUDIT_DIR, `hero-${vp.name}.png`),
+        await page.screenshot({ fullPage: false })
+      );
     }
 
-    // Domaines : un seul rotateur, zéro duplicat
-    expect(await page.locator("#domaines [aria-roledescription='carrousel']").count()).toBe(1);
-    expect(await page.locator("#domaines article").count()).toBe(8);
+    // Domaines intégré dans #bootcamp : sélection directe des 8 domaines, un seul détail affiché, sans rotateur automatique
+    expect(await page.locator("#bootcamp [data-domains-block] [role='tablist'] [role='tab']").count()).toBe(8);
+    expect(await page.locator("#bootcamp [data-domains-block] article").count()).toBe(8);
+    expect(await page.locator("#bootcamp [aria-roledescription='carrousel']").count()).toBe(0);
 
     // Bannière défilante CSS pure (13px mobile / 14px desktop, continue au survol, sans coupure)
     await page.locator(".marquee").hover();
@@ -292,13 +359,21 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     expect(marqueeCheck.movedContinuously).toBe(true);
     expect(marqueeCheck.group1Width).toBeGreaterThanOrEqual(marqueeCheck.viewportWidth);
 
-    // Pied de page : aucun numéro +229 en clair
-    const footerText = await page.locator("footer").innerText();
-    expect(footerText).not.toContain("+229");
-    expect(footerText).not.toContain("229 01");
+    // Pied de page : liens texte uniquement, aucun numéro +229 en clair, aucun bouton accordéon ni pastille ronde
+    const footerCheck = await page.locator("footer").evaluate((el) => ({
+      text: (el as HTMLElement).innerText,
+      linkCount: el.querySelectorAll("a").length,
+      roundButtonsCount: el.querySelectorAll("a.rounded-full, button.rounded-full").length,
+      accordionButtonsCount: el.querySelectorAll("button[aria-expanded]").length,
+    }));
+    expect(footerCheck.text).not.toContain("+229");
+    expect(footerCheck.text).not.toContain("229 01");
+    expect(footerCheck.linkCount).toBeGreaterThanOrEqual(11);
+    expect(footerCheck.roundButtonsCount).toBe(0);
+    expect(footerCheck.accordionButtonsCount).toBe(0);
   });
 
-  test("menu FAQ (mobile tiroir bas & desktop latéral 480px), focus clavier, mode réduit manuel, accordéons footer & axe-core", async ({
+  test("menu FAQ (mobile tiroir bas & desktop latéral 480px), focus clavier, mode réduit manuel, pied de page liens texte & axe-core", async ({
     browser,
     browserName,
   }) => {
@@ -318,6 +393,11 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     await menuToggle.tap();
     const mobileMenu = page.locator("#mobile-navigation-drawer");
     await expect(mobileMenu).toBeVisible();
+    await expect(mobileMenu.getByRole("link", { name: "Programme" })).toBeVisible();
+    await expect(mobileMenu.getByRole("link", { name: "Bootcamp" })).toBeVisible();
+    await expect(mobileMenu.getByRole("link", { name: "Notre histoire" })).toBeVisible();
+    await expect(mobileMenu.getByRole("link", { name: "Mentors" })).toBeVisible();
+    await expect(mobileMenu.getByRole("link", { name: "Partenaires" })).toBeVisible();
     await mobileMenu.getByRole("button", { name: "FAQ" }).tap();
 
     const faqDialog = page.locator("#faq-drawer-dialog");
@@ -335,30 +415,26 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     await expect(faqDialog).toBeHidden();
     await expect(menuToggle).toBeFocused();
 
-    // 2. Barre fixe "Postuler" visible après le hero
+    // 2. Aucune barre fixe "Postuler" en bas sur mobile au défilement
     await page.evaluate(() => window.scrollTo(0, 560));
     await page.waitForTimeout(150);
-    await expect(page.locator("#mobile-sticky-apply")).toHaveAttribute("aria-hidden", "false");
+    await expect(page.locator("#mobile-sticky-apply")).toHaveCount(0);
 
-    // 3. Footer mobile : les 3 accordéons s'ouvrent et leurs liens s'affichent
+    // 3. Pied de page : liens directement visibles sans accordéon
     const footer = page.locator("footer");
-    const footerProgBtn = footer.getByRole("button", { name: "Programme" });
-    await footerProgBtn.scrollIntoViewIfNeeded();
-    await footerProgBtn.tap();
-    await expect(footerProgBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(footer.getByRole("link", { name: "Notre histoire" })).toBeVisible();
     await expect(footer.getByRole("link", { name: "FAQ" })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Partenaires", exact: true })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Politique de confidentialité" })).toBeVisible();
 
-    const footerPartBtn = footer.getByRole("button", { name: "Participer" });
-    await footerPartBtn.tap();
-    await expect(footer.getByRole("link", { name: "Partenaires" })).toBeVisible();
+    safeWriteScreenshot(
+      path.join(COMPACT_DIR, "footer-mobile-390.png"),
+      await footer.screenshot()
+    );
 
-    const footerLegalBtn = footer.getByRole("button", { name: "Légal" });
-    await footerLegalBtn.tap();
-    await expect(footer.getByRole("link", { name: "Confidentialité" })).toBeVisible();
-    await footerLegalBtn.tap();
-
-    // 4. Mode utilisateur "Réduire les animations" : banderole arrêtée, Domaines/Récompenses restent en navigation MANUELLE compacte
+    // 4. Mode utilisateur "Réduire les animations" : banderole arrêtée, Domaines/Récompenses restent en sélection manuelle nette
     const reduceBtn = footer.getByRole("button", { name: /Réduire|Animations réduites/i });
+    await reduceBtn.scrollIntoViewIfNeeded();
     await reduceBtn.tap();
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
 
@@ -374,19 +450,19 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
         reducedMarquee.transform === "matrix(1, 0, 0, 1, 0, 0)"
     ).toBe(true);
 
-    const domainNextBtn = page
-      .locator("#domaines")
-      .getByRole("button", { name: /Élément suivant \(Domaines/i });
-    await domainNextBtn.scrollIntoViewIfNeeded();
-    await domainNextBtn.tap();
-    await expect(page.locator("#domaines")).toContainText("2 / 8");
+    const secondDomainTab = page
+      .locator("#bootcamp [data-domains-block]")
+      .getByRole("tab", { name: /Santé/i });
+    await secondDomainTab.scrollIntoViewIfNeeded();
+    await secondDomainTab.tap();
+    await expect(page.locator("#bootcamp [data-domains-block]")).toContainText("Accès aux soins");
 
-    const rewardNextBtn = page
+    const fridayTab = page
       .locator("#bootcamp")
-      .getByRole("button", { name: /Élément suivant \(Distinctions/i });
-    await rewardNextBtn.scrollIntoViewIfNeeded();
-    await rewardNextBtn.tap();
-    await expect(page.locator("#bootcamp")).toContainText("2 / 4");
+      .getByRole("tab", { name: /Vendredi/i });
+    await fridayTab.scrollIntoViewIfNeeded();
+    await fridayTab.tap();
+    await expect(page.locator("#bootcamp")).toContainText("Tester sur le terrain");
 
     // axe-core 0 erreur critique/sérieuse
     const mobileAxe = await new AxeBuilder({ page: page as never })
@@ -395,14 +471,23 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     const mobileCritical = mobileAxe.violations.filter((v) =>
       ["critical", "serious"].includes(v.impact ?? "")
     );
-    expect(mobileCritical, JSON.stringify(mobileCritical, null, 2)).toEqual([]);
+    expect(mobileCritical).toEqual([]);
     await touchCtx.close();
 
-    // 5. Desktop (1280x800) : bouton FAQ header -> panneau latéral ~480 px, Tab/Escape & focus return
-    const deskCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    // 5. Desktop 1440px : FAQ en panneau latéral droit (480 px), capture footer 1440
+    const deskCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const deskPage = await deskCtx.newPage();
     await deskPage.goto("/", { waitUntil: "domcontentloaded" });
-    const deskFaqBtn = deskPage.locator("header nav").getByRole("button", { name: "FAQ" });
+    await deskPage.evaluate(() => document.fonts.ready);
+
+    safeWriteScreenshot(
+      path.join(COMPACT_DIR, "footer-desktop-1440.png"),
+      await deskPage.locator("footer").screenshot()
+    );
+
+    const deskFaqBtn = deskPage
+      .locator("header nav")
+      .getByRole("button", { name: "FAQ", exact: true });
     await deskFaqBtn.click();
     const deskDialog = deskPage.locator("#faq-drawer-dialog");
     await expect(deskDialog).toBeVisible();
@@ -430,7 +515,7 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
       faqNoJs.getByText(/CIG n'a aucune part automatique/i).first()
     ).toBeVisible();
     await expect(
-      faqNoJs.getByText(/Sélection au plus tard le 22 janvier/i).first()
+      faqNoJs.getByText(/Réponse au plus tard le 19 février/i).first()
     ).toBeVisible();
 
     const homeNoJs = await noJsCtx.newPage();
@@ -440,7 +525,7 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
       homeNoJs.getByText(/Conformité et accès à l'information juridique/i).first()
     ).toBeVisible();
     await expect(
-      homeNoJs.locator("footer").getByRole("link", { name: "Confidentialité" })
+      homeNoJs.locator("footer").getByRole("link", { name: "Politique de confidentialité" })
     ).toBeVisible();
     await noJsCtx.close();
 
@@ -459,7 +544,7 @@ test.describe("Vérifications Mobile Compact, Vitrine Admin-only, Banderole Réf
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("h1")).toBeVisible();
     const osReducedHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-    expect(osReducedHeight).toBeLessThanOrEqual(5100);
+    expect(osReducedHeight).toBeLessThanOrEqual(4200);
     expect(cspErrors).toEqual([]);
     await ctx.close();
   });

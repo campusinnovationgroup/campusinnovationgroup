@@ -43,20 +43,18 @@ export const homeContent = {
   hero: {
     eyebrow: "ENEAM · PHASE PILOTE",
     title: "Vos idées méritent de devenir des projets.",
-    subtitle: "3 jours. Vrais problèmes. Mentors. 28–30 janvier 2027.",
+    subtitle: siteConfig.hero.subtitle,
     primaryCta: "Postuler",
     secondaryCta: "Découvrir le programme",
   },
   bannerItems,
   problemApproach: {
-    eyebrow: "Constats & programme",
-    strongPhrase:
-      "Des talents d'un côté, des problèmes réels de l'autre : il manque le chemin pour les réaliser.",
-    summaryLine:
-      "Pilote d'un semestre à l'ENEAM, puis ouvert aux autres écoles : du terrain jusqu'au lancement.",
+    eyebrow: "Le programme",
+    title: "De l'idée au projet, un chemin clair.",
+    strongPhrase: "Un problème réel d'abord. Pas un concours d'idées.",
     countValue: 6,
     countLabel: "étapes",
-    closingLine: "Un problème réel d'abord. Pas un concours d'idées.",
+    storyLinkLabel: "Lire notre histoire",
     stages: [
       {
         id: "explorer",
@@ -91,7 +89,7 @@ export const homeContent = {
       {
         id: "lancer",
         short: "Lancer",
-        detail: "Créer l'entreprise si potentiel confirmé.",
+        detail: "Créer l'entreprise si possible.",
         icon: "trending" as ContentIconKey,
       },
     ],
@@ -100,9 +98,9 @@ export const homeContent = {
     eyebrow: "Le bootcamp",
     countValue: 3,
     title: "3 jours pour passer à l'action.",
-    subtitle: "28–30 janvier 2027 · ENEAM · Gratuit.",
-    drawerTrigger: "En savoir plus",
-    drawerTitle: "Programme du bootcamp (28–30 janvier 2027)",
+    subtitle: "Ouvert à toute l'ENEAM · Gratuit.",
+    drawerTrigger: "Voir le programme complet",
+    drawerTitle: `Programme du bootcamp (${siteConfig.dates.bootcampDatesCompactLabel})`,
     drawerIntro:
       "Phase pilote menée à l'ENEAM (Université d'Abomey-Calavi), une initiative d'étudiants béninois avec l'accord de la Direction.",
     days: [
@@ -112,12 +110,12 @@ export const homeContent = {
         title: "Comprendre",
         icon: "compass" as ContentIconKey,
         bullets: [
-          "Choisir un vrai problème",
+          "Choisir un problème",
           "Former l'équipe",
-          "Écouter des entrepreneurs",
+          "Écouter des praticiens",
         ],
         drawerDetail:
-          "Cadrage des problématiques réelles avec les mentors, équipes mixtes et analyse du problème.",
+          "Cadrage des problématiques réelles, équipes mixtes et analyse du problème.",
       },
       {
         id: "vendredi",
@@ -126,8 +124,8 @@ export const homeContent = {
         icon: "hammer" as ContentIconKey,
         bullets: [
           "Concevoir la solution",
-          "Tester auprès d'utilisateurs",
-          "Être coaché par des mentors",
+          "Tester sur le terrain",
+          "Être accompagné",
         ],
         drawerDetail:
           "Conception rapide, maquettage et tests utilisateurs accompagnés par des praticiens.",
@@ -140,7 +138,7 @@ export const homeContent = {
         bullets: [
           "Préparer le pitch",
           "Passer devant le jury",
-          "Découvrir les projets lauréats",
+          "Projets mis à l'honneur",
         ],
         drawerDetail:
           "Présentation d'un projet présentable devant le jury et sélection des trois lauréats.",
@@ -148,7 +146,7 @@ export const homeContent = {
     ],
     rewardsCount: 3,
     rewardsTitle: "3 projets mis à l'honneur",
-    rewardsNote: "Autres récompenses annoncées prochainement.",
+    rewardsNote: "Autres distinctions à suivre.",
     rewards: [
       {
         id: "mentoring",
@@ -164,9 +162,9 @@ export const homeContent = {
       },
       {
         id: "visibility",
-        short: "Partenaires",
-        detail: "Visibilité directe auprès des organisations.",
-        icon: "building" as ContentIconKey,
+        short: "Visibilité",
+        detail: "Mise en avant des projets lauréats.",
+        icon: "award" as ContentIconKey,
       },
       {
         id: "network",
@@ -178,7 +176,7 @@ export const homeContent = {
   },
   domains: {
     eyebrow: "Domaines",
-    title: "Tous les domaines. Un critère : un vrai problème.",
+    title: "Tous les domaines.",
     subtitle: "Pas besoin de coder.",
     items: [
       {
@@ -273,8 +271,26 @@ export const homeContent = {
       {
         id: "resultats",
         question: "Quand sont les résultats ?",
-        answer:
-          "Sélection au plus tard le 22 janvier. Confirmation avant le 25 janvier.",
+        answer: `Réponse au plus tard le ${siteConfig.dates.selectionResultsShortLabel}. Confirmation de présence avant le ${siteConfig.dates.participantConfirmationShortLabel}.`,
+      },
+    ],
+  },
+  join: {
+    title: "Prêt à lancer votre projet ?",
+    cards: [
+      {
+        id: "bootcamp",
+        title: "Participer au bootcamp",
+        description: "Résoudre un vrai problème en 3 jours.",
+        ctaLabel: "Postuler",
+        href: "/postuler",
+      },
+      {
+        id: "fellow",
+        title: "Devenir Fellow",
+        description: "Animer la communauté sur le campus.",
+        ctaLabel: "Devenir Fellow",
+        href: "/postuler?profil=fellow",
       },
     ],
   },

@@ -283,7 +283,7 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
     await deskPage.evaluate(() => document.fonts.ready);
 
     const staticProps = await deskPage.evaluate(() => {
-      const section = document.querySelector("section.marquee") as HTMLElement;
+      const section = document.querySelector(".marquee") as HTMLElement;
       const track = document.querySelector(".marquee__track") as HTMLElement;
       const groups = Array.from(document.querySelectorAll(".marquee__group")) as HTMLElement[];
       const referrerSpan = document.querySelector(".marquee__referent") as HTMLElement;
@@ -307,7 +307,7 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
 
     expect(staticProps.ariaLabel).toBe("Informations clés");
     expect(staticProps.bannerText).not.toMatch(/Gratuit/i);
-    expect(staticProps.bannerText).not.toMatch(/20\s*janvier/i);
+    expect(staticProps.bannerText).not.toMatch(/février/i);
     expect(staticProps.height).toBe(48);
     expect(staticProps.fontSize).toBe("14px");
     expect(staticProps.referentWeight).toBe("600");
@@ -332,7 +332,7 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
     const xHoverStart = await deskPage
       .locator(".marquee__track")
       .evaluate((el) => el.getBoundingClientRect().x);
-    await deskPage.locator("section.marquee").hover();
+    await deskPage.locator(".marquee").hover();
     await deskPage.waitForTimeout(2000);
     const xHoverEnd = await deskPage
       .locator(".marquee__track")
@@ -440,7 +440,7 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
     await mobPage.evaluate(() => document.fonts.ready);
 
     const mobProps = await mobPage.evaluate(() => {
-      const sec = document.querySelector("section.marquee") as HTMLElement;
+      const sec = document.querySelector(".marquee") as HTMLElement;
       const track = document.querySelector(".marquee__track") as HTMLElement;
       const g1 = document.querySelector(".marquee__group") as HTMLElement;
       return {
@@ -456,13 +456,13 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
     const xTouchStart = await mobPage
       .locator(".marquee__track")
       .evaluate((el) => el.getBoundingClientRect().x);
-    await mobPage.locator("section.marquee").dispatchEvent("touchstart");
+    await mobPage.locator(".marquee").dispatchEvent("touchstart");
     await mobPage.waitForTimeout(1200);
     const xDuringTouch = await mobPage.locator(".marquee__track").evaluate((el) => ({
       x: el.getBoundingClientRect().x,
       playState: window.getComputedStyle(el).animationPlayState,
     }));
-    await mobPage.locator("section.marquee").dispatchEvent("touchend");
+    await mobPage.locator(".marquee").dispatchEvent("touchend");
 
     expect(xDuringTouch.playState).toBe("running");
     expect(xDuringTouch.x).toBeLessThan(xTouchStart);
@@ -480,7 +480,7 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
       return {
         anim: ts.animationName,
         transform: ts.transform,
-        text: document.querySelector("section.marquee")?.textContent ?? "",
+        text: document.querySelector(".marquee")?.textContent ?? "",
       };
     });
     expect(btnReducedCheck.anim).toBe("none");
@@ -522,7 +522,7 @@ test.describe("Vérifications complètes de la bannière défilante <MarqueeBann
         anim: ts.animationName,
         transform: ts.transform,
         hiddenGroupDisplay: window.getComputedStyle(hiddenGroup).display,
-        visibleText: document.querySelector("section.marquee")?.textContent ?? "",
+        visibleText: document.querySelector(".marquee")?.textContent ?? "",
       };
     });
     expect(reducedCheck.anim).toBe("none");

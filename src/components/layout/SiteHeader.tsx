@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/Logo";
 import { FaqDrawerModal } from "@/components/faq/FaqDrawerModal";
@@ -9,14 +10,15 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/#programme", label: "Le programme" },
-  { href: "/#bootcamp", label: "Le bootcamp" },
-  { href: "/#domaines", label: "Domaines" },
-  { href: "/#mentors", label: "Mentors" },
-  { href: "/#partenaires", label: "Partenaires" },
+  { href: "/#programme", label: "Programme" },
+  { href: "/#bootcamp", label: "Bootcamp" },
+  { href: "/histoire", label: "Notre histoire" },
+  { href: "/mentors", label: "Mentors" },
+  { href: "/partenaires", label: "Partenaires" },
 ] as const;
 
 export function SiteHeader() {
+  const pathname = usePathname() || "/";
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
@@ -171,12 +173,20 @@ export function SiteHeader() {
     setFaqOpen(true);
   };
 
+  const isNavItemActive = (href: string): boolean => {
+    if (href === "/histoire") return pathname === "/histoire";
+    if (href === "/mentors") return pathname === "/mentors" || pathname.startsWith("/mentors/");
+    if (href === "/partenaires") return pathname === "/partenaires";
+    if (href === "/#programme") return pathname === "/programme";
+    return false;
+  };
+
   return (
     <>
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-40 border-b border-[#EFEAF7] bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm transition-shadow duration-150",
-          scrolled && !mobileOpen && "shadow-[0_4px_16px_-6px_rgba(42,22,80,0.1)]"
+          "fixed inset-x-0 top-0 z-40 border-b border-[#EFEAF7] bg-white pt-[env(safe-area-inset-top)]",
+          scrolled && !mobileOpen && "shadow-xs"
         )}
       >
         <a
@@ -200,15 +210,24 @@ export function SiteHeader() {
             aria-label="Navigation principale"
             className="hidden lg:flex items-center gap-2 xl:gap-3"
           >
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="cig-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] px-2.5 text-sm font-medium text-[#2A1650]/85 transition-colors hover:text-[#6F42B8]"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((item) => {
+              const active = isNavItemActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap rounded-[10px] px-2 text-sm font-medium transition-colors hover:text-[#6F42B8] hover:underline underline-offset-4",
+                    active
+                      ? "text-[#6F42B8] underline decoration-2 underline-offset-8"
+                      : "text-[#2A1650]/85"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
 
             <button
               ref={desktopFaqBtnRef}
@@ -216,7 +235,12 @@ export function SiteHeader() {
               onClick={openFaqFromDesktop}
               aria-expanded={faqOpen}
               aria-controls="faq-drawer-dialog"
-              className="cig-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] px-3 text-sm font-medium text-[#2A1650]/85 transition-colors hover:text-[#6F42B8] cursor-pointer"
+              className={cn(
+                "inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap rounded-[10px] px-2.5 text-sm font-medium transition-colors hover:text-[#6F42B8] hover:underline underline-offset-4 cursor-pointer",
+                pathname === "/faq" || faqOpen
+                  ? "text-[#6F42B8] underline decoration-2 underline-offset-8"
+                  : "text-[#2A1650]/85"
+              )}
             >
               FAQ
             </button>
@@ -276,22 +300,36 @@ export function SiteHeader() {
             </div>
 
             <nav aria-label="Liens de section" className="flex flex-col gap-2">
-              {NAV_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  tabIndex={0}
-                  onClick={() => setMobileOpen(false)}
-                  className="inline-flex min-h-[48px] w-full items-center rounded-[12px] px-4 py-3 text-lg font-medium text-[#2A1650] transition-colors hover:bg-[#F6F4FA] hover:text-[#6F42B8]"
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {NAV_LINKS.map((item) => {
+                const active = isNavItemActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    tabIndex={0}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "inline-flex min-h-[48px] w-full items-center rounded-[12px] px-4 py-3 text-lg font-medium transition-colors hover:bg-[#F6F4FA] hover:text-[#6F42B8]",
+                      active
+                        ? "bg-[#F6F4FA] text-[#6F42B8] underline decoration-2 underline-offset-4"
+                        : "text-[#2A1650]"
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
 
               <button
                 type="button"
                 onClick={openFaqFromMobileMenu}
-                className="inline-flex min-h-[48px] w-full items-center rounded-[12px] px-4 py-3 text-left text-lg font-medium text-[#2A1650] transition-colors hover:bg-[#F6F4FA] hover:text-[#6F42B8] cursor-pointer"
+                className={cn(
+                  "inline-flex min-h-[48px] w-full items-center rounded-[12px] px-4 py-3 text-left text-lg font-medium transition-colors hover:bg-[#F6F4FA] hover:text-[#6F42B8] cursor-pointer",
+                  pathname === "/faq"
+                    ? "bg-[#F6F4FA] text-[#6F42B8] underline underline-offset-4"
+                    : "text-[#2A1650]"
+                )}
               >
                 FAQ
               </button>

@@ -32,7 +32,7 @@ function DiamondSeparator() {
       aria-hidden="true"
       className="marquee__diamond"
     >
-      <polygon points="4,0 8,4 4,8 0,4" fill="#B8862D" />
+      <polygon points="4,0 8,4 4,8 0,4" fill="#FEF3C7" />
     </svg>
   );
 }
@@ -69,14 +69,14 @@ function renderGroupContent() {
 export function MarqueeBanner() {
   return (
     <div className="marquee-shell">
-      <section aria-label="Informations clés" className="marquee">
+      <div role="region" aria-label="Informations clés" className="marquee">
         <div className="marquee__track">
           <div className="marquee__group">{renderGroupContent()}</div>
           <div className="marquee__group" aria-hidden="true">
             {renderGroupContent()}
           </div>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

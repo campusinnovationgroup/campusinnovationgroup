@@ -21,9 +21,12 @@ const WIDTH_MATRIX = [
 
 const PUBLIC_ROUTES = [
   "/",
+  "/programme",
+  "/histoire",
+  "/mentors",
+  "/partenaires",
   "/faq",
   "/postuler",
-  "/partenaires",
   "/mentions-legales",
   "/confidentialite",
   "/admin/login",

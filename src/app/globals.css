@@ -16,7 +16,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     color: #2A1650;
     background-color: #FFFFFF;
     overflow-x: clip;
@@ -49,56 +48,17 @@
   }
 }
 
-/* Masque propre de la barre de défilement sur le carrousel mobile scroll-snap */
-.cig-carousel-track {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-}
-.cig-carousel-track::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-/* Soulignement simple au survol et au focus dans l'en-tête */
-.cig-nav-link {
-  position: relative;
-}
-.cig-nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0.625rem;
-  right: 0.625rem;
-  bottom: 0.45rem;
-  height: 2px;
-  border-radius: 9999px;
-  background-color: #6F42B8;
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 150ms ease;
-}
-.cig-nav-link:hover::after,
-.cig-nav-link:focus-visible::after {
-  transform: scaleX(1);
-}
-
-@keyframes cigPanelIn {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* Bannière défilante permanente en CSS pur (vitesse ~45 px/s mobile, ~60 px/s ordinateur) */
 .marquee-shell {
   width: 100%;
   overflow-x: clip;
-  background-color: #2A1650;
-  border-top: 1px solid rgba(130, 87, 197, 0.4);
-  border-bottom: 1px solid rgba(130, 87, 197, 0.4);
+  background-color: #6F42B8;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
 }
 
 .marquee {
@@ -108,7 +68,7 @@
   width: 100%;
   height: 44px;
   overflow: hidden;
-  color: #F4F0FA;
+  color: #FFFFFF;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.015em;
@@ -175,110 +135,32 @@
   display: none;
 }
 
+.cig-js-hidden {
+  display: none;
+}
+
 /* Garantie 100 % lisible sans JavaScript : tous les éléments masqués restent visibles */
 @media (scripting: none) {
   .cig-collapsible-panel,
-  .cig-footer-accordion-panel {
-    grid-template-rows: 1fr !important;
-  }
-
-  .cig-collapsible-inner,
-  .cig-footer-accordion-inner {
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-    pointer-events: auto !important;
-  }
-
-  .cig-carousel-track {
-    display: grid !important;
-    overflow: visible !important;
-  }
-
-  .cig-rotator-controls {
-    display: none !important;
-  }
-
-  .cig-rotator-stage {
-    position: static !important;
-    display: grid !important;
-    gap: 0.65rem !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 0.75rem !important;
-  }
-
-  .cig-rotator-slide {
-    position: static !important;
-    grid-area: auto !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-    pointer-events: auto !important;
-    width: 100% !important;
-  }
-
-  .cig-rotator-desc {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-  }
-
   .cig-stepper-panel,
-  .cig-tabpanel-item {
-    position: static !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-    pointer-events: auto !important;
-    grid-column: auto !important;
-    grid-row: auto !important;
-    width: 100% !important;
-    max-width: none !important;
+  .cig-tabpanel-item,
+  .cig-domain-panel,
+  .cig-rewards-panel {
+    display: block !important;
   }
 
-  .cig-info-drawer {
-    position: static !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-    pointer-events: auto !important;
-    max-height: none !important;
-    margin-top: 1rem !important;
+  .cig-domain-stage,
+  .cig-rewards-stage {
+    display: grid !important;
+    gap: 0.5rem !important;
   }
 }
 
 /* Respect strict de prefers-reduced-motion et du bouton utilisateur "Réduire les animations" */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto !important;
-  }
-
-  .motion-managed,
-  .motion-managed::before,
-  .motion-managed::after,
-  .cig-nav-link,
-  .cig-nav-link::after,
-  .cig-collapsible-panel,
-  .cig-collapsible-inner,
-  .cig-footer-accordion-panel,
-  .cig-footer-accordion-inner,
-  .cig-info-drawer,
-  .cig-rotator-slide,
-  .cig-rotator-desc,
-  .cig-stepper-panel,
-  .cig-tabpanel-item,
-  .cig-hero-word,
-  .cig-hero-eyebrow,
-  .cig-cta-pulse,
-  .cig-count-roll,
-  [class*="animate-[cigPanelIn"],
   .animate-spin {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 
   .marquee {
@@ -365,31 +247,7 @@
   gap: 0.35rem 0.75rem;
 }
 
-:root[data-cig-reduced="true"] {
-  scroll-behavior: auto !important;
-}
-
-:root[data-cig-reduced="true"] .motion-managed,
-:root[data-cig-reduced="true"] .motion-managed::before,
-:root[data-cig-reduced="true"] .motion-managed::after,
-:root[data-cig-reduced="true"] .cig-nav-link,
-:root[data-cig-reduced="true"] .cig-nav-link::after,
-:root[data-cig-reduced="true"] .cig-collapsible-panel,
-:root[data-cig-reduced="true"] .cig-collapsible-inner,
-:root[data-cig-reduced="true"] .cig-footer-accordion-panel,
-:root[data-cig-reduced="true"] .cig-footer-accordion-inner,
-:root[data-cig-reduced="true"] .cig-info-drawer,
-:root[data-cig-reduced="true"] .cig-rotator-slide,
-:root[data-cig-reduced="true"] .cig-rotator-desc,
-:root[data-cig-reduced="true"] .cig-stepper-panel,
-:root[data-cig-reduced="true"] .cig-tabpanel-item,
-:root[data-cig-reduced="true"] .cig-hero-word,
-:root[data-cig-reduced="true"] .cig-hero-eyebrow,
-:root[data-cig-reduced="true"] .cig-cta-pulse,
-:root[data-cig-reduced="true"] .cig-count-roll,
-:root[data-cig-reduced="true"] [class*="animate-[cigPanelIn"],
 :root[data-cig-reduced="true"] .animate-spin {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
 }

@@ -42,7 +42,8 @@ export default function ApplicationConfirmationPage() {
           <ConfirmationCelebration />
 
           <h1 className="mt-5 font-serif text-[clamp(1.45rem,2.2vw+0.8rem,1.9rem)] font-semibold text-[#2A1650]">
-            Candidature reçue. Réponse avant le 22 janvier.
+            Candidature reçue. Réponse au plus tard le{" "}
+            {siteConfig.dates.selectionResultsShortLabel}.
           </h1>
           <p className="mt-3 max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
             Un e-mail de confirmation vient d&apos;être envoyé à l&apos;adresse
@@ -57,7 +58,7 @@ export default function ApplicationConfirmationPage() {
             <ul className="space-y-1.5 text-sm text-[#6B6577]">
               <li>
                 <strong className="text-[#2A1650]">
-                  Avant le {siteConfig.dates.selectionResultsLabel} :
+                  Au plus tard le {siteConfig.dates.selectionResultsLabel} :
                 </strong>{" "}
                 réponse par e-mail.
               </li>

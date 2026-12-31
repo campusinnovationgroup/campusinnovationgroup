@@ -34,8 +34,7 @@ export const metadata: Metadata = {
     default: `${siteConfig.name} — Innovation universitaire au Bénin`,
     template: `%s | ${siteConfig.name}`,
   },
-  description:
-    "Une initiative d'étudiants béninois pour l'innovation universitaire. Bootcamp de 3 jours à l'ENEAM du 28 au 30 janvier 2027.",
+  description: `Une initiative d'étudiants béninois pour l'innovation universitaire. Bootcamp de 3 jours à l'ENEAM ${siteConfig.dates.bootcampDatesShortLabel}.`,
   authors: [{ name: siteConfig.name }],
   creator: siteConfig.name,
   publisher: siteConfig.name,
@@ -53,14 +52,12 @@ export const metadata: Metadata = {
     url: siteConfig.url,
     siteName: siteConfig.name,
     title: `${siteConfig.name} — ${siteConfig.hero.title}`,
-    description:
-      "3 jours. De vrais problèmes. Des mentors. Du 28 au 30 janvier 2027 à l'ENEAM.",
+    description: `${siteConfig.hero.subtitle.replace(/\.$/, "")} à l'ENEAM.`,
   },
   twitter: {
     card: "summary_large_image",
     title: `${siteConfig.name} — ${siteConfig.hero.title}`,
-    description:
-      "3 jours. De vrais problèmes. Des mentors. Du 28 au 30 janvier 2027 à l'ENEAM.",
+    description: `${siteConfig.hero.subtitle.replace(/\.$/, "")} à l'ENEAM.`,
   },
   alternates: {
     canonical: "/",
@@ -69,17 +66,43 @@ export const metadata: Metadata = {
 
 const organizationJsonLd = {
   "@context": "https://schema.org",
-  "@type": "EducationalOrganization",
-  name: siteConfig.name,
-  alternateName: siteConfig.shortName,
-  description: siteConfig.footerDescription,
-  url: siteConfig.url,
-  email: siteConfig.contact.email,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Cotonou / Abomey-Calavi",
-    addressCountry: "BJ",
-  },
+  "@graph": [
+    {
+      "@type": "EducationalOrganization",
+      "@id": `${siteConfig.url}/#organization`,
+      name: siteConfig.name,
+      alternateName: siteConfig.shortName,
+      description: siteConfig.footerDescription,
+      url: siteConfig.url,
+      email: siteConfig.contact.email,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Cotonou / Abomey-Calavi",
+        addressCountry: "BJ",
+      },
+    },
+    {
+      "@type": "Event",
+      name: `Bootcamp pilote ${siteConfig.name} — ${siteConfig.governance.pilotSchool}`,
+      description: siteConfig.hero.subtitle,
+      startDate: siteConfig.dates.countdownTarget,
+      endDate: siteConfig.dates.bootcampEndISO,
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      isAccessibleForFree: true,
+      location: {
+        "@type": "Place",
+        name: siteConfig.governance.pilotSchool,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Cotonou / Abomey-Calavi",
+          addressCountry: "BJ",
+        },
+      },
+      organizer: {
+        "@id": `${siteConfig.url}/#organization`,
+      },
+    },
+  ],
 };
 
 export default async function RootLayout({

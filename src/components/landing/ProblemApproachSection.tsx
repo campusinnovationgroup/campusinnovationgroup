@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { homeContent } from "@/content/fr";
 import { KeywordStepper } from "@/components/ui/KeywordStepper";
 
@@ -22,30 +23,25 @@ export function ProblemApproachSection() {
   return (
     <section
       id="programme"
-      className="scroll-mt-20 overflow-x-clip bg-[#F6F4FA] py-5 md:py-12"
+      className="scroll-mt-20 overflow-x-clip bg-white py-10 md:py-16"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-[70ch] space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#78520E]">
-              {problemApproach.eyebrow}
-            </p>
-            <h2 className="font-serif text-[clamp(1.28rem,2.1vw+0.68rem,1.9rem)] font-semibold leading-snug text-[#2A1650]">
-              {problemApproach.strongPhrase}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-7">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-[65ch] space-y-1.5">
+            <h2 className="font-serif text-[clamp(1.4rem,2.3vw+0.75rem,2.1rem)] font-semibold leading-snug text-[#2A1650]">
+              {problemApproach.title}
             </h2>
-            <p className="text-xs sm:text-sm text-[#6B6577]">
-              {problemApproach.summaryLine}
+            <p className="text-sm sm:text-base text-[#6B6577]">
+              {problemApproach.strongPhrase}
             </p>
           </div>
 
-          <div className="inline-flex items-baseline gap-2 self-start rounded-[12px] border border-[#E6DDF5] bg-white px-3.5 py-1.5 shrink-0">
-            <span className="font-serif text-xl sm:text-2xl font-semibold text-[#6F42B8] tabular-nums">
-              {problemApproach.countValue}
-            </span>
-            <span className="text-xs sm:text-sm font-medium text-[#2A1650]">
-              {problemApproach.countLabel}
-            </span>
-          </div>
+          <Link
+            href="/histoire"
+            className="inline-flex min-h-[44px] items-center self-start sm:self-auto px-1 text-sm font-medium text-[#6F42B8] underline underline-offset-4 hover:text-[#2A1650] shrink-0"
+          >
+            {problemApproach.storyLinkLabel}
+          </Link>
         </div>
 
         <KeywordStepper
@@ -54,10 +50,6 @@ export function ProblemApproachSection() {
           activeIndex={activeStageIdx}
           onActiveIndexChange={setActiveStageIdx}
         />
-
-        <p className="text-center font-serif text-sm sm:text-base font-medium text-[#2A1650]">
-          {problemApproach.closingLine}
-        </p>
       </div>
     </section>
   );
