@@ -1,12 +1,25 @@
 export interface TurnstileVerificationResult {
   success: boolean;
   errorMessage?: string;
+  errorCodes?: string[];
+  shouldReset?: boolean;
 }
 
 const PLACEHOLDER_SECRETS = new Set(["votre_cle_secrete_turnstile"]);
 
+function normalizeEnvSecret(raw: string | undefined): string {
+  const trimmed = raw?.trim() ?? "";
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 export function getTurnstileSecretKey(): string | null {
-  const key = process.env.TURNSTILE_SECRET_KEY?.trim() ?? "";
+  const key = normalizeEnvSecret(process.env.TURNSTILE_SECRET_KEY);
   if (!key || PLACEHOLDER_SECRETS.has(key)) {
     return null;
   }
@@ -19,7 +32,7 @@ export function getTurnstileSecretKey(): string | null {
  */
 export async function verifyTurnstileToken(
   token: string | undefined,
-  remoteIp?: string
+  _remoteIp?: string
 ): Promise<TurnstileVerificationResult> {
   const secretKey = getTurnstileSecretKey();
 
@@ -40,6 +53,7 @@ export async function verifyTurnstileToken(
   if (!token || token.trim().length === 0) {
     return {
       success: false,
+      shouldReset: true,
       errorMessage: "Veuillez valider la vérification anti-robot avant d'envoyer.",
     };
   }
@@ -48,9 +62,10 @@ export async function verifyTurnstileToken(
     const formData = new URLSearchParams();
     formData.append("secret", secretKey);
     formData.append("response", token.trim());
-    if (remoteIp) {
-      formData.append("remoteip", remoteIp);
-    }
+    // NOTE: `remoteip` est volontairement omis : le domaine Vercel ne résout qu'en IPv4
+    // alors que challenges.cloudflare.com répond en dual-stack IPv6/IPv4 ; envoyer
+    // l'IPv4 proxy à Cloudflare provoque des rejets sur les réseaux IPv6/CGNAT mobiles.
+    void _remoteIp;
 
     const response = await fetch(
       "https://challenges.cloudflare.com/turnstile/v0/siteverify",
@@ -59,6 +74,7 @@ export async function verifyTurnstileToken(
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: formData.toString(),
         cache: "no-store",
+        signal: AbortSignal.timeout(8000),
       }
     );
 
@@ -66,6 +82,7 @@ export async function verifyTurnstileToken(
       console.error("[Turnstile] HTTP error:", response.status);
       return {
         success: false,
+        shouldReset: true,
         errorMessage: "La vérification de sécurité a échoué. Veuillez réessayer.",
       };
     }
@@ -76,11 +93,24 @@ export async function verifyTurnstileToken(
     };
 
     if (!data.success) {
-      console.warn("[Turnstile] Échec validation:", data["error-codes"]);
+      const codes = Array.isArray(data["error-codes"]) ? data["error-codes"] : [];
+      if (codes.includes("invalid-input-secret")) {
+        console.error(
+          "[Turnstile] Configuration invalide : TURNSTILE_SECRET_KEY rejetée par Cloudflare (invalid-input-secret)."
+        );
+      } else {
+        console.warn("[Turnstile] Échec validation:", codes);
+      }
+
+      const errorMessage = codes.includes("timeout-or-duplicate")
+        ? "La vérification anti-robot a expiré. Veuillez valider à nouveau avant d'envoyer."
+        : "La vérification anti-robot n'a pas abouti. Veuillez actualiser la case ci-dessous et réessayer.";
+
       return {
         success: false,
-        errorMessage:
-          "La vérification anti-robot n'a pas abouti. Veuillez actualiser et réessayer.",
+        errorCodes: codes,
+        shouldReset: true,
+        errorMessage,
       };
     }
 
@@ -89,6 +119,7 @@ export async function verifyTurnstileToken(
     console.error("[Turnstile] Exception lors de la vérification.");
     return {
       success: false,
+      shouldReset: true,
       errorMessage: "Erreur temporaire lors de la vérification anti-robot.",
     };
   }

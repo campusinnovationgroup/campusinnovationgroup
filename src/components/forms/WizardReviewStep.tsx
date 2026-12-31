@@ -4,7 +4,10 @@ import React from "react";
 import Link from "next/link";
 import type { UseFormReturn } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
-import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetStatus,
+} from "@/components/security/TurnstileWidget";
 import type {
   ShortApplicationFormValues,
   ShortApplicationInput,
@@ -15,6 +18,8 @@ interface WizardReviewStepProps {
   onJumpToStepId: (stepId: "identity" | "bootcamp" | "fellow") => void;
   focusFellow: boolean;
   turnstileSiteKey?: string;
+  turnstileResetKey?: number;
+  onTurnstileStatusChange?: (status: TurnstileWidgetStatus) => void;
 }
 
 export function WizardReviewStep({
@@ -22,6 +27,8 @@ export function WizardReviewStep({
   onJumpToStepId,
   focusFellow,
   turnstileSiteKey,
+  turnstileResetKey = 0,
+  onTurnstileStatusChange,
 }: WizardReviewStepProps) {
   const values = form.watch();
   const { errors } = form.formState;
@@ -267,6 +274,8 @@ export function WizardReviewStep({
 
       <TurnstileWidget
         siteKey={turnstileSiteKey}
+        resetKey={turnstileResetKey}
+        onStatusChange={onTurnstileStatusChange}
         onTokenChange={(token) =>
           form.setValue("turnstile_token", token, { shouldValidate: true })
         }

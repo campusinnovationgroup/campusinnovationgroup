@@ -103,3 +103,6 @@ ALTER TABLE public.admin_audit_logs
   ADD CONSTRAINT admin_audit_logs_target_type_check CHECK (
     target_type IN ('application', 'followup', 'partner', 'mentor', 'partner_showcase', 'export', 'dashboard', 'auth')
   );
+
+-- 5. Rafraîchissement immédiat du cache PostgREST (évite PGRST204/PGRST205)
+NOTIFY pgrst, 'reload schema';

@@ -24,12 +24,14 @@ function buildCspHeader(nonce: string, request: NextRequest): string {
     "'strict-dynamic'",
     ...(isDev ? ["'unsafe-eval'"] : []),
     "https://challenges.cloudflare.com",
+    "https://*.challenges.cloudflare.com",
     ...(hasPlausible ? ["https://plausible.io"] : []),
   ];
 
   const connectSources = [
     "'self'",
     "https://challenges.cloudflare.com",
+    "https://*.challenges.cloudflare.com",
     ...(hasPlausible ? ["https://plausible.io"] : []),
   ];
 
@@ -40,7 +42,7 @@ function buildCspHeader(nonce: string, request: NextRequest): string {
     "img-src 'self' https: data: blob:",
     "font-src 'self' data:",
     `connect-src ${connectSources.join(" ")}`,
-    "frame-src https://challenges.cloudflare.com",
+    "frame-src https://challenges.cloudflare.com https://*.challenges.cloudflare.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

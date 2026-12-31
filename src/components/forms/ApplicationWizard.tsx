@@ -43,6 +43,12 @@ import {
   RadioGroupField,
 } from "@/components/forms/FormFieldHelpers";
 import { WizardReviewStep } from "@/components/forms/WizardReviewStep";
+import {
+  getTurnstilePreSubmitError,
+  resolveTurnstileSiteKey,
+  TURNSTILE_WAIT_MESSAGE,
+  type TurnstileWidgetStatus,
+} from "@/components/security/TurnstileWidget";
 import { cn } from "@/lib/utils";
 
 const DRAFT_STORAGE_KEY = "cig_application_draft_v2";
@@ -173,6 +179,17 @@ export function ApplicationWizard({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileWidgetStatus>("idle");
+  const hasTurnstileKey = Boolean(resolveTurnstileSiteKey(turnstileSiteKey));
+
+  const handleTurnstileStatusChange = (nextStatus: TurnstileWidgetStatus) => {
+    setTurnstileStatus(nextStatus);
+    if (nextStatus === "ready") {
+      setSubmitError((prev) => (prev === TURNSTILE_WAIT_MESSAGE ? null : prev));
+    }
+  };
 
   const defaultValues = useMemo(
     () => buildDefaultValues(focusFellow),
@@ -442,6 +459,16 @@ export function ApplicationWizard({
 
   const onSubmit = form.handleSubmit(
     async (validData) => {
+      const preSubmitError = getTurnstilePreSubmitError(
+        turnstileSiteKey,
+        turnstileStatus,
+        validData.turnstile_token
+      );
+      if (preSubmitError) {
+        setSubmitError(preSubmitError);
+        return;
+      }
+
       setSubmitError(null);
       setIsSubmitting(true);
       try {
@@ -458,6 +485,10 @@ export function ApplicationWizard({
         };
 
         if (!response.ok || !payload.ok) {
+          if (hasTurnstileKey) {
+            form.setValue("turnstile_token", "");
+            setTurnstileResetKey((prev) => prev + 1);
+          }
           setSubmitError(
             payload.error ||
               "L'envoi n'a pas abouti. Vérifiez vos champs et réessayez."
@@ -479,6 +510,10 @@ export function ApplicationWizard({
         setSubmitSuccess(true);
         router.push("/postuler/confirmation");
       } catch {
+        if (hasTurnstileKey) {
+          form.setValue("turnstile_token", "");
+          setTurnstileResetKey((prev) => prev + 1);
+        }
         setSubmitError(
           "Une erreur réseau est survenue. Vérifiez votre connexion et réessayez."
         );
@@ -1098,6 +1133,8 @@ export function ApplicationWizard({
               onJumpToStepId={jumpToStepId}
               focusFellow={focusFellow}
               turnstileSiteKey={turnstileSiteKey}
+              turnstileResetKey={turnstileResetKey}
+              onTurnstileStatusChange={handleTurnstileStatusChange}
             />
           )}
         </div>

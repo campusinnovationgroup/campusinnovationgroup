@@ -29,7 +29,17 @@ import {
   _clearMemoryRateLimitsForTest,
   checkSubmissionRateLimit,
 } from "@/lib/rate-limit";
-import { verifyTurnstileToken } from "@/lib/turnstile";
+import { NextRequest } from "next/server";
+import { getTurnstileSecretKey, verifyTurnstileToken } from "@/lib/turnstile";
+import {
+  getTurnstilePreSubmitError,
+  resolveTurnstileSiteKey,
+} from "@/components/security/TurnstileWidget";
+import { proxy } from "@/proxy";
+import {
+  getSupabaseServiceConfig,
+  normalizeSupabaseUrl,
+} from "@/lib/supabase/config";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import { CandidateDetailClient } from "@/components/admin/CandidateDetailClient";
 import type { ApplicationRow } from "@/lib/types";
@@ -694,5 +704,154 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
     expect(csv).toContain("Souhaite Fellow");
     expect(csv).toContain("Preuve terrain historique");
     expect(csv).toContain("2026-2027");
+  });
+
+  it("normalise les clés Turnstile entourées de guillemets et refuse en production sans clé secrète", async () => {
+    const savedSecret = process.env.TURNSTILE_SECRET_KEY;
+    const savedPublic = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    try {
+      process.env.TURNSTILE_SECRET_KEY = ' "1x0000000000000000000000000000000AA" ';
+      expect(getTurnstileSecretKey()).toBe("1x0000000000000000000000000000000AA");
+
+      process.env.TURNSTILE_SECRET_KEY = "votre_cle_secrete_turnstile";
+      expect(getTurnstileSecretKey()).toBeNull();
+
+      vi.stubEnv("NODE_ENV", "production");
+      const missingInProd = await verifyTurnstileToken("dummy-token", "198.51.100.10");
+      expect(missingInProd.success).toBe(false);
+
+      expect(resolveTurnstileSiteKey(" '0x4AAAAAAG7iadtwBZIp1GyJ' ")).toBe(
+        "0x4AAAAAAG7iadtwBZIp1GyJ"
+      );
+      expect(
+        getTurnstilePreSubmitError("0x4AAAAAAG7iadtwBZIp1GyJ", "loading", "")
+      ).toContain("encore en cours");
+      expect(
+        getTurnstilePreSubmitError(undefined, "loading", "")
+      ).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+      process.env.TURNSTILE_SECRET_KEY = savedSecret;
+      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = savedPublic;
+    }
+  });
+
+  it("omet remoteip lors de l'appel siteverify et demande un reset en cas de timeout-or-duplicate", async () => {
+    const savedSecret = process.env.TURNSTILE_SECRET_KEY;
+    const savedFetch = global.fetch;
+    process.env.TURNSTILE_SECRET_KEY = "1x0000000000000000000000000000000AA";
+
+    let capturedBody = "";
+    global.fetch = vi.fn(async (_url, init) => {
+      capturedBody = String(init?.body ?? "");
+      return new Response(
+        JSON.stringify({ success: false, "error-codes": ["timeout-or-duplicate"] }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    }) as typeof fetch;
+
+    try {
+      const res = await verifyTurnstileToken("1.used-token", "203.0.113.42");
+      expect(capturedBody).not.toContain("remoteip=");
+      expect(capturedBody).toContain("secret=1x0000000000000000000000000000000AA");
+      expect(capturedBody).toContain("response=1.used-token");
+      expect(res.success).toBe(false);
+      expect(res.shouldReset).toBe(true);
+      expect(res.errorCodes).toEqual(["timeout-or-duplicate"]);
+    } finally {
+      global.fetch = savedFetch;
+      process.env.TURNSTILE_SECRET_KEY = savedSecret;
+    }
+  });
+
+  it("autorise challenges.cloudflare.com et *.challenges.cloudflare.com dans la CSP sans unsafe-eval en production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const req = new NextRequest("https://campusinnovationgroup.vercel.app/postuler", {
+        headers: { "x-forwarded-proto": "https" },
+      });
+      const res = await proxy(req);
+      const csp = res.headers.get("Content-Security-Policy") ?? "";
+      expect(csp).toContain("https://challenges.cloudflare.com");
+      expect(csp).toContain("https://*.challenges.cloudflare.com");
+      expect(csp).not.toContain("'unsafe-eval'");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("normalise les variables Supabase entourées de guillemets et masque les détails DB au client", async () => {
+    const savedUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const savedKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const savedSecret = process.env.TURNSTILE_SECRET_KEY;
+    const savedRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const savedRedisTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+    try {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = ' "https://example.supabase.co/rest/v1/" ';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = " 'sb_secret_test_value' ";
+      expect(normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)).toBe(
+        "https://example.supabase.co"
+      );
+      expect(getSupabaseServiceConfig()).toEqual({
+        url: "https://example.supabase.co",
+        serviceRoleKey: "sb_secret_test_value",
+      });
+
+      vi.resetModules();
+      vi.stubEnv("NODE_ENV", "development");
+      delete process.env.TURNSTILE_SECRET_KEY;
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.doMock("@/lib/supabase/service", () => ({
+        getSupabaseServiceClient: () => ({
+          from: () => ({
+            insert: async () => ({
+              error: {
+                code: "PGRST204",
+                message: "Could not find the 'wants_bootcamp' column of 'applications' in the schema cache",
+              },
+            }),
+          }),
+        }),
+      }));
+
+      const { POST } = await import("@/app/api/applications/route");
+      const req = new Request("http://127.0.0.1:3000/api/applications", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:3000",
+          origin: "http://127.0.0.1:3000",
+          "content-type": "application/json",
+          "x-forwarded-for": "198.51.100.223",
+        },
+        body: JSON.stringify(buildValidApplicationPayload()),
+      });
+      const res = await POST(req);
+      const json = await res.json();
+      expect(res.status).toBe(500);
+      expect(json.error).toBe(
+        "Une erreur est survenue lors de l'enregistrement de votre candidature. Veuillez réessayer."
+      );
+      expect(JSON.stringify(json)).not.toContain("PGRST204");
+      expect(JSON.stringify(json)).not.toContain("wants_bootcamp");
+      expect(errSpy).toHaveBeenCalledWith(
+        "[Applications] Échec insertion Supabase:",
+        expect.objectContaining({
+          code: "PGRST204",
+          target: "wants_bootcamp",
+        })
+      );
+      errSpy.mockRestore();
+      vi.doUnmock("@/lib/supabase/service");
+    } finally {
+      vi.unstubAllEnvs();
+      process.env.NEXT_PUBLIC_SUPABASE_URL = savedUrl;
+      process.env.SUPABASE_SERVICE_ROLE_KEY = savedKey;
+      process.env.TURNSTILE_SECRET_KEY = savedSecret;
+      process.env.UPSTASH_REDIS_REST_URL = savedRedisUrl;
+      process.env.UPSTASH_REDIS_REST_TOKEN = savedRedisTok;
+    }
   });
 });

@@ -105,6 +105,7 @@ export async function POST(request: Request) {
         error:
           turnstile.errorMessage ??
           "La vérification de sécurité n'a pas abouti.",
+        turnstileReset: Boolean(turnstile.shouldReset),
       },
       { status: 400 }
     );
@@ -214,10 +215,24 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true }, { status: 201 });
       }
 
-      console.error(
-        "[Applications] Échec insertion Supabase:",
-        error.code ?? "unknown"
-      );
+      const errMsg = typeof error.message === "string" ? error.message : "";
+      const constraintMatch = errMsg.match(/constraint\s+"([a-zA-Z0-9_]+)"/);
+      const columnMatch =
+        errMsg.match(/'([a-zA-Z0-9_]+)'\s+column/) ??
+        errMsg.match(/column\s+"([a-zA-Z0-9_]+)"/);
+      const safeTarget = constraintMatch?.[1] ?? columnMatch?.[1] ?? null;
+
+      console.error("[Applications] Échec insertion Supabase:", {
+        code: error.code ?? "unknown",
+        target: safeTarget,
+        migrationHint:
+          error.code === "PGRST204" ||
+          error.code === "42703" ||
+          error.code === "23514" ||
+          error.code === "23502"
+            ? "Vérifier l'exécution de supabase/migrations/20261231_short_form_flags.sql sur le projet Supabase actif."
+            : undefined,
+      });
       return NextResponse.json(
         {
           ok: false,

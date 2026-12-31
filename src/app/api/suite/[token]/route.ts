@@ -147,6 +147,7 @@ export async function POST(
         error:
           turnstile.errorMessage ??
           "La vérification de sécurité n'a pas abouti.",
+        turnstileReset: Boolean(turnstile.shouldReset),
       },
       { status: 400 }
     );

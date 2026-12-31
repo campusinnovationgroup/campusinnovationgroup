@@ -26,7 +26,13 @@ import {
   followupRegardSchema,
   step2FellowModuleSchema,
 } from "@/lib/validation";
-import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import {
+  getTurnstilePreSubmitError,
+  resolveTurnstileSiteKey,
+  TURNSTILE_WAIT_MESSAGE,
+  TurnstileWidget,
+  type TurnstileWidgetStatus,
+} from "@/components/security/TurnstileWidget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -166,6 +172,17 @@ export function FollowupWizard({
     done: boolean;
     withdrawn: boolean;
   }>({ done: false, withdrawn: false });
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileWidgetStatus>("idle");
+  const hasTurnstileKey = Boolean(resolveTurnstileSiteKey(turnstileSiteKey));
+
+  const handleTurnstileStatusChange = (nextStatus: TurnstileWidgetStatus) => {
+    setTurnstileStatus(nextStatus);
+    if (nextStatus === "ready") {
+      setSubmitError((prev) => (prev === TURNSTILE_WAIT_MESSAGE ? null : prev));
+    }
+  };
 
   const safeStepIndex = Math.min(stepIndex, steps.length - 1);
   const currentStep = steps[safeStepIndex];
@@ -262,6 +279,16 @@ export function FollowupWizard({
     e.preventDefault();
     if (!validateCurrentStep()) return;
 
+    const preSubmitError = getTurnstilePreSubmitError(
+      turnstileSiteKey,
+      turnstileStatus,
+      state.turnstile_token
+    );
+    if (preSubmitError) {
+      setSubmitError(preSubmitError);
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError(null);
 
@@ -295,6 +322,10 @@ export function FollowupWizard({
       };
 
       if (!response.ok || !resJson.ok) {
+        if (hasTurnstileKey) {
+          setState((prev) => ({ ...prev, turnstile_token: "" }));
+          setTurnstileResetKey((prev) => prev + 1);
+        }
         setSubmitError(
           resJson.error || "Impossible d'enregistrer votre dossier."
         );
@@ -303,6 +334,10 @@ export function FollowupWizard({
 
       setSubmitted({ done: true, withdrawn: Boolean(resJson.withdrawn) });
     } catch {
+      if (hasTurnstileKey) {
+        setState((prev) => ({ ...prev, turnstile_token: "" }));
+        setTurnstileResetKey((prev) => prev + 1);
+      }
       setSubmitError("Erreur réseau lors de l'envoi. Veuillez réessayer.");
     } finally {
       setSubmitting(false);
@@ -833,6 +868,8 @@ export function FollowupWizard({
           <div className="mt-6">
             <TurnstileWidget
               siteKey={turnstileSiteKey}
+              resetKey={turnstileResetKey}
+              onStatusChange={handleTurnstileStatusChange}
               onTokenChange={(t) =>
                 setState((prev) => ({ ...prev, turnstile_token: t }))
               }

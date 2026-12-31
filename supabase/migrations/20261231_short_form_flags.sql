@@ -12,6 +12,7 @@ ALTER TABLE public.applications
 ALTER TABLE public.applications
   ALTER COLUMN gender DROP NOT NULL,
   ALTER COLUMN gender SET DEFAULT '',
+  ALTER COLUMN university SET DEFAULT 'ENEAM',
   ALTER COLUMN academic_year SET DEFAULT '',
   ALTER COLUMN available_all_three_days DROP NOT NULL,
   ALTER COLUMN participation_mode DROP NOT NULL,
@@ -107,3 +108,6 @@ CREATE INDEX IF NOT EXISTS idx_applications_wants_bootcamp
 
 CREATE INDEX IF NOT EXISTS idx_applications_wants_fellow
   ON public.applications (wants_fellow);
+
+-- 6. Rafraîchissement immédiat du cache PostgREST (évite PGRST204)
+NOTIFY pgrst, 'reload schema';

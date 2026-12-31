@@ -13,7 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import {
+  getTurnstilePreSubmitError,
+  resolveTurnstileSiteKey,
+  TURNSTILE_WAIT_MESSAGE,
+  TurnstileWidget,
+  type TurnstileWidgetStatus,
+} from "@/components/security/TurnstileWidget";
 
 interface PrivacyRequestFormProps {
   turnstileSiteKey?: string;
@@ -26,6 +32,17 @@ export function PrivacyRequestForm({
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileStatus, setTurnstileStatus] =
+    useState<TurnstileWidgetStatus>("idle");
+  const hasTurnstileKey = Boolean(resolveTurnstileSiteKey(turnstileSiteKey));
+
+  const handleTurnstileStatusChange = (nextStatus: TurnstileWidgetStatus) => {
+    setTurnstileStatus(nextStatus);
+    if (nextStatus === "ready") {
+      setSubmitError((prev) => (prev === TURNSTILE_WAIT_MESSAGE ? null : prev));
+    }
+  };
 
   const form = useForm<
     PrivacyRequestFormValues,
@@ -73,6 +90,16 @@ export function PrivacyRequestForm({
 
   const onSubmit = form.handleSubmit(
     async (data) => {
+      const preSubmitError = getTurnstilePreSubmitError(
+        turnstileSiteKey,
+        turnstileStatus,
+        data.turnstile_token
+      );
+      if (preSubmitError) {
+        setSubmitError(preSubmitError);
+        return;
+      }
+
       setSubmitError(null);
       setIsSubmitting(true);
 
@@ -88,6 +115,10 @@ export function PrivacyRequestForm({
         };
 
         if (!response.ok || !payload.ok) {
+          if (hasTurnstileKey) {
+            form.setValue("turnstile_token", "");
+            setTurnstileResetKey((prev) => prev + 1);
+          }
           setSubmitError(
             payload.error ??
               "Impossible d'enregistrer votre demande pour le moment."
@@ -96,6 +127,10 @@ export function PrivacyRequestForm({
         }
         setSubmitted(true);
       } catch {
+        if (hasTurnstileKey) {
+          form.setValue("turnstile_token", "");
+          setTurnstileResetKey((prev) => prev + 1);
+        }
         setSubmitError(
           "Erreur réseau lors de l'envoi. Vous pouvez aussi écrire par e-mail."
         );
@@ -223,6 +258,8 @@ export function PrivacyRequestForm({
 
               <TurnstileWidget
                 siteKey={turnstileSiteKey}
+                resetKey={turnstileResetKey}
+                onStatusChange={handleTurnstileStatusChange}
                 onTokenChange={(token) =>
                   form.setValue("turnstile_token", token, {
                     shouldValidate: true,
