@@ -18,8 +18,8 @@ import {
   QUESTION_LABELS,
 } from "@/lib/form-options";
 import type {
-  FullApplicationFormValues,
-  FullApplicationInput,
+  LegacyFullApplicationFormValues,
+  LegacyFullApplicationInput,
 } from "@/lib/validation";
 import {
   CheckboxGroupField,
@@ -29,7 +29,11 @@ import {
 import { Collapsible } from "@/components/ui/Collapsible";
 
 interface StepProps {
-  form: UseFormReturn<FullApplicationFormValues, unknown, FullApplicationInput>;
+  form: UseFormReturn<
+    LegacyFullApplicationFormValues,
+    unknown,
+    LegacyFullApplicationInput
+  >;
 }
 
 export function Step3Experience({ form }: StepProps) {

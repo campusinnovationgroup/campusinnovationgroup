@@ -42,12 +42,16 @@ export default function ApplicationConfirmationPage() {
           <ConfirmationCelebration />
 
           <h1 className="mt-5 font-serif text-[clamp(1.45rem,2.2vw+0.8rem,1.9rem)] font-semibold text-[#2A1650]">
-            Candidature reçue. Réponse au plus tard le{" "}
-            {siteConfig.dates.selectionResultsShortLabel}.
+            Candidature reçue.
           </h1>
-          <p className="mt-3 max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#6B6577]">
-            Un e-mail de confirmation vient d&apos;être envoyé à l&apos;adresse
-            indiquée.
+          <p className="mt-3 max-w-[70ch] text-sm sm:text-base leading-relaxed text-[#2A1650]">
+            Si vous êtes retenu(e), vous recevrez un e-mail avec la suite du
+            dossier. Réponse au plus tard le{" "}
+            <strong>{siteConfig.dates.selectionNotice}</strong>.
+          </p>
+          <p className="mt-2 max-w-[70ch] text-xs sm:text-sm leading-relaxed text-[#6B6577]">
+            Un e-mail de confirmation vient également d&apos;être envoyé à
+            l&apos;adresse indiquée.
           </p>
 
           <div className="mt-5 rounded-[14px] border border-[#E5DFF0] bg-[#FBF9FE] p-5 space-y-2.5">
@@ -70,7 +74,9 @@ export default function ApplicationConfirmationPage() {
               </li>
               <li>
                 <strong className="text-[#2A1650]">
-                  {siteConfig.dates.bootcampDatesLabel} :
+                  {siteConfig.dates.bootcampDatesLabel.charAt(0).toUpperCase() +
+                    siteConfig.dates.bootcampDatesLabel.slice(1)}{" "}
+                  :
                 </strong>{" "}
                 bootcamp à l&apos;ENEAM.
               </li>

@@ -3,6 +3,7 @@ import {
   ADMIN_TAGS,
   APPLICATION_DOMAINS,
   APPLICATION_STATUS_OPTIONS,
+  BOOTCAMP_SKILLS_OPTIONS,
   GENDER_OPTIONS,
   PARTNER_STATUS_OPTIONS,
   PARTNER_SUPPORT_OPTIONS,
@@ -80,7 +81,402 @@ const SKIPPABLE_SECTION_IDS = [
   "section5_6",
 ] as const;
 
-// --- ÉTAPE 1 : Identité académique (obligatoire) ---
+// --- ÉTAPE 1 (Formulaire court) : « Vous » (6 obligatoires + sexe facultatif) ---
+export const step1ShortIdentitySchema = z
+  .object({
+    full_name: singleLineText(
+      2,
+      150,
+      "Veuillez renseigner votre nom et vos prénoms.",
+      "Le nom ne doit pas dépasser 150 caractères."
+    ),
+    email: emailSchema,
+    phone: phoneSchema,
+    faculty: singleLineText(
+      2,
+      150,
+      "Veuillez indiquer votre établissement, école ou faculté.",
+      "Ce champ ne doit pas dépasser 150 caractères."
+    ),
+    field_of_study: singleLineText(
+      2,
+      150,
+      "Veuillez indiquer votre filière de formation.",
+      "Ce champ ne doit pas dépasser 150 caractères."
+    ),
+    study_level: z
+      .string()
+      .refine(
+        (val) => (STUDY_LEVEL_OPTIONS as readonly string[]).includes(val),
+        {
+          message: "Veuillez sélectionner votre niveau d'études.",
+        }
+      ),
+    gender: z
+      .union([z.enum(GENDER_OPTIONS), z.literal("")])
+      .default(""),
+  })
+  .strict();
+
+// --- ÉTAPE 2 (Bootcamp court) : « Votre candidature » ---
+export const step2ShortBootcampBaseSchema = z
+  .object({
+    available_all_three_days: z
+      .string()
+      .refine((v) => v === "Oui" || v === "Non", {
+        message: "Veuillez indiquer votre disponibilité pour les trois jours.",
+      }),
+    participation_mode: z
+      .string()
+      .refine((v) => v === "avec_idee" || v === "sans_idee", {
+        message: "Veuillez choisir votre mode de participation.",
+      }),
+    domains: z
+      .array(z.enum(APPLICATION_DOMAINS))
+      .min(1, "Veuillez sélectionner au moins un domaine d'intérêt.")
+      .max(3, "Vous pouvez sélectionner 3 domaines maximum."),
+    problem_statement: z
+      .string()
+      .trim()
+      .max(400, "La description du problème ne doit pas dépasser 400 caractères.")
+      .default(""),
+    skills_list: z
+      .array(z.enum(BOOTCAMP_SKILLS_OPTIONS))
+      .min(1, "Veuillez sélectionner au moins une compétence.")
+      .max(
+        BOOTCAMP_SKILLS_OPTIONS.length,
+        "Trop de compétences sélectionnées."
+      ),
+    skills_other: z
+      .string()
+      .trim()
+      .max(200, "Ce champ de précision ne doit pas dépasser 200 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    team_status: z
+      .string()
+      .refine((v) => v === "seul" || v === "en_equipe", {
+        message: "Veuillez préciser si vous candidatez seul(e) ou en équipe.",
+      }),
+    team_members_names: z
+      .string()
+      .trim()
+      .max(500, "La liste des membres ne doit pas dépasser 500 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    motivation: z
+      .string()
+      .trim()
+      .min(10, "Expliquez votre motivation en au moins 10 caractères.")
+      .max(300, "Ce champ ne doit pas dépasser 300 caractères."),
+  })
+  .strict();
+
+function validateShortBootcampDetails(
+  data: {
+    participation_mode: string;
+    domains: string[];
+    problem_statement: string;
+    skills_list: string[];
+    skills_other: string;
+    team_status: string;
+    team_members_names: string;
+    available_all_three_days: string;
+    motivation: string;
+  },
+  ctx: z.RefinementCtx,
+  pathPrefix: string[] = []
+) {
+  if (
+    data.available_all_three_days !== "Oui" &&
+    data.available_all_three_days !== "Non"
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "available_all_three_days"],
+      message: "Veuillez indiquer votre disponibilité pour les trois jours.",
+    });
+  }
+  if (
+    data.participation_mode !== "avec_idee" &&
+    data.participation_mode !== "sans_idee"
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "participation_mode"],
+      message: "Veuillez choisir votre mode de participation.",
+    });
+  }
+  if (data.domains.length < 1) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "domains"],
+      message: "Veuillez sélectionner au moins un domaine d'intérêt.",
+    });
+  }
+  if (
+    data.participation_mode === "avec_idee" &&
+    data.problem_statement.trim().length < 10
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "problem_statement"],
+      message: "Décrivez le problème en au moins 10 caractères.",
+    });
+  }
+  if (data.skills_list.length < 1) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "skills_list"],
+      message: "Veuillez sélectionner au moins une compétence.",
+    });
+  }
+  if (
+    data.skills_list.includes("Autres") &&
+    data.skills_other.trim().length < 2
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "skills_other"],
+      message: "Veuillez préciser vos autres compétences.",
+    });
+  }
+  if (data.team_status !== "seul" && data.team_status !== "en_equipe") {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "team_status"],
+      message: "Veuillez préciser si vous candidatez seul(e) ou en équipe.",
+    });
+  }
+  if (
+    data.team_status === "en_equipe" &&
+    data.team_members_names.trim().length < 2
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "team_members_names"],
+      message: "Veuillez indiquer les noms des membres de votre équipe.",
+    });
+  }
+  if (data.motivation.trim().length < 10) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "motivation"],
+      message: "Expliquez votre motivation en au moins 10 caractères.",
+    });
+  }
+}
+
+export const step2ShortBootcampSchema =
+  step2ShortBootcampBaseSchema.superRefine((data, ctx) => {
+    validateShortBootcampDetails(data, ctx);
+  });
+
+// --- MODULE FELLOWS (5 questions exactes sur /postuler?profil=fellow) ---
+export const fellowModuleBaseSchema = z
+  .object({
+    q5_1: z
+      .union([z.enum(Q5_1_WILLINGNESS_OPTIONS), z.literal("")])
+      .default(""),
+    q5_2: z
+      .array(z.enum(Q5_2_CONTRIBUTION_AREAS_OPTIONS))
+      .max(3, "Vous pouvez sélectionner 3 domaines de contribution maximum.")
+      .default([]),
+    q5_2_other: optionalOther300,
+    q5_5: z
+      .union([z.enum(Q5_5_WEEKLY_TIME_OPTIONS), z.literal("")])
+      .default(""),
+    q5_6: z
+      .array(z.enum(Q5_6_ROLES_OPTIONS))
+      .max(2, "Vous pouvez sélectionner 2 rôles maximum.")
+      .default([]),
+    q5_6_other: optionalOther300,
+    q6_3: z
+      .string()
+      .trim()
+      .max(300, "Ce champ ne doit pas dépasser 300 caractères.")
+      .default(""),
+  })
+  .strict();
+
+function validateFellowModuleDetails(
+  data: {
+    q5_1: string;
+    q5_2: string[];
+    q5_2_other: string;
+    q5_5: string;
+    q5_6: string[];
+    q5_6_other: string;
+    q6_3: string;
+  },
+  ctx: z.RefinementCtx,
+  pathPrefix: string[] = []
+) {
+  if (!data.q5_1) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "q5_1"],
+      message: "Veuillez préciser votre engagement.",
+    });
+  }
+  if (data.q5_2.length < 1) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "q5_2"],
+      message: "Veuillez sélectionner au moins un domaine de contribution.",
+    });
+  }
+  if (data.q5_2.includes("Autres") && data.q5_2_other.trim().length < 2) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "q5_2_other"],
+      message: "Veuillez préciser vos autres domaines de contribution.",
+    });
+  }
+  if (!data.q5_5) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "q5_5"],
+      message: "Veuillez indiquer votre temps disponible par semaine.",
+    });
+  }
+  if (data.q5_6.length < 1) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "q5_6"],
+      message: "Veuillez sélectionner au moins un rôle souhaité.",
+    });
+  }
+  if (data.q5_6.includes("Autre") && data.q5_6_other.trim().length < 2) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "q5_6_other"],
+      message: "Veuillez préciser le rôle souhaité.",
+    });
+  }
+  if (data.q6_3.trim().length < 10) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "q6_3"],
+      message:
+        "Décrivez ce que vous aimeriez accomplir avec CIG (min. 10 caractères).",
+    });
+  }
+}
+
+export const step2FellowModuleSchema = fellowModuleBaseSchema.superRefine(
+  (data, ctx) => {
+    validateFellowModuleDetails(data, ctx);
+  }
+);
+
+// --- Schéma global strict du formulaire court (client & serveur) ---
+export const shortApplicationSchema = z
+  .object({
+    ...step1ShortIdentitySchema.shape,
+    entry_profile: z.enum(["bootcamp", "fellow"]).default("bootcamp"),
+    wants_bootcamp: z.boolean(),
+    wants_fellow: z.boolean(),
+    available_all_three_days: z
+      .union([z.enum(["Oui", "Non"]), z.literal("")])
+      .default(""),
+    participation_mode: z
+      .union([z.enum(["avec_idee", "sans_idee"]), z.literal("")])
+      .default(""),
+    domains: z
+      .array(z.enum(APPLICATION_DOMAINS))
+      .max(3, "Vous pouvez sélectionner 3 domaines maximum.")
+      .default([]),
+    problem_statement: z
+      .string()
+      .trim()
+      .max(400, "La description du problème ne doit pas dépasser 400 caractères.")
+      .default(""),
+    skills_list: z
+      .array(z.enum(BOOTCAMP_SKILLS_OPTIONS))
+      .max(
+        BOOTCAMP_SKILLS_OPTIONS.length,
+        "Trop de compétences sélectionnées."
+      )
+      .default([]),
+    skills_other: z
+      .string()
+      .trim()
+      .max(200, "Ce champ de précision ne doit pas dépasser 200 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    team_status: z
+      .union([z.enum(["seul", "en_equipe"]), z.literal("")])
+      .default(""),
+    team_members_names: z
+      .string()
+      .trim()
+      .max(500, "La liste des membres ne doit pas dépasser 500 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    motivation: z
+      .string()
+      .trim()
+      .max(300, "Ce champ ne doit pas dépasser 300 caractères.")
+      .default(""),
+    fellow: fellowModuleBaseSchema.prefault({}),
+    consent_privacy: z.boolean().refine((val) => val === true, {
+      message:
+        "Vous devez accepter la politique de confidentialité pour envoyer votre candidature.",
+    }),
+    consent_second_edition: z.boolean().default(false),
+    honeypot: z.string().max(200).default(""),
+    turnstile_token: z.string().max(4096).default(""),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (!data.wants_bootcamp && !data.wants_fellow) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["wants_bootcamp"],
+        message: "Sélectionnez au moins le bootcamp ou CIG Innovation Fellows.",
+      });
+    }
+
+    if (data.wants_bootcamp) {
+      validateShortBootcampDetails(
+        {
+          available_all_three_days: data.available_all_three_days,
+          participation_mode: data.participation_mode,
+          domains: data.domains,
+          problem_statement: data.problem_statement,
+          skills_list: data.skills_list,
+          skills_other: data.skills_other,
+          team_status: data.team_status,
+          team_members_names: data.team_members_names,
+          motivation: data.motivation,
+        },
+        ctx
+      );
+    }
+
+    const hasAnyFellowAnswer = Boolean(
+      data.fellow.q5_1 ||
+        data.fellow.q5_2.length > 0 ||
+        data.fellow.q5_5 ||
+        data.fellow.q5_6.length > 0 ||
+        data.fellow.q6_3.trim()
+    );
+
+    const requiresFellowQuestions =
+      (!data.wants_bootcamp && data.wants_fellow) ||
+      (data.entry_profile === "fellow" && data.wants_fellow) ||
+      hasAnyFellowAnswer;
+
+    if (requiresFellowQuestions) {
+      validateFellowModuleDetails(data.fellow, ctx, ["fellow"]);
+    }
+  });
+
+export type ShortApplicationFormValues = z.input<typeof shortApplicationSchema>;
+export type ShortApplicationInput = z.output<typeof shortApplicationSchema>;
+
+// --- Conserve la compatibilité des schémas détaillés (utilisés par l'Étape B) ---
 export const step1IdentitySchema = z
   .object({
     full_name: singleLineText(
@@ -131,7 +527,6 @@ export const step1IdentitySchema = z
   })
   .strict();
 
-// --- ÉTAPE 2 : Candidature au bootcamp (obligatoire) ---
 export const step2BaseSchema = z
   .object({
     available_all_three_days: z
@@ -301,8 +696,8 @@ export const finalConsentSchema = z
   })
   .strict();
 
-// Schéma complet strict utilisé côté client et côté serveur (rejet des champs inconnus)
-export const fullApplicationSchema = z
+// Schéma complet historique conservé pour les types de l'Étape B
+export const legacyFullApplicationSchema = z
   .object({
     ...step1IdentitySchema.shape,
     ...step2BaseSchema.shape,
@@ -326,8 +721,12 @@ export const fullApplicationSchema = z
     }
   });
 
-export type FullApplicationFormValues = z.input<typeof fullApplicationSchema>;
-export type FullApplicationInput = z.output<typeof fullApplicationSchema>;
+export type LegacyFullApplicationFormValues = z.input<
+  typeof legacyFullApplicationSchema
+>;
+export type LegacyFullApplicationInput = z.output<
+  typeof legacyFullApplicationSchema
+>;
 
 // --- Formulaire Partenaires ---
 export const partnerInquirySchema = z

@@ -89,10 +89,14 @@ export default async function PostulerPage({ searchParams }: PostulerPageProps) 
                   {siteConfig.hero.eyebrow}
                 </p>
                 <h1 className="font-serif text-[clamp(1.45rem,2.4vw+0.8rem,2rem)] font-semibold text-[#2A1650]">
-                  Postulez au bootcamp.
+                  {focusFellow
+                    ? "Rejoindre CIG Innovation Fellows."
+                    : "Postulez au bootcamp."}
                 </h1>
                 <p className="text-sm text-[#6B6577]">
-                  5 minutes pour les étapes 1 et 2. Le reste est facultatif.
+                  {focusFellow
+                    ? `Candidature courte en 3 étapes à l'ENEAM. Réponse au plus tard le ${siteConfig.dates.selectionResultsShortLabel}.`
+                    : `Candidature courte à l'ENEAM. Réponse au plus tard le ${siteConfig.dates.selectionResultsShortLabel}.`}
                 </p>
               </div>
 

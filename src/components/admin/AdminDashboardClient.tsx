@@ -10,6 +10,7 @@ import {
   STUDY_LEVEL_OPTIONS,
 } from "@/lib/form-options";
 import type { ApplicationRow } from "@/lib/types";
+import { resolveApplicationFlags } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ export function AdminDashboardClient({
   const [fieldFilter, setFieldFilter] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
   const [tagFilter, setTagFilter] = useState("");
+  const [trackFilter, setTrackFilter] = useState("");
   const [sortBy, setSortBy] = useState<
     "recent" | "oldest" | "name" | "status" | "level"
   >("recent");
@@ -63,7 +65,7 @@ export function AdminDashboardClient({
     let fellowCandidates = 0;
 
     for (const app of applications) {
-      for (const dom of app.domains) {
+      for (const dom of app.domains ?? []) {
         byDomain.set(dom, (byDomain.get(dom) ?? 0) + 1);
       }
       byField.set(
@@ -72,10 +74,7 @@ export function AdminDashboardClient({
       );
       byLevel.set(app.study_level, (byLevel.get(app.study_level) ?? 0) + 1);
 
-      if (
-        app.fellow_willingness === "Oui, pleinement" ||
-        app.fellow_willingness === "Oui, selon mes disponibilités"
-      ) {
+      if (resolveApplicationFlags(app).wantsFellow) {
         fellowCandidates += 1;
       }
     }
@@ -97,11 +96,17 @@ export function AdminDashboardClient({
     const q = search.trim().toLowerCase();
 
     const list = applications.filter((app) => {
+      const flags = resolveApplicationFlags(app);
       if (statusFilter && app.status !== statusFilter) return false;
-      if (domainFilter && !app.domains.includes(domainFilter)) return false;
+      if (domainFilter && !(app.domains ?? []).includes(domainFilter))
+        return false;
       if (fieldFilter && app.field_of_study !== fieldFilter) return false;
       if (levelFilter && app.study_level !== levelFilter) return false;
-      if (tagFilter && !app.admin_tags.includes(tagFilter as never))
+      if (tagFilter && !(app.admin_tags ?? []).includes(tagFilter as never))
+        return false;
+      if (trackFilter === "bootcamp" && !flags.wantsBootcamp) return false;
+      if (trackFilter === "fellow" && !flags.wantsFellow) return false;
+      if (trackFilter === "mixte" && !(flags.wantsBootcamp && flags.wantsFellow))
         return false;
 
       if (q) {
@@ -110,7 +115,7 @@ export function AdminDashboardClient({
           app.email,
           app.field_of_study,
           app.faculty,
-          app.problem_statement,
+          app.problem_statement ?? "",
         ]
           .join(" ")
           .toLowerCase();
@@ -143,6 +148,7 @@ export function AdminDashboardClient({
     fieldFilter,
     levelFilter,
     tagFilter,
+    trackFilter,
     sortBy,
   ]);
 
@@ -152,6 +158,7 @@ export function AdminDashboardClient({
     fieldFilter,
     levelFilter,
     tagFilter,
+    trackFilter,
   ].filter(Boolean).length;
 
   const exportParams = new URLSearchParams();
@@ -159,6 +166,7 @@ export function AdminDashboardClient({
   if (domainFilter) exportParams.set("domain", domainFilter);
   if (levelFilter) exportParams.set("study_level", levelFilter);
   if (tagFilter) exportParams.set("tag", tagFilter);
+  if (trackFilter) exportParams.set("track", trackFilter);
   if (search.trim()) exportParams.set("search", search.trim());
   const exportUrl = `/api/admin/export${exportParams.toString() ? `?${exportParams.toString()}` : ""}`;
 
@@ -428,6 +436,18 @@ export function AdminDashboardClient({
               ))}
             </select>
 
+            <select
+              aria-label="Filtrer par parcours"
+              value={trackFilter}
+              onChange={(e) => setTrackFilter(e.target.value)}
+              className="min-h-[44px] h-11 w-full sm:w-auto rounded-[12px] border border-[#D9D1E8] bg-white px-3 text-base text-[#2A1650]"
+            >
+              <option value="">Tous les parcours</option>
+              <option value="bootcamp">Bootcamp</option>
+              <option value="fellow">Fellows</option>
+              <option value="mixte">Bootcamp + Fellow</option>
+            </select>
+
             {(search || activeFiltersCount > 0) && (
               <button
                 type="button"
@@ -438,6 +458,7 @@ export function AdminDashboardClient({
                   setFieldFilter("");
                   setLevelFilter("");
                   setTagFilter("");
+                  setTrackFilter("");
                 }}
                 className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
               >
@@ -460,6 +481,7 @@ export function AdminDashboardClient({
             {filteredApplications.map((app) => {
               const statusMeta =
                 STATUS_BADGE_MAP[app.status] ?? STATUS_BADGE_MAP.nouvelle;
+              const flags = resolveApplicationFlags(app);
               return (
                 <article
                   key={app.id}
@@ -479,6 +501,11 @@ export function AdminDashboardClient({
                     </Badge>
                   </div>
 
+                  <div className="flex flex-wrap gap-1.5">
+                    {flags.wantsBootcamp && <Badge variant="purple">Bootcamp</Badge>}
+                    {flags.wantsFellow && <Badge variant="gold">Fellow</Badge>}
+                  </div>
+
                   <p className="text-sm text-[#2A1650] break-words">
                     {app.field_of_study} ·{" "}
                     <span className="text-[#6B6577]">
@@ -487,10 +514,10 @@ export function AdminDashboardClient({
                   </p>
 
                   <p className="text-xs text-[#6B6577] line-clamp-2 break-words">
-                    {app.domains.join(", ")}
+                    {(app.domains ?? []).join(", ") || "Fellows uniquement"}
                   </p>
 
-                  {app.admin_tags.length > 0 && (
+                  {(app.admin_tags ?? []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {app.admin_tags.map((tag) => (
                         <Badge key={tag} variant="neutral">
@@ -522,6 +549,7 @@ export function AdminDashboardClient({
                 <thead className="border-b border-[#EFEAF7] bg-[#FBF9FE] text-xs uppercase tracking-wider text-[#6B6577]">
                   <tr>
                     <th className="px-4 py-3.5">Candidat</th>
+                    <th className="px-4 py-3.5">Parcours</th>
                     <th className="px-4 py-3.5">Formation</th>
                     <th className="px-4 py-3.5">Domaines</th>
                     <th className="px-4 py-3.5">Statut &amp; Étiquettes</th>
@@ -533,6 +561,7 @@ export function AdminDashboardClient({
                   {filteredApplications.map((app) => {
                     const statusMeta =
                       STATUS_BADGE_MAP[app.status] ?? STATUS_BADGE_MAP.nouvelle;
+                    const flags = resolveApplicationFlags(app);
                     return (
                       <tr key={app.id} className="hover:bg-[#FBF9FE]">
                         <td className="px-4 py-3.5 align-top">
@@ -544,6 +573,16 @@ export function AdminDashboardClient({
                           </p>
                         </td>
                         <td className="px-4 py-3.5 align-top">
+                          <div className="flex flex-wrap gap-1">
+                            {flags.wantsBootcamp && (
+                              <Badge variant="purple">Bootcamp</Badge>
+                            )}
+                            {flags.wantsFellow && (
+                              <Badge variant="gold">Fellow</Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 align-top">
                           <p className="text-[#2A1650]">{app.field_of_study}</p>
                           <p className="text-xs text-[#6B6577]">
                             {app.faculty} · {app.study_level}
@@ -551,7 +590,7 @@ export function AdminDashboardClient({
                         </td>
                         <td className="px-4 py-3.5 align-top max-w-xs">
                           <p className="text-xs text-[#2A1650] line-clamp-2">
-                            {app.domains.join(", ")}
+                            {(app.domains ?? []).join(", ") || "—"}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 align-top">
@@ -559,7 +598,7 @@ export function AdminDashboardClient({
                             <Badge variant={statusMeta.variant}>
                               {statusMeta.label}
                             </Badge>
-                            {app.admin_tags.map((tag) => (
+                            {(app.admin_tags ?? []).map((tag) => (
                               <Badge key={tag} variant="neutral">
                                 {tag}
                               </Badge>

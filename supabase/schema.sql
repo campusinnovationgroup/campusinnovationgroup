@@ -42,29 +42,43 @@ CREATE TABLE IF NOT EXISTS public.applications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
+  -- Parcours demandés
+  wants_bootcamp BOOLEAN NOT NULL DEFAULT true,
+  wants_fellow BOOLEAN NOT NULL DEFAULT false,
+
   -- Section 1 : Identité académique (obligatoire)
   full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) BETWEEN 2 AND 150),
-  gender TEXT NOT NULL CHECK (gender IN ('Femme', 'Homme', 'Préfère ne pas préciser')),
+  gender TEXT DEFAULT '' CHECK (
+    gender IS NULL OR gender = '' OR gender IN ('Femme', 'Homme', 'Préfère ne pas préciser')
+  ),
   email TEXT NOT NULL CHECK (char_length(trim(email)) BETWEEN 5 AND 254),
   email_normalized TEXT GENERATED ALWAYS AS (lower(trim(email))) STORED,
   phone TEXT NOT NULL CHECK (char_length(trim(phone)) BETWEEN 8 AND 30),
-  university TEXT NOT NULL CHECK (char_length(trim(university)) BETWEEN 2 AND 150),
+  university TEXT NOT NULL DEFAULT 'ENEAM' CHECK (char_length(trim(university)) BETWEEN 2 AND 150),
   faculty TEXT NOT NULL CHECK (char_length(trim(faculty)) BETWEEN 2 AND 150),
   field_of_study TEXT NOT NULL CHECK (char_length(trim(field_of_study)) BETWEEN 2 AND 150),
   study_level TEXT NOT NULL CHECK (char_length(trim(study_level)) BETWEEN 2 AND 80),
-  academic_year TEXT NOT NULL CHECK (char_length(trim(academic_year)) BETWEEN 4 AND 30),
+  academic_year TEXT NOT NULL DEFAULT '' CHECK (char_length(academic_year) <= 30),
 
-  -- Étape 2 : Candidature au bootcamp (obligatoire)
-  available_all_three_days BOOLEAN NOT NULL,
-  participation_mode TEXT NOT NULL CHECK (participation_mode IN ('avec_idee', 'sans_idee')),
-  domains TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(domains) BETWEEN 1 AND 8),
-  problem_statement TEXT NOT NULL CHECK (char_length(trim(problem_statement)) BETWEEN 10 AND 600),
-  problem_evidence TEXT NOT NULL CHECK (char_length(trim(problem_evidence)) BETWEEN 10 AND 1000),
+  -- Étape 2 : Candidature au bootcamp (obligatoire si wants_bootcamp)
+  available_all_three_days BOOLEAN,
+  participation_mode TEXT CHECK (
+    participation_mode IS NULL OR participation_mode = '' OR participation_mode IN ('avec_idee', 'sans_idee')
+  ),
+  domains TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(domains) BETWEEN 0 AND 8),
+  problem_statement TEXT NOT NULL DEFAULT '' CHECK (char_length(problem_statement) <= 600),
+  problem_evidence TEXT DEFAULT '' CHECK (problem_evidence IS NULL OR char_length(problem_evidence) <= 1000),
   solution_idea TEXT DEFAULT '' CHECK (char_length(solution_idea) <= 1000),
-  skills TEXT NOT NULL CHECK (char_length(trim(skills)) BETWEEN 2 AND 1000),
-  motivation TEXT NOT NULL CHECK (char_length(trim(motivation)) BETWEEN 10 AND 1000),
-  team_status TEXT NOT NULL CHECK (team_status IN ('seul', 'en_equipe')),
+  skills TEXT NOT NULL DEFAULT '' CHECK (char_length(skills) <= 1000),
+  skills_list TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(skills_list) <= 12),
+  skills_other TEXT NOT NULL DEFAULT '' CHECK (char_length(skills_other) <= 200),
+  motivation TEXT NOT NULL DEFAULT '' CHECK (char_length(motivation) <= 1000),
+  team_status TEXT DEFAULT '' CHECK (
+    team_status IS NULL OR team_status = '' OR team_status IN ('seul', 'en_equipe')
+  ),
   team_members_names TEXT DEFAULT '' CHECK (char_length(team_members_names) <= 500),
+
+  CONSTRAINT applications_wants_at_least_one_check CHECK (wants_bootcamp OR wants_fellow),
 
   -- Étapes 3 à 6 (Sections 2 à 6, facultatives, stockées en JSONB structuré)
   section2_experience JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -95,6 +109,8 @@ CREATE TABLE IF NOT EXISTS public.applications (
 
 CREATE INDEX IF NOT EXISTS idx_applications_created_at ON public.applications (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_applications_status ON public.applications (status);
+CREATE INDEX IF NOT EXISTS idx_applications_wants_bootcamp ON public.applications (wants_bootcamp);
+CREATE INDEX IF NOT EXISTS idx_applications_wants_fellow ON public.applications (wants_fellow);
 CREATE INDEX IF NOT EXISTS idx_applications_faculty ON public.applications (faculty);
 CREATE INDEX IF NOT EXISTS idx_applications_study_level ON public.applications (study_level);
 CREATE INDEX IF NOT EXISTS idx_applications_domains ON public.applications USING GIN (domains);

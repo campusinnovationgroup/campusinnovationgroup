@@ -10,6 +10,7 @@ interface FieldWrapperProps {
   id: string;
   label: string;
   required?: boolean;
+  description?: string;
   hint?: string;
   error?: string;
   charCount?: { current: number; max: number };
@@ -20,6 +21,7 @@ export function FieldWrapper({
   id,
   label,
   required,
+  description,
   hint,
   error,
   charCount,
@@ -73,6 +75,9 @@ export function FieldWrapper({
           </span>
         )}
       </div>
+      {description && (
+        <p className="text-xs leading-relaxed text-[#6B6577]">{description}</p>
+      )}
       {hint && hintOpen && (
         <p
           id={helpId}
@@ -174,6 +179,7 @@ interface CheckboxGroupFieldProps {
   label: string;
   required?: boolean;
   hint?: string;
+  maxSelections?: number;
   options: readonly string[];
   values: string[];
   onChange: (nextValues: string[]) => void;
@@ -185,53 +191,73 @@ export function CheckboxGroupField({
   label,
   required,
   hint,
+  maxSelections,
   options,
   values,
   onChange,
   error,
 }: CheckboxGroupFieldProps) {
+  const limitReached =
+    typeof maxSelections === "number" && values.length >= maxSelections;
+
   const toggleOption = (option: string) => {
     if (values.includes(option)) {
       onChange(values.filter((item) => item !== option));
-    } else {
+    } else if (!limitReached) {
       onChange([...values, option]);
     }
   };
 
   return (
     <fieldset className="min-w-0 space-y-2.5">
-      <legend className="text-sm font-medium text-[#2A1650] leading-snug">
-        {label}
-        {required ? (
-          <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
-            *
-          </span>
-        ) : (
-          <span className="ml-1.5 text-xs font-normal text-[#6B6577]">
-            (facultatif — plusieurs réponses possibles)
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <legend className="text-sm font-medium text-[#2A1650] leading-snug">
+          {label}
+          {required ? (
+            <span className="ml-1 text-[#B91C1C]" aria-hidden="true">
+              *
+            </span>
+          ) : (
+            <span className="ml-1.5 text-xs font-normal text-[#6B6577]">
+              (facultatif — plusieurs réponses possibles)
+            </span>
+          )}
+        </legend>
+        {typeof maxSelections === "number" && (
+          <span
+            className={cn(
+              "text-xs tabular-nums shrink-0",
+              limitReached ? "font-semibold text-[#6F42B8]" : "text-[#6B6577]"
+            )}
+          >
+            {values.length}/{maxSelections} max
           </span>
         )}
-      </legend>
+      </div>
       {hint && <p className="text-xs text-[#6B6577]">{hint}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {options.map((option) => {
           const checked = values.includes(option);
+          const disabled = !checked && limitReached;
           const id = `${name}-${option.replace(/[^a-zA-Z0-9]/g, "_")}`;
           return (
             <label
               key={option}
               htmlFor={id}
               className={cn(
-                "flex min-h-[48px] min-w-0 items-start gap-3 rounded-[12px] border px-3.5 py-3 text-sm sm:text-[15px] cursor-pointer transition-colors",
-                checked
-                  ? "border-[#6F42B8] bg-[#F6F4FA] text-[#2A1650]"
-                  : "border-[#E1D8F0] bg-white text-[#2A1650] hover:border-[#6F42B8]/50"
+                "flex min-h-[48px] min-w-0 items-start gap-3 rounded-[12px] border px-3.5 py-3 text-sm sm:text-[15px] transition-colors",
+                disabled
+                  ? "border-[#EFEAF7] bg-[#FAF8FC] text-[#8E879A] cursor-not-allowed opacity-70"
+                  : checked
+                    ? "border-[#6F42B8] bg-[#F6F4FA] text-[#2A1650] cursor-pointer"
+                    : "border-[#E1D8F0] bg-white text-[#2A1650] hover:border-[#6F42B8]/50 cursor-pointer"
               )}
             >
               <Checkbox
                 id={id}
                 checked={checked}
+                disabled={disabled}
                 onCheckedChange={() => toggleOption(option)}
                 className="mt-0.5"
               />

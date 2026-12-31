@@ -8,9 +8,9 @@ import {
   adminLoginSchema,
   adminMentorSchema,
   adminPartnerShowcaseSchema,
-  fullApplicationSchema,
   partnerInquirySchema,
   privacyRequestSchema,
+  shortApplicationSchema,
 } from "@/lib/validation";
 import {
   buildStrictCorsHeaders,
@@ -24,7 +24,7 @@ import {
   renderDecisionEmailHtml,
   sanitizeEmailHeaderValue,
 } from "@/lib/email";
-import { sanitizeCsvCell } from "@/lib/csv";
+import { buildApplicationsCsv, sanitizeCsvCell } from "@/lib/csv";
 import {
   _clearMemoryRateLimitsForTest,
   checkSubmissionRateLimit,
@@ -43,34 +43,37 @@ vi.mock("next/navigation", () => ({
 function buildValidApplicationPayload(overrides: Record<string, unknown> = {}) {
   return {
     full_name: "Ahouansou Kossi Jean-Marc",
-    gender: "Homme",
     email: "kossi.ahouansou@example.bj",
     phone: "+229 01 56 72 22 57",
-    university: "Université d'Abomey-Calavi (UAC)",
     faculty: "ENEAM",
     field_of_study: "Gestion financière",
     study_level: "Licence 3",
-    academic_year: "2026-2027",
+    gender: "",
+    entry_profile: "bootcamp",
+    wants_bootcamp: true,
+    wants_fellow: false,
     available_all_three_days: "Oui",
     participation_mode: "avec_idee",
     domains: ["Santé"],
     problem_statement:
       "Les cliniques rurales perdent des dossiers médicaux papier faute d'outil simple.",
-    problem_evidence:
-      "Enquête terrain menée auprès de 12 centres de santé communaux au Bénin.",
-    solution_idea: "Carnet numérique léger consultable hors ligne.",
-    skills: "Analyse, enquêtes terrain, coordination.",
-    motivation:
-      "Je souhaite structurer ce projet avec des mentors expérimentés.",
+    skills_list: ["Coordination & gestion de projet"],
+    skills_other: "",
     team_status: "seul",
     team_members_names: "",
-    section2: {},
-    section3: {},
-    section4: {},
-    section5_6: {},
+    motivation:
+      "Je souhaite structurer ce projet avec des mentors expérimentés.",
+    fellow: {
+      q5_1: "",
+      q5_2: [],
+      q5_2_other: "",
+      q5_5: "",
+      q5_6: [],
+      q5_6_other: "",
+      q6_3: "",
+    },
     consent_privacy: true,
     consent_second_edition: false,
-    skipped_sections: ["section2"],
     honeypot: "",
     turnstile_token: "",
     ...overrides,
@@ -79,7 +82,7 @@ function buildValidApplicationPayload(overrides: Record<string, unknown> = {}) {
 
 describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => {
   it("rejette tout champ inconnu (.strict()) contre l'affectation de masse", () => {
-    const appWithInjectedStatus = fullApplicationSchema.safeParse(
+    const appWithInjectedStatus = shortApplicationSchema.safeParse(
       buildValidApplicationPayload({ status: "retenue", role: "admin" })
     );
     expect(appWithInjectedStatus.success).toBe(false);
@@ -171,7 +174,7 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
   });
 
   it("rejette l'injection de retour à la ligne et de destinataires multiples dans les e-mails", () => {
-    const badApp = fullApplicationSchema.safeParse(
+    const badApp = shortApplicationSchema.safeParse(
       buildValidApplicationPayload({
         full_name: "Jean\r\nBcc: attacker@evil.example",
       })
@@ -457,6 +460,7 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
     expect(confirmHtml).toContain("#2A1650");
     expect(confirmHtml).toContain("#6F42B8");
     expect(confirmHtml).toContain("#B8862D");
+    expect(confirmHtml).toContain("Si vous êtes retenu(e), vous recevrez un e-mail avec la suite du dossier.");
     expect(confirmHtml).not.toMatch(/\b(Mario|Mitchoagan|Dahlia|Adjibi|FCFA|XOF|argent|montant|bourse|dotation)\b/i);
 
     const decisionHtml = renderDecisionEmailHtml({
@@ -467,5 +471,228 @@ describe("Audit sécurité : validation stricte, CSRF, CORS, XSS et CSV", () => 
     expect(decisionHtml).not.toContain("<img src=x");
     expect(decisionHtml).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(decisionHtml).toContain("Candidature retenue");
+  });
+
+  it("enregistre candidatures minimale, Fellow et mixte via POST /api/applications et bloque attaques & rate limit (429)", async () => {
+    vi.resetModules();
+    const savedSecret = process.env.TURNSTILE_SECRET_KEY;
+    const savedRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const savedRedisTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const savedResend = process.env.RESEND_API_KEY;
+    const savedBrevo = process.env.BREVO_API_KEY;
+    vi.stubEnv("NODE_ENV", "development");
+    delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.RESEND_API_KEY;
+    delete process.env.BREVO_API_KEY;
+    _clearMemoryRateLimitsForTest();
+
+    const insertedRows: Record<string, unknown>[] = [];
+    vi.doMock("@/lib/supabase/service", () => ({
+      getSupabaseServiceClient: () => ({
+        from: () => ({
+          insert: async (payload: Record<string, unknown>) => {
+            insertedRows.push(payload);
+            return { error: null };
+          },
+        }),
+      }),
+    }));
+
+    const { POST } = await import("@/app/api/applications/route");
+    const postJson = async (body: unknown, ip = "198.51.100.50") =>
+      POST(
+        new Request("http://127.0.0.1:3000/api/applications", {
+          method: "POST",
+          headers: {
+            host: "127.0.0.1:3000",
+            origin: "http://127.0.0.1:3000",
+            "content-type": "application/json",
+            "x-forwarded-for": ip,
+          },
+          body: JSON.stringify(body),
+        })
+      );
+
+    // 1) Attaque champ inconnu -> 400
+    const badExtra = await postJson(
+      buildValidApplicationPayload({ status: "retenue" })
+    );
+    expect(badExtra.status).toBe(400);
+
+    // 2) Attaque 4 domaines au lieu de 3 -> 400
+    const bad4Domains = await postJson(
+      buildValidApplicationPayload({
+        domains: ["Santé", "Agriculture", "Droit", "Éducation"],
+      })
+    );
+    expect(bad4Domains.status).toBe(400);
+
+    // 3) Attaque texte trop long (> 400 problème / > 300 motivation) -> 400
+    const badTooLong = await postJson(
+      buildValidApplicationPayload({
+        problem_statement: "p".repeat(401),
+        motivation: "m".repeat(301),
+      })
+    );
+    expect(badTooLong.status).toBe(400);
+
+    // 4) Candidature minimale bootcamp sans idée (IP distincte pour isoler rate-limit)
+    const minRes = await postJson(
+      buildValidApplicationPayload({
+        participation_mode: "sans_idee",
+        problem_statement: "",
+      }),
+      "198.51.100.51"
+    );
+    expect(minRes.status).toBe(201);
+    expect(insertedRows[0]).toMatchObject({
+      university: "ENEAM",
+      wants_bootcamp: true,
+      wants_fellow: false,
+      participation_mode: "sans_idee",
+    });
+
+    // 5) Candidature Fellow seule
+    const fellowRes = await postJson(
+      {
+        full_name: "Nadège Fellow",
+        email: "fellow@example.bj",
+        phone: "+229 01 56 72 22 60",
+        faculty: "ENEAM",
+        field_of_study: "Statistiques",
+        study_level: "Master 1",
+        gender: "",
+        entry_profile: "fellow",
+        wants_bootcamp: false,
+        wants_fellow: true,
+        fellow: {
+          q5_1: "Oui, pleinement",
+          q5_2: ["Organisation d'activités et de bootcamps"],
+          q5_5: "Entre 2 et 5 heures",
+          q5_6: ["Membre de l'équipe d'organisation"],
+          q6_3: "Développer une communauté d'innovation étudiante active à l'ENEAM.",
+        },
+        consent_privacy: true,
+        consent_second_edition: false,
+        honeypot: "",
+        turnstile_token: "",
+      },
+      "198.51.100.52"
+    );
+    expect(fellowRes.status).toBe(201);
+    expect(insertedRows[1]).toMatchObject({
+      university: "ENEAM",
+      wants_bootcamp: false,
+      wants_fellow: true,
+    });
+
+    // 6) Candidature mixte avec payload XSS -> stockée échappée à l'affichage / neutralisée en CSV
+    const mixedRes = await postJson(
+      buildValidApplicationPayload({
+        full_name: "Candidat Mixte <script>alert(1)</script>",
+        email: "mixte@example.bj",
+        wants_fellow: true,
+        problem_statement: "=CMD('calc') Les dossiers médicaux s'égarent.",
+      }),
+      "198.51.100.53"
+    );
+    expect(mixedRes.status).toBe(201);
+    expect(insertedRows[2]).toMatchObject({
+      wants_bootcamp: true,
+      wants_fellow: true,
+    });
+
+    // 7) Limitation de débit (6e requête de la même IP -> 429 + Retry-After)
+    const spamIp = "198.51.100.99";
+    for (let i = 0; i < 5; i++) {
+      const okRes = await postJson(
+        buildValidApplicationPayload({ email: `spam${i}@example.bj` }),
+        spamIp
+      );
+      expect(okRes.status).toBe(201);
+    }
+    const blocked429 = await postJson(
+      buildValidApplicationPayload({ email: "spam6@example.bj" }),
+      spamIp
+    );
+    expect(blocked429.status).toBe(429);
+    expect(blocked429.headers.get("Retry-After")).toBeTruthy();
+
+    vi.doUnmock("@/lib/supabase/service");
+    vi.unstubAllEnvs();
+    process.env.TURNSTILE_SECRET_KEY = savedSecret;
+    process.env.UPSTASH_REDIS_REST_URL = savedRedisUrl;
+    process.env.UPSTASH_REDIS_REST_TOKEN = savedRedisTok;
+    process.env.RESEND_API_KEY = savedResend;
+    process.env.BREVO_API_KEY = savedBrevo;
+    _clearMemoryRateLimitsForTest();
+  });
+
+  it("conserve l'affichage /admin et l'export CSV des anciennes candidatures sans wants_bootcamp/wants_fellow", () => {
+    const legacyRow: ApplicationRow = {
+      id: "00000000-0000-4000-8000-000000000077",
+      created_at: "2026-12-20T10:00:00.000Z",
+      updated_at: "2026-12-20T10:00:00.000Z",
+      full_name: "Ancien Candidat Pilote",
+      gender: "Femme",
+      email: "ancien@example.bj",
+      phone: "+229 01 56 72 22 57",
+      university: "Université d'Abomey-Calavi (UAC)",
+      faculty: "ENEAM",
+      field_of_study: "Assurances",
+      study_level: "Licence 2",
+      academic_year: "2026-2027",
+      available_all_three_days: true,
+      participation_mode: "avec_idee",
+      domains: ["Gestion & Finance (gestion d'entreprise, gestion des risques, fintech)"],
+      problem_statement: "Ancien problème documenté",
+      problem_evidence: "Preuve terrain historique",
+      solution_idea: "Ancienne idée de solution",
+      skills: "Anciennes compétences texte libre",
+      motivation: "Ancienne motivation",
+      team_status: "seul",
+      team_members_names: "",
+      section2_experience: { q2_1: "Oui", q2_2: "Ancien projet détaillé" },
+      section3_diagnostic: { q3_1: "Diagnostic historique" },
+      section4_vision: { q4_2: "Vision historique" },
+      section5_fellows: { q5_1: "Oui, pleinement" },
+      section6_ambition: { q6_4: "Motivation historique" },
+      skipped_sections: [],
+      fellow_willingness: "Oui, pleinement",
+      consent_privacy: true,
+      consent_second_edition: true,
+      consent_at: "2026-12-20T10:00:00.000Z",
+      status: "nouvelle",
+      admin_tags: [],
+      internal_notes: "Note interne historique",
+    };
+
+    const dashHtml = renderToStaticMarkup(
+      React.createElement(AdminDashboardClient, {
+        applications: [legacyRow],
+        partnerCount: 1,
+      })
+    );
+    const detailHtml = renderToStaticMarkup(
+      React.createElement(CandidateDetailClient, {
+        application: legacyRow,
+        emailLogs: [],
+      })
+    );
+    const csv = buildApplicationsCsv([legacyRow]);
+
+    expect(dashHtml).toContain("Ancien Candidat Pilote");
+    expect(dashHtml).toContain("Bootcamp");
+    expect(dashHtml).toContain("Fellow");
+    expect(detailHtml).toContain("Preuve terrain historique");
+    expect(detailHtml).toContain("Ancienne idée de solution");
+    expect(detailHtml).toContain("2026-2027");
+    expect(detailHtml).toContain("Ancien projet détaillé");
+    expect(csv).toContain("Souhaite bootcamp");
+    expect(csv).toContain("Souhaite Fellow");
+    expect(csv).toContain("Preuve terrain historique");
+    expect(csv).toContain("2026-2027");
   });
 });

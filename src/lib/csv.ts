@@ -1,4 +1,5 @@
 import type { ApplicationRow } from "@/lib/types";
+import { resolveApplicationFlags } from "@/lib/utils";
 
 /**
  * Échappe une valeur CSV en prévenant l'injection de formules Excel/LibreOffice (=, +, -, @, tab, CR).
@@ -26,6 +27,8 @@ export function buildApplicationsCsv(rows: ApplicationRow[]): string {
     "ID",
     "Date de candidature",
     "Statut",
+    "Souhaite bootcamp",
+    "Souhaite Fellow",
     "Étiquettes",
     "Nom et prénoms",
     "Sexe",
@@ -94,30 +97,46 @@ export function buildApplicationsCsv(rows: ApplicationRow[]): string {
     const s4 = row.section4_vision ?? {};
     const s5 = row.section5_fellows ?? {};
     const s6 = row.section6_ambition ?? {};
+    const flags = resolveApplicationFlags(row);
 
     const cells = [
       row.id,
       row.created_at,
       row.status,
+      flags.wantsBootcamp ? "Oui" : "Non",
+      flags.wantsFellow ? "Oui" : "Non",
       row.admin_tags,
       row.full_name,
-      row.gender,
+      row.gender ?? "",
       row.email,
       row.phone,
       row.university,
       row.faculty,
       row.field_of_study,
       row.study_level,
-      row.academic_year,
-      row.available_all_three_days ? "Oui" : "Non",
-      row.participation_mode === "avec_idee" ? "Avec idée" : "Sans idée précise",
-      row.domains,
-      row.problem_statement,
-      row.problem_evidence,
-      row.solution_idea,
-      row.skills,
-      row.motivation,
-      row.team_status === "en_equipe" ? "En équipe" : "Seul(e)",
+      row.academic_year ?? "",
+      row.available_all_three_days === null ||
+      row.available_all_three_days === undefined
+        ? ""
+        : row.available_all_three_days
+          ? "Oui"
+          : "Non",
+      row.participation_mode === "avec_idee"
+        ? "Avec idée"
+        : row.participation_mode === "sans_idee"
+          ? "Sans idée précise"
+          : "",
+      row.domains ?? [],
+      row.problem_statement ?? "",
+      row.problem_evidence ?? "",
+      row.solution_idea ?? "",
+      row.skills ?? "",
+      row.motivation ?? "",
+      row.team_status === "en_equipe"
+        ? "En équipe"
+        : row.team_status === "seul"
+          ? "Seul(e)"
+          : "",
       row.team_members_names,
       s2.q2_1,
       s2.q2_2,

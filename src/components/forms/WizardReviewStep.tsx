@@ -6,21 +6,21 @@ import type { UseFormReturn } from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 import type {
-  FullApplicationFormValues,
-  FullApplicationInput,
+  ShortApplicationFormValues,
+  ShortApplicationInput,
 } from "@/lib/validation";
 
 interface WizardReviewStepProps {
-  form: UseFormReturn<FullApplicationFormValues, unknown, FullApplicationInput>;
-  onJumpToStep: (stepIndex: number) => void;
-  skippedSteps: string[];
+  form: UseFormReturn<ShortApplicationFormValues, unknown, ShortApplicationInput>;
+  onJumpToStepId: (stepId: "identity" | "bootcamp" | "fellow") => void;
+  focusFellow: boolean;
   turnstileSiteKey?: string;
 }
 
 export function WizardReviewStep({
   form,
-  onJumpToStep,
-  skippedSteps,
+  onJumpToStepId,
+  focusFellow,
   turnstileSiteKey,
 }: WizardReviewStepProps) {
   const values = form.watch();
@@ -29,19 +29,19 @@ export function WizardReviewStep({
   return (
     <div className="space-y-6">
       <p className="text-sm text-[#6B6577]">
-        Relisez les éléments essentiels de votre candidature avant de la
-        transmettre. Vous pouvez modifier n&apos;importe quelle étape.
+        Relisez vos informations avant d&apos;envoyer votre candidature. Vous
+        pouvez modifier chaque étape en un clic.
       </p>
 
       <div className="space-y-4">
         <div className="rounded-[14px] border border-[#E5DFF0] bg-[#FBF9FE] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-serif text-base font-semibold text-[#2A1650]">
-              1. Identité académique
+              1. Vous
             </h3>
             <button
               type="button"
-              onClick={() => onJumpToStep(0)}
+              onClick={() => onJumpToStepId("identity")}
               className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
             >
               Modifier
@@ -63,98 +63,140 @@ export function WizardReviewStep({
             <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">Établissement</dt>
               <dd className="break-words font-medium text-[#2A1650]">
-                {values.faculty} — {values.university}
+                {values.faculty || "ENEAM"} — ENEAM
               </dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs text-[#6B6577]">Filière et niveau</dt>
               <dd className="break-words font-medium text-[#2A1650]">
-                {values.field_of_study} ({values.study_level}, {values.academic_year})
+                {values.field_of_study} ({values.study_level})
+                {values.gender ? ` · ${values.gender}` : ""}
               </dd>
             </div>
           </dl>
         </div>
 
-        <div className="rounded-[14px] border border-[#E5DFF0] bg-[#FBF9FE] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-serif text-base font-semibold text-[#2A1650]">
-              2. Candidature au bootcamp
-            </h3>
-            <button
-              type="button"
-              onClick={() => onJumpToStep(1)}
-              className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
-            >
-              Modifier
-            </button>
-          </div>
-          <dl className="mt-2 space-y-2 text-sm">
-            <div className="min-w-0">
-              <dt className="text-xs text-[#6B6577]">
-                Disponibilité 3 jours / Participation
-              </dt>
-              <dd className="break-words font-medium text-[#2A1650]">
-                {values.available_all_three_days} ·{" "}
-                {values.participation_mode === "avec_idee"
-                  ? "Avec une idée"
-                  : "Sans idée précise"}{" "}
-                ·{" "}
-                {values.team_status === "en_equipe"
-                  ? `En équipe (${values.team_members_names})`
-                  : "Seul(e)"}
-              </dd>
+        {values.wants_bootcamp && (
+          <div className="rounded-[14px] border border-[#E5DFF0] bg-[#FBF9FE] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif text-base font-semibold text-[#2A1650]">
+                Candidature au bootcamp
+              </h3>
+              <button
+                type="button"
+                onClick={() => onJumpToStepId("bootcamp")}
+                className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
+              >
+                Modifier
+              </button>
             </div>
-            <div className="min-w-0">
-              <dt className="text-xs text-[#6B6577]">Domaines sélectionnés</dt>
-              <dd className="break-words font-medium text-[#2A1650]">
-                {values.domains.join(", ") || "—"}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs text-[#6B6577]">Problème à résoudre</dt>
-              <dd className="break-words text-[#2A1650]">
-                {values.problem_statement || "—"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="rounded-[14px] border border-[#E5DFF0] bg-white p-4 sm:p-5">
-          <h3 className="font-serif text-base font-semibold text-[#2A1650]">
-            Étapes facultatives (Sections 2 à 6)
-          </h3>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 text-xs sm:text-sm">
-            {[
-              { key: "section2", label: "Étape 3 — Parcours entrepreneurial", idx: 2 },
-              { key: "section3", label: "Étape 4 — Diagnostic écosystème", idx: 3 },
-              { key: "section4", label: "Étape 5 — Vision de CIG", idx: 4 },
-              { key: "section5_6", label: "Étape 6 — Engagement Fellows & ambition", idx: 5 },
-            ].map((item) => {
-              const skipped = skippedSteps.includes(item.key);
-              return (
-                <div
-                  key={item.key}
-                  className="flex min-h-[48px] items-center justify-between gap-2 rounded-[10px] border border-[#EFEAF7] px-3 py-2"
-                >
-                  <span className="min-w-0 break-words text-[#2A1650]">
-                    {item.label}{" "}
-                    <span className="text-xs text-[#6B6577]">
-                      ({skipped ? "passée" : "renseignée ou ouverte"})
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onJumpToStep(item.idx)}
-                    className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
-                  >
-                    Ouvrir
-                  </button>
+            <dl className="mt-2 space-y-2 text-sm">
+              <div className="min-w-0">
+                <dt className="text-xs text-[#6B6577]">
+                  Disponibilité 3 jours / Mode / Équipe
+                </dt>
+                <dd className="break-words font-medium text-[#2A1650]">
+                  {values.available_all_three_days || "—"} ·{" "}
+                  {values.participation_mode === "avec_idee"
+                    ? "Avec une idée"
+                    : "Sans idée précise"}{" "}
+                  ·{" "}
+                  {values.team_status === "en_equipe"
+                    ? `En équipe (${values.team_members_names})`
+                    : "Seul(e)"}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[#6B6577]">Domaines sélectionnés</dt>
+                <dd className="break-words font-medium text-[#2A1650]">
+                  {(values.domains ?? []).join(", ") || "—"}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[#6B6577]">Compétences</dt>
+                <dd className="break-words font-medium text-[#2A1650]">
+                  {(values.skills_list ?? []).join(", ") || "—"}
+                  {values.skills_list?.includes("Autres") && values.skills_other
+                    ? ` (${values.skills_other})`
+                    : ""}
+                </dd>
+              </div>
+              {values.problem_statement && (
+                <div className="min-w-0">
+                  <dt className="text-xs text-[#6B6577]">Problème à résoudre</dt>
+                  <dd className="break-words text-[#2A1650]">
+                    {values.problem_statement}
+                  </dd>
                 </div>
-              );
-            })}
+              )}
+            </dl>
           </div>
-        </div>
+        )}
+
+        {focusFellow && (
+          <div className="rounded-[14px] border border-[#E5DFF0] bg-[#FBF9FE] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif text-base font-semibold text-[#2A1650]">
+                CIG Innovation Fellows
+              </h3>
+              <button
+                type="button"
+                onClick={() => onJumpToStepId("fellow")}
+                className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#6F42B8] hover:underline cursor-pointer"
+              >
+                Modifier
+              </button>
+            </div>
+            <dl className="mt-2 space-y-2 text-sm">
+              <div className="min-w-0">
+                <dt className="text-xs text-[#6B6577]">Engagement &amp; temps</dt>
+                <dd className="break-words font-medium text-[#2A1650]">
+                  {values.fellow?.q5_1 || "—"} · {values.fellow?.q5_5 || "—"}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-[#6B6577]">
+                  Domaines de contribution &amp; rôles
+                </dt>
+                <dd className="break-words text-[#2A1650]">
+                  {(values.fellow?.q5_2 ?? []).join(", ") || "—"} —{" "}
+                  {(values.fellow?.q5_6 ?? []).join(", ") || "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
       </div>
+
+      {/* Case facultative Fellow pour les candidats arrivant par le bootcamp */}
+      {!focusFellow && (
+        <div className="rounded-[14px] border border-[#E5DFF0] bg-white p-4 sm:p-5">
+          <label
+            htmlFor="wants_fellow"
+            className="flex min-h-[44px] items-start gap-3 text-sm text-[#2A1650] cursor-pointer"
+          >
+            <Checkbox
+              id="wants_fellow"
+              checked={Boolean(values.wants_fellow)}
+              onCheckedChange={(checked) =>
+                form.setValue("wants_fellow", checked === true, {
+                  shouldValidate: true,
+                })
+              }
+              className="mt-0.5"
+            />
+            <span className="min-w-0 break-words leading-relaxed">
+              <strong className="font-medium text-[#2A1650]">
+                Je souhaite aussi devenir CIG Innovation Fellow
+              </strong>
+              <span className="block text-xs text-[#6B6577] mt-0.5">
+                Facultatif — engagez-vous dans l&apos;organisation et la
+                communauté universitaire.
+              </span>
+            </span>
+          </label>
+        </div>
+      )}
 
       {/* Champ honeypot anti-bot invisible */}
       <div className="sr-only" aria-hidden="true">
@@ -186,8 +228,7 @@ export function WizardReviewStep({
           />
           <span className="min-w-0 break-words leading-relaxed">
             J&apos;accepte que mes données personnelles soient collectées et
-            traitées par Campus Innovation Group dans le cadre de la sélection et
-            de l&apos;organisation du programme, conformément à la{" "}
+            traitées par Campus Innovation Group conformément à la{" "}
             <Link
               href="/confidentialite"
               target="_blank"
@@ -218,8 +259,7 @@ export function WizardReviewStep({
             className="mt-0.5"
           />
           <span className="min-w-0 break-words leading-relaxed text-[#6B6577]">
-            J&apos;accepte d&apos;être recontacté(e) par Campus Innovation Group
-            lors du lancement de la 2e édition et des activités de la communauté
+            J&apos;accepte d&apos;être recontacté(e) pour la 2e édition
             (facultatif).
           </span>
         </label>

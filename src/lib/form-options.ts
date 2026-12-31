@@ -40,6 +40,18 @@ export const TEAM_STATUS_OPTIONS = [
   { value: "en_equipe", label: "Je candidate en équipe" },
 ] as const;
 
+export const BOOTCAMP_SKILLS_OPTIONS = [
+  "Gestion & comptabilité",
+  "Analyse de données & statistiques",
+  "Développement numérique & informatique",
+  "Communication & marketing",
+  "Enquête terrain & relation client",
+  "Design & prototypage",
+  "Droit & conformité",
+  "Coordination & gestion de projet",
+  "Autres",
+] as const;
+
 // --- SECTION 2 : Expérience entrepreneuriale et réalisation de projets ---
 export const Q2_5_PROJECT_STAGE_OPTIONS = [
   "Simple idée",

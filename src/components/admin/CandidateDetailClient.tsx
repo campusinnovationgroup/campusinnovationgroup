@@ -21,6 +21,7 @@ import {
 } from "@/lib/form-options";
 import { getDecisionTemplate } from "@/lib/decision-templates";
 import type { ApplicationRow, EmailLogRow } from "@/lib/types";
+import { resolveApplicationFlags } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -228,6 +229,7 @@ export function CandidateDetailClient({
   const s4 = application.section4_vision ?? {};
   const s5 = application.section5_fellows ?? {};
   const s6 = application.section6_ambition ?? {};
+  const flags = resolveApplicationFlags(application);
 
   return (
     <div className="space-y-6">
@@ -248,8 +250,12 @@ export function CandidateDetailClient({
             {new Date(application.created_at).toLocaleString("fr-FR")}
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
+            {flags.wantsBootcamp && <Badge variant="purple">Bootcamp</Badge>}
+            {flags.wantsFellow && (
+              <Badge variant="gold">CIG Innovation Fellow</Badge>
+            )}
             {tags.map((tag) => (
-              <Badge key={tag} variant="purple">
+              <Badge key={tag} variant="neutral">
                 {tag}
               </Badge>
             ))}
@@ -285,7 +291,7 @@ export function CandidateDetailClient({
               <div className="min-w-0">
                 <dt className="text-xs text-[#6B6577]">Sexe</dt>
                 <dd className="font-medium text-[#2A1650] break-words">
-                  {application.gender}
+                  {application.gender || "Non précisé"}
                 </dd>
               </div>
               <div className="min-w-0">
@@ -305,8 +311,10 @@ export function CandidateDetailClient({
               <div className="min-w-0">
                 <dt className="text-xs text-[#6B6577]">Filière et niveau</dt>
                 <dd className="font-medium text-[#2A1650] break-words">
-                  {application.field_of_study} — {application.study_level} (
-                  {application.academic_year})
+                  {application.field_of_study} — {application.study_level}
+                  {application.academic_year
+                    ? ` (${application.academic_year})`
+                    : ""}
                 </dd>
               </div>
             </dl>
@@ -314,58 +322,82 @@ export function CandidateDetailClient({
 
           <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
             <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
-              Étape 2 — Candidature au bootcamp
+              Candidature au bootcamp
             </h2>
-            <dl className="mt-4 space-y-4">
-              <QuestionBlock
-                label="Disponible les trois jours"
-                value={application.available_all_three_days ? "Oui" : "Non"}
-              />
-              <QuestionBlock
-                label="Mode de participation"
-                value={
-                  application.participation_mode === "avec_idee"
-                    ? "Je participe avec une idée"
-                    : "Je participe sans idée précise"
-                }
-              />
-              <QuestionBlock
-                label="Domaines d'intérêt"
-                value={application.domains}
-              />
-              <QuestionBlock
-                label="Problème à résoudre"
-                value={application.problem_statement}
-              />
-              <QuestionBlock
-                label="Qui rencontre ce problème et comment le candidat le sait"
-                value={application.problem_evidence}
-              />
-              <QuestionBlock
-                label="Idée de solution"
-                value={application.solution_idea}
-              />
-              <QuestionBlock
-                label="Compétences apportées"
-                value={application.skills}
-              />
-              <QuestionBlock
-                label="Motivation"
-                value={application.motivation}
-              />
-              <QuestionBlock
-                label="Format de candidature"
-                value={
-                  application.team_status === "en_equipe"
-                    ? `En équipe (${application.team_members_names})`
-                    : "Seul(e)"
-                }
-              />
-              <QuestionBlock
-                label="Accepte d'être recontacté pour la 2e édition"
-                value={application.consent_second_edition ? "Oui" : "Non"}
-              />
-            </dl>
+            {!flags.wantsBootcamp ? (
+              <p className="mt-3 text-sm text-[#6B6577]">
+                Candidature déposée uniquement pour CIG Innovation Fellows.
+              </p>
+            ) : (
+              <dl className="mt-4 space-y-4">
+                <QuestionBlock
+                  label="Disponible les trois jours"
+                  value={
+                    application.available_all_three_days === null ||
+                    application.available_all_three_days === undefined
+                      ? "—"
+                      : application.available_all_three_days
+                        ? "Oui"
+                        : "Non"
+                  }
+                />
+                <QuestionBlock
+                  label="Mode de participation"
+                  value={
+                    application.participation_mode === "avec_idee"
+                      ? "Je participe avec une idée"
+                      : application.participation_mode === "sans_idee"
+                        ? "Je participe sans idée précise"
+                        : "—"
+                  }
+                />
+                <QuestionBlock
+                  label="Domaines d'intérêt"
+                  value={application.domains}
+                />
+                <QuestionBlock
+                  label="Problème à résoudre"
+                  value={application.problem_statement}
+                />
+                {application.problem_evidence && (
+                  <QuestionBlock
+                    label="Qui rencontre ce problème et comment le candidat le sait"
+                    value={application.problem_evidence}
+                  />
+                )}
+                {application.solution_idea && (
+                  <QuestionBlock
+                    label="Idée de solution"
+                    value={application.solution_idea}
+                  />
+                )}
+                <QuestionBlock
+                  label="Compétences apportées"
+                  value={
+                    application.skills ||
+                    application.skills_list
+                  }
+                />
+                <QuestionBlock
+                  label="Motivation"
+                  value={application.motivation}
+                />
+                <QuestionBlock
+                  label="Format de candidature"
+                  value={
+                    application.team_status === "en_equipe"
+                      ? `En équipe (${application.team_members_names})`
+                      : application.team_status === "seul"
+                        ? "Seul(e)"
+                        : "—"
+                  }
+                />
+                <QuestionBlock
+                  label="Accepte d'être recontacté pour la 2e édition"
+                  value={application.consent_second_edition ? "Oui" : "Non"}
+                />
+              </dl>
+            )}
           </section>
 
           <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">

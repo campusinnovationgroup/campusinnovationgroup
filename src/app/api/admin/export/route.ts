@@ -11,7 +11,7 @@ import { handleStrictCorsPreflight } from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import { buildApplicationsCsv } from "@/lib/csv";
 import type { ApplicationRow } from "@/lib/types";
-import { getClientIp } from "@/lib/utils";
+import { getClientIp, resolveApplicationFlags } from "@/lib/utils";
 
 const ALLOWED_STATUSES = new Set<string>(
   APPLICATION_STATUS_OPTIONS.map((o) => o.value)
@@ -60,6 +60,7 @@ export async function GET(request: Request) {
   const rawDomain = searchParams.get("domain")?.trim() || "";
   const rawStudyLevel = searchParams.get("study_level")?.trim() || "";
   const rawTag = searchParams.get("tag")?.trim() || "";
+  const rawTrack = searchParams.get("track")?.trim() || "";
   const search = (searchParams.get("search")?.trim() || "")
     .slice(0, 120)
     .toLowerCase();
@@ -69,6 +70,9 @@ export async function GET(request: Request) {
   const studyLevel =
     rawStudyLevel && ALLOWED_LEVELS.has(rawStudyLevel) ? rawStudyLevel : "";
   const tag = rawTag && ALLOWED_TAGS.has(rawTag) ? rawTag : "";
+  const track = ["bootcamp", "fellow", "mixte"].includes(rawTrack)
+    ? rawTrack
+    : "";
 
   try {
     const supabase = getSupabaseServiceClient();
@@ -100,6 +104,15 @@ export async function GET(request: Request) {
     }
 
     let rows = (data ?? []) as ApplicationRow[];
+    if (track) {
+      rows = rows.filter((row) => {
+        const flags = resolveApplicationFlags(row);
+        if (track === "bootcamp") return flags.wantsBootcamp;
+        if (track === "fellow") return flags.wantsFellow;
+        if (track === "mixte") return flags.wantsBootcamp && flags.wantsFellow;
+        return true;
+      });
+    }
     if (search) {
       rows = rows.filter((row) =>
         [
@@ -107,7 +120,7 @@ export async function GET(request: Request) {
           row.email,
           row.field_of_study,
           row.faculty,
-          row.problem_statement,
+          row.problem_statement ?? "",
         ]
           .join(" ")
           .toLowerCase()
@@ -122,7 +135,14 @@ export async function GET(request: Request) {
       targetType: "export",
       metadata: {
         row_count: rows.length,
-        filters: { status, domain, studyLevel, tag, hasSearch: Boolean(search) },
+        filters: {
+          status,
+          domain,
+          studyLevel,
+          tag,
+          track,
+          hasSearch: Boolean(search),
+        },
       },
       ipAddress: ip,
     });

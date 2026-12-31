@@ -236,7 +236,7 @@ export function renderApplicationConfirmationEmailHtml(fullName: string): string
   const bodyHtml = `
     <p style="margin:0 0 14px;">Bonjour <strong>${safeName}</strong>,</p>
     <p style="margin:0 0 18px;color:#4F485F;">
-      Nous confirmons la bonne réception de votre dossier pour la phase pilote de <strong>Campus Innovation Group</strong> à l'<strong>ENEAM</strong> (Université d'Abomey-Calavi). Votre candidature est bien enregistrée par notre équipe de sélection.
+      Candidature reçue. Si vous êtes retenu(e), vous recevrez un e-mail avec la suite du dossier. Réponse au plus tard le <strong>${escapeHtml(siteConfig.dates.selectionNotice)}</strong>.
     </p>
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;background-color:#F6F4FA;border:1px solid #E5DFF0;border-left:4px solid #6F42B8;border-radius:12px;">
@@ -248,11 +248,11 @@ export function renderApplicationConfirmationEmailHtml(fullName: string): string
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;line-height:1.5;color:#2A1650;">
             <tr>
               <td style="padding:5px 0;vertical-align:top;width:155px;font-weight:600;color:#6F42B8;">Résultats de sélection</td>
-              <td style="padding:5px 0;vertical-align:top;">Au plus tard le <strong>${escapeHtml(siteConfig.dates.selectionResultsLabel)}</strong></td>
+              <td style="padding:5px 0;vertical-align:top;">Au plus tard le <strong>${escapeHtml(siteConfig.dates.selectionNotice)}</strong></td>
             </tr>
             <tr>
               <td style="padding:5px 0;vertical-align:top;border-top:1px solid #E6DDF5;font-weight:600;color:#6F42B8;">Confirmation attendue</td>
-              <td style="padding:5px 0;vertical-align:top;border-top:1px solid #E6DDF5;">Avant le <strong>${escapeHtml(siteConfig.dates.participantConfirmationLabel)}</strong></td>
+              <td style="padding:5px 0;vertical-align:top;border-top:1px solid #E6DDF5;">Avant le <strong>${escapeHtml(siteConfig.dates.presenceConfirmation)}</strong></td>
             </tr>
             <tr>
               <td style="padding:5px 0;vertical-align:top;border-top:1px solid #E6DDF5;font-weight:600;color:#6F42B8;">Bootcamp (gratuit)</td>
@@ -416,9 +416,8 @@ export async function sendApplicationConfirmationEmail(params: {
   const text = [
     `Bonjour ${sanitizeEmailHeaderValue(params.fullName)},`,
     "",
-    "Nous confirmons la réception de votre candidature pour Campus Innovation Group (ENEAM).",
-    `Résultats au plus tard le ${siteConfig.dates.selectionResultsLabel}.`,
-    `Confirmation attendue avant le ${siteConfig.dates.participantConfirmationLabel}.`,
+    `Candidature reçue. Si vous êtes retenu(e), vous recevrez un e-mail avec la suite du dossier. Réponse au plus tard le ${siteConfig.dates.selectionNotice}.`,
+    `Confirmation attendue avant le ${siteConfig.dates.presenceConfirmation}.`,
     `Bootcamp (gratuit) : ${siteConfig.dates.bootcampDatesLabel}.`,
     "",
     "L'équipe Campus Innovation Group",

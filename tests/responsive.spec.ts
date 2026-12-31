@@ -302,7 +302,7 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
     expect(cspViolations, `Violations CSP détectées: ${cspViolations.join("; ")}`).toEqual([]);
   });
 
-  test("vérifie les 7 étapes du formulaire /postuler à 320px, 375px et 1280px + focus sur la première erreur", async ({
+  test("vérifie les étapes du formulaire court /postuler à 320px, 375px et 1280px + focus sur la première erreur", async ({
     page,
     browserName,
   }) => {
@@ -352,21 +352,19 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
       });
       expect(emailVisibilityCheck).toBe(true);
 
-      // Remplit l'étape 1
+      // Remplit l'étape 1 (« Vous »)
       await page.fill("#full_name", "Kossi Jean-Marc Ahouansou");
-      await page.locator('label[for="gender-Homme"]').click();
       await page.fill("#email", "kossi.ahouansou@example.bj");
       await page.fill("#phone", "+229 01 56 72 22 57");
       await page.fill("#field_of_study", "Gestion financière");
       await page.selectOption("#study_level", "Licence 3");
-      await page.fill("#academic_year", "2026-2027");
 
       const step1Audit = await auditCurrentPageLayout(page);
       expect(step1Audit.hasOverflow).toBe(false);
 
       await page.getByRole("button", { name: "Suivant" }).click();
       await expect(
-        page.getByRole("heading", { name: "Bootcamp", exact: true })
+        page.getByRole("heading", { name: "Votre candidature", exact: true })
       ).toBeVisible();
 
       if (browserName === "chromium" && vp.name === "375") {
@@ -378,7 +376,7 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
       const step2Audit = await auditCurrentPageLayout(page);
       expect(step2Audit.hasOverflow).toBe(false);
 
-      // Remplit l'étape 2
+      // Remplit l'étape 2 (« Votre candidature »)
       await page.locator('label[for="available_all_three_days-Oui"]').click();
       await page.locator('label[for="participation_mode-avec_idee"]').click();
       await page.locator('label[for^="domains-Sant_"]').click();
@@ -386,40 +384,27 @@ test.describe("Audit responsivité et accessibilité multi-largeurs", () => {
         "#problem_statement",
         "Les petites cliniques peinent à retrouver rapidement les dossiers patients."
       );
-      await page.fill(
-        "#problem_evidence",
-        "Enquête directe auprès de 10 agents de santé à Abomey-Calavi."
-      );
-      await page.fill("#skills", "Analyse de données et gestion de projet.");
+      await page.locator('label[for^="skills_list-Gestion_"]').click();
+      await page.locator('label[for="team_status-seul"]').click();
       await page.fill(
         "#motivation",
         "Je veux tester cette solution concrète durant les trois jours du bootcamp."
       );
-      await page.locator('label[for="team_status-seul"]').click();
 
-      // Passe aux étapes 3, 4, 5, 6, 7 et vérifie scrollWidth <= innerWidth à chaque étape
-      for (const expectedStep of [
-        "Parcours",
-        "Diagnostic",
-        "Vision CIG",
-        "Fellows & ambition",
-        "Envoi",
-      ]) {
-        await page.getByRole("button", { name: "Suivant" }).click();
-        await expect(
-          page.getByRole("heading", { name: expectedStep })
-        ).toBeVisible();
-        const audit = await auditCurrentPageLayout(page);
-        expect(
-          audit.hasOverflow,
-          `Débordement sur /postuler étape ${expectedStep} @${vp.name}`
-        ).toBe(false);
-        expect(audit.smallTargets).toEqual([]);
-      }
+      await page.getByRole("button", { name: "Suivant" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Envoi", exact: true })
+      ).toBeVisible();
+      const reviewAudit = await auditCurrentPageLayout(page);
+      expect(
+        reviewAudit.hasOverflow,
+        `Débordement sur /postuler étape Envoi @${vp.name}`
+      ).toBe(false);
+      expect(reviewAudit.smallTargets).toEqual([]);
 
       if (browserName === "chromium" && vp.name === "320") {
         await page.screenshot({
-          path: path.join(AFTER_SHOTS_DIR, "postuler-step7-320.png"),
+          path: path.join(AFTER_SHOTS_DIR, "postuler-step3-320.png"),
         });
       }
     }
