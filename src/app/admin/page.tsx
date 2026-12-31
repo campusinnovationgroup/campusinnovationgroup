@@ -1,9 +1,14 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { isApplicationClosed } from "@/config/site";
 import { logAdminAudit, verifyAdminSession } from "@/lib/admin-auth";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
-import type { ApplicationRow } from "@/lib/types";
+import type {
+  ApplicationFollowupRow,
+  ApplicationRow,
+  SelectionEmailLogRow,
+} from "@/lib/types";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 
@@ -25,16 +30,23 @@ export default async function AdminDashboardPage() {
   }
 
   const supabase = getSupabaseServiceClient();
-  const [appsRes, partnersCountRes] = await Promise.all([
-    supabase
-      .from("applications")
-      .select("*")
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("partners")
-      .select("id", { count: "exact", head: true })
-      .eq("is_published", true),
-  ]);
+  const [appsRes, partnersCountRes, followupsRes, selLogsRes] =
+    await Promise.all([
+      supabase
+        .from("applications")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("partners")
+        .select("id", { count: "exact", head: true })
+        .eq("is_published", true),
+      supabase.from("application_followups").select("*"),
+      supabase
+        .from("email_log")
+        .select("*")
+        .eq("type", "selection")
+        .order("sent_at", { ascending: false }),
+    ]);
 
   const reqHeaders = await headers();
   const ip =
@@ -53,6 +65,12 @@ export default async function AdminDashboardPage() {
 
   const applications = (appsRes.data ?? []) as ApplicationRow[];
   const partnerCount = partnersCountRes.count ?? 0;
+  const followups = (
+    followupsRes.error ? [] : (followupsRes.data ?? [])
+  ) as ApplicationFollowupRow[];
+  const selectionEmailLogs = (
+    selLogsRes.error ? [] : (selLogsRes.data ?? [])
+  ) as SelectionEmailLogRow[];
 
   return (
     <div className="min-h-dvh bg-[#F6F4FA]">
@@ -64,6 +82,9 @@ export default async function AdminDashboardPage() {
         <AdminDashboardClient
           applications={applications}
           partnerCount={partnerCount}
+          followups={followups}
+          selectionEmailLogs={selectionEmailLogs}
+          applicationsClosed={isApplicationClosed()}
         />
       </main>
     </div>

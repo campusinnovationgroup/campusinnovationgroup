@@ -176,3 +176,62 @@ export interface PublicPartnerItem {
   logo_url: string;
   website_url: string;
 }
+
+export interface FollowupAnswers {
+  presence?: {
+    confirm_attendance?: "Oui" | "Non";
+    withdrawal_reason?: string;
+    special_needs?: string;
+  };
+  parcours?: {
+    q2_1?: "Oui" | "Non" | "";
+    q2_2?: string;
+    q2_5?: string;
+    q2_6?: string[];
+    q2_6_other?: string;
+  };
+  regard?: {
+    q3_3?: string[];
+    q3_3_other?: string;
+    q4_3?: string[];
+    q3_change?: string;
+  };
+  fellow?: {
+    q5_1?: string;
+    q5_2?: string[];
+    q5_2_other?: string;
+    q5_5?: string;
+    q5_6?: string[];
+    q5_6_other?: string;
+    q6_3?: string;
+  };
+}
+
+export interface ApplicationFollowupRow {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  application_id: string;
+  token_hash: string | null;
+  token_expires_at: string;
+  sent_at: string;
+  sent_by: string;
+  resend_count: number;
+  opened_at: string | null;
+  completed_at: string | null;
+  answers: FollowupAnswers;
+  withdrawn: boolean;
+  previous_status: string;
+}
+
+export interface SelectionEmailLogRow {
+  id: string;
+  created_at: string;
+  application_id: string;
+  type: "selection";
+  sent_at: string;
+  sent_by: string;
+  provider_message_id: string | null;
+  statut: "envoye" | "echec";
+  erreur: string;
+}

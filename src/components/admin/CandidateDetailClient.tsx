@@ -4,14 +4,22 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Download,
   Loader2,
   Mail,
+  RotateCcw,
   Save,
   Trash2,
+  UserCheck,
 } from "lucide-react";
+import {
+  cancelSelectionAction,
+  resendSelectionEmailAction,
+  retainApplicationAction,
+} from "@/app/admin/actions";
 import {
   ADMIN_TAGS,
   APPLICATION_STATUS_OPTIONS,
@@ -20,7 +28,12 @@ import {
   type ApplicationStatus,
 } from "@/lib/form-options";
 import { getDecisionTemplate } from "@/lib/decision-templates";
-import type { ApplicationRow, EmailLogRow } from "@/lib/types";
+import type {
+  ApplicationFollowupRow,
+  ApplicationRow,
+  EmailLogRow,
+  SelectionEmailLogRow,
+} from "@/lib/types";
 import { resolveApplicationFlags } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +51,9 @@ import {
 interface CandidateDetailClientProps {
   application: ApplicationRow;
   emailLogs: EmailLogRow[];
+  followup?: ApplicationFollowupRow | null;
+  selectionEmailLogs?: SelectionEmailLogRow[];
+  applicationsClosed?: boolean;
 }
 
 function QuestionBlock({
@@ -66,9 +82,26 @@ function QuestionBlock({
 export function CandidateDetailClient({
   application,
   emailLogs: initialLogs,
+  followup: initialFollowup = null,
+  selectionEmailLogs: initialSelectionLogs = [],
+  applicationsClosed = true,
 }: CandidateDetailClientProps) {
   const router = useRouter();
   const [status, setStatus] = useState<ApplicationStatus>(application.status);
+  const [followup, setFollowup] = useState<ApplicationFollowupRow | null>(
+    initialFollowup
+  );
+  const [selectionEmailLogs, setSelectionEmailLogs] = useState<
+    SelectionEmailLogRow[]
+  >(initialSelectionLogs);
+  const [selectionModal, setSelectionModal] = useState<
+    "retain" | "resend" | "cancel" | null
+  >(null);
+  const [selectionLoading, setSelectionLoading] = useState(false);
+  const [selectionFeedback, setSelectionFeedback] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
   const [tags, setTags] = useState<AdminTag[]>(application.admin_tags ?? []);
   const [internalNotes, setInternalNotes] = useState(
     application.internal_notes ?? ""
@@ -224,12 +257,82 @@ export function CandidateDetailClient({
     }
   };
 
+  const handleConfirmSelectionModal = async () => {
+    if (!selectionModal) return;
+    setSelectionLoading(true);
+    setSelectionFeedback(null);
+
+    try {
+      if (selectionModal === "retain") {
+        const res = await retainApplicationAction({
+          applicationId: application.id,
+        });
+        if (res.followup) setFollowup(res.followup);
+        if (res.emailLog)
+          setSelectionEmailLogs((prev) => [res.emailLog!, ...prev]);
+        if (res.outcome === "sent" || res.outcome === "failed") {
+          setStatus("retenue");
+        }
+        setSelectionFeedback({
+          kind: res.ok ? "success" : "error",
+          text: res.message,
+        });
+        setSelectionModal(null);
+        router.refresh();
+      } else if (selectionModal === "resend") {
+        const res = await resendSelectionEmailAction({
+          applicationId: application.id,
+        });
+        if (res.followup) setFollowup(res.followup);
+        if (res.emailLog)
+          setSelectionEmailLogs((prev) => [res.emailLog!, ...prev]);
+        setSelectionFeedback({
+          kind: res.ok ? "success" : "error",
+          text: res.message,
+        });
+        setSelectionModal(null);
+        router.refresh();
+      } else if (selectionModal === "cancel") {
+        const res = await cancelSelectionAction({
+          applicationId: application.id,
+        });
+        if (res.ok && res.restoredStatus) {
+          setStatus(res.restoredStatus as ApplicationStatus);
+          setFollowup((prev) => (prev ? { ...prev, token_hash: null } : prev));
+        }
+        setSelectionFeedback({
+          kind: res.ok ? "success" : "error",
+          text: res.message,
+        });
+        setSelectionModal(null);
+        router.refresh();
+      }
+    } catch {
+      setSelectionFeedback({
+        kind: "error",
+        text: "Erreur serveur lors du traitement de la sélection.",
+      });
+      setSelectionModal(null);
+    } finally {
+      setSelectionLoading(false);
+    }
+  };
+
   const s2 = application.section2_experience ?? {};
   const s3 = application.section3_diagnostic ?? {};
   const s4 = application.section4_vision ?? {};
   const s5 = application.section5_fellows ?? {};
   const s6 = application.section6_ambition ?? {};
   const flags = resolveApplicationFlags(application);
+  const fAns = followup?.answers ?? {};
+  const latestSelectionLog = selectionEmailLogs[0];
+  const canResendSelection = Boolean(
+    status === "retenue" &&
+      followup &&
+      followup.completed_at === null &&
+      !followup.withdrawn &&
+      followup.resend_count < 3
+  );
 
   return (
     <div className="space-y-6">
@@ -254,6 +357,32 @@ export function CandidateDetailClient({
             {flags.wantsFellow && (
               <Badge variant="gold">CIG Innovation Fellow</Badge>
             )}
+            {status === "retenue" && (
+              <Badge variant="success">
+                {latestSelectionLog?.statut === "echec"
+                  ? "Retenue · échec e-mail"
+                  : followup?.sent_at
+                    ? `Retenue · e-mail envoyé le ${new Date(followup.sent_at).toLocaleDateString("fr-FR")}`
+                    : "Retenue"}
+              </Badge>
+            )}
+            {followup && (
+              <Badge
+                variant={
+                  followup.withdrawn
+                    ? "warning"
+                    : followup.completed_at
+                      ? "purple"
+                      : "neutral"
+                }
+              >
+                {followup.withdrawn
+                  ? "Suite : désistement"
+                  : followup.completed_at
+                    ? `Suite : reçue le ${new Date(followup.completed_at).toLocaleDateString("fr-FR")}`
+                    : "Suite : en attente"}
+              </Badge>
+            )}
             {tags.map((tag) => (
               <Badge key={tag} variant="neutral">
                 {tag}
@@ -262,7 +391,43 @@ export function CandidateDetailClient({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {status !== "retenue" ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setSelectionModal("retain")}
+            >
+              <UserCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Retenir</span>
+            </Button>
+          ) : (
+            <>
+              {followup && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!canResendSelection}
+                  onClick={() => setSelectionModal("resend")}
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    Renvoyer l&apos;e-mail ({followup.resend_count}/3)
+                  </span>
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setSelectionModal("cancel")}
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <span>Annuler la sélection</span>
+              </Button>
+            </>
+          )}
           <Button asChild variant="outline" size="sm">
             <a href={`/api/admin/applications/${application.id}/export`}>
               <Download className="h-4 w-4" aria-hidden="true" />
@@ -280,6 +445,19 @@ export function CandidateDetailClient({
           </Button>
         </div>
       </div>
+
+      {selectionFeedback && (
+        <div
+          role="status"
+          className={`rounded-[14px] border p-4 text-sm ${
+            selectionFeedback.kind === "success"
+              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+              : "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
+          }`}
+        >
+          {selectionFeedback.text}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8 min-w-0 space-y-6">
@@ -497,6 +675,162 @@ export function CandidateDetailClient({
                 </p>
               )}
             </dl>
+          </section>
+
+          <section className="rounded-[16px] border border-[#E6DDF5] bg-white p-5 sm:p-6">
+            <h2 className="font-serif text-lg font-semibold text-[#2A1650]">
+              Suite du dossier
+            </h2>
+            {!followup ? (
+              <p className="mt-3 text-sm text-[#6B6577]">
+                Aucune suite envoyée pour le moment. Cliquez sur « Retenir »
+                pour déclencher le lien personnel.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-4">
+                <div className="flex flex-wrap gap-2 text-xs text-[#6B6577]">
+                  <span>
+                    Envoyée le{" "}
+                    <strong className="text-[#2A1650]">
+                      {new Date(followup.sent_at).toLocaleString("fr-FR")}
+                    </strong>{" "}
+                    par {followup.sent_by}
+                  </span>
+                  {followup.opened_at && (
+                    <span>
+                      · Ouverte le{" "}
+                      {new Date(followup.opened_at).toLocaleString("fr-FR")}
+                    </span>
+                  )}
+                  {followup.completed_at && (
+                    <span>
+                      · Complétée le{" "}
+                      <strong className="text-[#065F46]">
+                        {new Date(followup.completed_at).toLocaleString("fr-FR")}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+
+                {!followup.completed_at ? (
+                  <p className="text-sm text-[#6B6577]">
+                    En attente de réponse du candidat (expiration :{" "}
+                    {new Date(followup.token_expires_at).toLocaleString("fr-FR")}
+                    ).
+                  </p>
+                ) : (
+                  <dl className="space-y-4 border-t border-[#EFEAF7] pt-4">
+                    <QuestionBlock
+                      label="Confirmation de présence les 3 jours"
+                      value={fAns.presence?.confirm_attendance}
+                    />
+                    <QuestionBlock
+                      label="Motif en cas de désistement"
+                      value={fAns.presence?.withdrawal_reason}
+                    />
+                    <QuestionBlock
+                      label="Besoins particuliers (accessibilité, alimentation…)"
+                      value={fAns.presence?.special_needs}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q2_1}
+                      value={fAns.parcours?.q2_1}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q2_2}
+                      value={fAns.parcours?.q2_2}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q2_5}
+                      value={fAns.parcours?.q2_5}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q2_6}
+                      value={fAns.parcours?.q2_6}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q2_6_other}
+                      value={fAns.parcours?.q2_6_other}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q3_3}
+                      value={fAns.regard?.q3_3}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q3_3_other}
+                      value={fAns.regard?.q3_3_other}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q4_3}
+                      value={fAns.regard?.q4_3}
+                    />
+                    <QuestionBlock
+                      label="Si tu pouvais changer UNE chose dans ton université, laquelle ?"
+                      value={fAns.regard?.q3_change}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q5_1}
+                      value={fAns.fellow?.q5_1}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q5_2}
+                      value={fAns.fellow?.q5_2}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q5_2_other}
+                      value={fAns.fellow?.q5_2_other}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q5_5}
+                      value={fAns.fellow?.q5_5}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q5_6}
+                      value={fAns.fellow?.q5_6}
+                    />
+                    <QuestionBlock
+                      label={QUESTION_LABELS.q5_6_other}
+                      value={fAns.fellow?.q5_6_other}
+                    />
+                    <QuestionBlock
+                      label="Qu'aimerais-tu accomplir avec CIG ? (Suite Fellow)"
+                      value={fAns.fellow?.q6_3}
+                    />
+                  </dl>
+                )}
+
+                {selectionEmailLogs.length > 0 && (
+                  <div className="border-t border-[#EFEAF7] pt-3 space-y-2">
+                    <p className="text-xs font-semibold text-[#6B6577]">
+                      Journal d&apos;envoi de sélection
+                    </p>
+                    <ul className="space-y-1.5 text-xs">
+                      {selectionEmailLogs.map((log) => (
+                        <li
+                          key={log.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FBF9FE] px-3 py-2 border border-[#EFEAF7]"
+                        >
+                          <span className="text-[#2A1650]">
+                            {new Date(log.sent_at).toLocaleString("fr-FR")} ·{" "}
+                            {log.sent_by}
+                          </span>
+                          <span
+                            className={
+                              log.statut === "envoye"
+                                ? "font-semibold text-[#065F46]"
+                                : "font-semibold text-[#991B1B]"
+                            }
+                          >
+                            {log.statut === "envoye" ? "Envoyé" : "Échec"}
+                            {log.erreur ? ` (${log.erreur})` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         </div>
 
@@ -722,6 +1056,154 @@ export function CandidateDetailClient({
               )}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(selectionModal)}
+        onOpenChange={(open) => {
+          if (!open && !selectionLoading) setSelectionModal(null);
+        }}
+      >
+        <DialogContent>
+          {selectionModal === "retain" && (
+            <>
+              <DialogTitle>Confirmer la sélection</DialogTitle>
+              <DialogDescription>
+                Retenir{" "}
+                <strong className="text-[#2A1650]">
+                  {application.full_name}
+                </strong>{" "}
+                ? Un e-mail sera envoyé à{" "}
+                <strong className="break-all text-[#2A1650]">
+                  {application.email}
+                </strong>{" "}
+                avec le lien vers la suite du dossier.
+              </DialogDescription>
+              {!applicationsClosed && (
+                <div className="mt-3 flex items-start gap-2 rounded-[10px] border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
+                  <AlertTriangle
+                    className="h-4 w-4 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>Les candidatures ne sont pas encore closes.</span>
+                </div>
+              )}
+              <div className="mt-5 flex flex-wrap justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={selectionLoading}
+                  onClick={() => setSelectionModal(null)}
+                >
+                  Annuler
+                </Button>
+                <Button
+                  type="button"
+                  disabled={selectionLoading}
+                  onClick={handleConfirmSelectionModal}
+                >
+                  {selectionLoading ? (
+                    <>
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Envoi...</span>
+                    </>
+                  ) : (
+                    <span>Retenir et envoyer</span>
+                  )}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {selectionModal === "resend" && followup && (
+            <>
+              <DialogTitle>Renvoyer l&apos;e-mail de sélection</DialogTitle>
+              <DialogDescription>
+                Un nouveau lien personnel sera généré et envoyé à{" "}
+                <strong className="break-all text-[#2A1650]">
+                  {application.email}
+                </strong>
+                . L&apos;ancien lien sera immédiatement invalidé (renvoi{" "}
+                {followup.resend_count + 1}/3).
+              </DialogDescription>
+              <div className="mt-5 flex flex-wrap justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={selectionLoading}
+                  onClick={() => setSelectionModal(null)}
+                >
+                  Annuler
+                </Button>
+                <Button
+                  type="button"
+                  disabled={selectionLoading}
+                  onClick={handleConfirmSelectionModal}
+                >
+                  {selectionLoading ? (
+                    <>
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Envoi...</span>
+                    </>
+                  ) : (
+                    <span>Confirmer le renvoi</span>
+                  )}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {selectionModal === "cancel" && (
+            <>
+              <DialogTitle>Annuler la sélection</DialogTitle>
+              <DialogDescription>
+                Le dossier de{" "}
+                <strong className="text-[#2A1650]">
+                  {application.full_name}
+                </strong>{" "}
+                repassera à son statut précédent et son lien personnel sera
+                immédiatement invalidé.{" "}
+                <strong className="text-[#991B1B]">
+                  Attention : un e-mail déjà parti ne peut pas être rappelé.
+                </strong>
+              </DialogDescription>
+              <div className="mt-5 flex flex-wrap justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={selectionLoading}
+                  onClick={() => setSelectionModal(null)}
+                >
+                  Fermer
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  disabled={selectionLoading}
+                  onClick={handleConfirmSelectionModal}
+                >
+                  {selectionLoading ? (
+                    <>
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Annulation...</span>
+                    </>
+                  ) : (
+                    <span>Annuler la sélection</span>
+                  )}
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 

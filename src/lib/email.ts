@@ -71,9 +71,30 @@ function parseFromNameAndEmail(formattedFrom: string): {
 function getResendConfig(): { resend: Resend; from: string; isSandbox: boolean } | null {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return null;
-  const from = resolveSenderEmail(process.env.RESEND_FROM_EMAIL ?? "");
-  const isSandbox = from.toLowerCase().includes("onboarding@resend.dev");
-  return { resend: new Resend(apiKey), from, isSandbox };
+  const from = resolveSenderEmail(
+    process.env.EMAIL_FROM ?? process.env.RESEND_FROM_EMAIL ?? ""
+  );
+  const parsed = parseFromNameAndEmail(from);
+  const isSandbox = parsed.email === "onboarding@resend.dev";
+  return {
+    resend: new Resend(apiKey),
+    from: `${siteConfig.name} <${parsed.email}>`,
+    isSandbox,
+  };
+}
+
+export function getEmailMode(): "log" | "live" {
+  const raw = (process.env.EMAIL_MODE ?? "log").trim().toLowerCase();
+  if (raw === "live" && process.env.NODE_ENV === "production") {
+    return "live";
+  }
+  return "log";
+}
+
+export function extractFirstName(fullName: string): string {
+  const clean = sanitizeEmailHeaderValue(fullName);
+  if (!clean) return "Candidat(e)";
+  return clean.split(/\s+/)[0] || clean;
 }
 
 function getBrevoConfig(): {
@@ -566,4 +587,213 @@ export async function sendPrivacyRequestAdminEmail(params: {
       `Précisions : ${params.details.slice(0, 600)}`,
     ],
   });
+}
+
+export function renderSelectionEmailContent(params: {
+  fullName: string;
+  wantsBootcamp: boolean;
+  wantsFellow: boolean;
+  suiteUrl: string;
+}): { subject: string; html: string; text: string } {
+  const firstName = extractFirstName(params.fullName);
+  const safeFirstName = escapeHtml(firstName);
+  const fellowOnly = !params.wantsBootcamp && params.wantsFellow;
+  const safeSuiteUrl = escapeHtml(params.suiteUrl);
+
+  const subject = sanitizeEmailHeaderValue(
+    "Votre candidature est retenue · dernière étape"
+  );
+
+  const introSentence = fellowOnly
+    ? `Bonjour ${firstName}, bonne nouvelle : votre candidature Fellow est retenue.`
+    : `Bonjour ${firstName}, bonne nouvelle : votre candidature est retenue.`;
+
+  const stepSentence = fellowOnly
+    ? "Dernière étape : complétez votre dossier (environ 6 minutes)."
+    : "Dernière étape : confirmez votre présence et complétez votre dossier (environ 6 minutes).";
+
+  const deadlineLine = `À faire avant le ${siteConfig.dates.followupDeadline}.`;
+  const bootcampLine = fellowOnly
+    ? ""
+    : `Bootcamp : ${siteConfig.dates.bootcampDatesLabel}, à l'ENEAM (lieu et horaires communiqués ultérieurement).`;
+  const securityLine = `Ce lien est personnel : ne le partagez pas. Une question ? ${siteConfig.contact.email}.`;
+
+  const bodyHtml = `
+    <p style="margin:0 0 14px;">Bonjour <strong>${safeFirstName}</strong>,</p>
+    <p style="margin:0 0 14px;color:#2A1650;">
+      Bonne nouvelle : votre ${fellowOnly ? "candidature Fellow" : "candidature"} est <strong>retenue</strong>.
+    </p>
+    <p style="margin:0 0 20px;color:#4F485F;">
+      ${escapeHtml(stepSentence)}
+    </p>
+
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">
+      <tr>
+        <td style="border-radius:10px;background-color:#6F42B8;">
+          <a href="${safeSuiteUrl}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:10px;">
+            Compléter mon dossier
+          </a>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;background-color:#F6F4FA;border:1px solid #E5DFF0;border-left:4px solid #6F42B8;border-radius:12px;">
+      <tr>
+        <td style="padding:14px 18px;font-size:14px;line-height:1.55;color:#2A1650;">
+          <p style="margin:0 0 6px;"><strong>À faire avant le ${escapeHtml(siteConfig.dates.followupDeadline)}.</strong></p>
+          ${
+            fellowOnly
+              ? ""
+              : `<p style="margin:0;color:#4F485F;">Bootcamp : <strong>${escapeHtml(siteConfig.dates.bootcampDatesLabel)}</strong>, à l&apos;ENEAM (lieu et horaires communiqués ultérieurement).</p>`
+          }
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0 0 14px;font-size:13px;color:#6B6577;">
+      Ce lien est personnel : ne le partagez pas. Une question ? <a href="mailto:${escapeHtml(siteConfig.contact.email)}" style="color:#6F42B8;text-decoration:underline;">${escapeHtml(siteConfig.contact.email)}</a>.
+    </p>
+    <p style="margin:0;color:#2A1650;">
+      <strong style="color:#6F42B8;">L&apos;équipe Campus Innovation Group.</strong>
+    </p>
+  `;
+
+  // Aucun pixel de suivi (<img>) n'est injecté dans l'e-mail HTML
+  const html = renderEmailShell({
+    badge: "Candidature retenue · suite du dossier",
+    title: "Dernière étape avant validation",
+    bodyHtml,
+  });
+
+  const textLines = [
+    introSentence,
+    stepSentence,
+    "",
+    `Compléter mon dossier : ${params.suiteUrl}`,
+    deadlineLine,
+    ...(bootcampLine ? [bootcampLine] : []),
+    "",
+    securityLine,
+    "L'équipe Campus Innovation Group.",
+  ];
+
+  return {
+    subject,
+    html,
+    text: textLines.join("\n"),
+  };
+}
+
+export async function sendSelectionEmail(params: {
+  to: string;
+  fullName: string;
+  wantsBootcamp: boolean;
+  wantsFellow: boolean;
+  suiteUrl: string;
+}): Promise<
+  | {
+      ok: true;
+      mode: "log" | "live";
+      providerMessageId: string | null;
+      logPreview: string;
+    }
+  | {
+      ok: false;
+      errorSafe: string;
+    }
+> {
+  const recipient = normalizeSingleRecipientEmail(params.to);
+  if (!recipient) {
+    return {
+      ok: false,
+      errorSafe: "Adresse destinataire invalide.",
+    };
+  }
+
+  const content = renderSelectionEmailContent({
+    fullName: params.fullName,
+    wantsBootcamp: params.wantsBootcamp,
+    wantsFellow: params.wantsFellow,
+    suiteUrl: params.suiteUrl,
+  });
+
+  const emailMode = getEmailMode();
+  const configuredFrom =
+    sanitizeEmailHeaderValue(
+      process.env.EMAIL_FROM ?? process.env.RESEND_FROM_EMAIL ?? ""
+    ) || `${siteConfig.name} <noreply@campusinnovationgroup.org>`;
+
+  const logPreview = [
+    "=== [EMAIL_MODE=log] E-mail de sélection (aucun envoi réel) ===",
+    `Expéditeur : Campus Innovation Group <${parseFromNameAndEmail(configuredFrom).email}>`,
+    `Reply-To : ${siteConfig.contact.email}`,
+    `Objet : ${content.subject}`,
+    `Lien : ${params.suiteUrl}`,
+    "--- CORPS TEXTE ---",
+    content.text,
+    "================================================================",
+  ].join("\n");
+
+  if (emailMode === "log") {
+    console.info(logPreview);
+    return {
+      ok: true,
+      mode: "log",
+      providerMessageId: "email-mode-log",
+      logPreview,
+    };
+  }
+
+  try {
+    const resendCfg = getResendConfig();
+    if (!resendCfg) {
+      return {
+        ok: false,
+        errorSafe:
+          "Fournisseur Resend non configuré (RESEND_API_KEY / EMAIL_FROM manquant).",
+      };
+    }
+
+    const { data, error } = await resendCfg.resend.emails.send({
+      from: resendCfg.from,
+      to: recipient,
+      replyTo: siteConfig.contact.email,
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
+    });
+
+    if (error) {
+      const errInfo = error as { statusCode?: number | null; name?: string };
+      console.error(
+        "[Email Selection Resend] Échec d'envoi:",
+        errInfo.statusCode ?? "unknown",
+        errInfo.name ?? ""
+      );
+      if (resendCfg.isSandbox || isResendDomainRestrictionError(errInfo)) {
+        return {
+          ok: false,
+          errorSafe:
+            "Domaine d'expédition non vérifié dans Resend (vérifiez EMAIL_FROM et SPF/DKIM).",
+        };
+      }
+      return {
+        ok: false,
+        errorSafe: "Refus temporaire du service d'expédition d'e-mails.",
+      };
+    }
+
+    return {
+      ok: true,
+      mode: "live",
+      providerMessageId: data?.id ?? null,
+      logPreview: "",
+    };
+  } catch {
+    console.error("[Email Selection] Exception lors de l'envoi.");
+    return {
+      ok: false,
+      errorSafe: "Erreur technique lors de l'envoi de l'e-mail.",
+    };
+  }
 }

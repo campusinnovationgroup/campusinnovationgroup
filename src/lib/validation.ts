@@ -1020,3 +1020,130 @@ export const adminPartnerShowcaseSchema = z
     is_published: z.boolean().default(true),
   })
   .strict();
+
+// --- ÉTAPE B : Suite du dossier (/suite/[token]) & sélection admin ---
+export const followupPresenceSchema = z
+  .object({
+    confirm_attendance: z.enum(["Oui", "Non"], {
+      message: "Veuillez confirmer ou non votre présence aux 3 jours.",
+    }),
+    withdrawal_reason: z
+      .string()
+      .trim()
+      .max(200, "Le motif ne doit pas dépasser 200 caractères.")
+      .refine(noHeaderBreaks, { message: headerSafeMessage })
+      .default(""),
+    special_needs: z
+      .string()
+      .trim()
+      .max(200, "Ce champ ne doit pas dépasser 200 caractères.")
+      .default(""),
+  })
+  .strict();
+
+export const followupParcoursSchema = z
+  .object({
+    q2_1: z.enum(["Oui", "Non", ""]).default(""),
+    q2_2: z
+      .string()
+      .trim()
+      .max(400, "La présentation ne doit pas dépasser 400 caractères.")
+      .default(""),
+    q2_5: z
+      .union([z.enum(Q2_5_PROJECT_STAGE_OPTIONS), z.literal("")])
+      .default(""),
+    q2_6: z
+      .array(z.enum(Q2_6_DIFFICULTIES_OPTIONS))
+      .max(3, "Vous pouvez sélectionner 3 difficultés maximum.")
+      .default([]),
+    q2_6_other: optionalOther300,
+  })
+  .strict();
+
+export const followupRegardSchema = z
+  .object({
+    q3_3: z
+      .array(z.enum(Q3_3_OBSTACLES_OPTIONS))
+      .max(3, "Vous pouvez sélectionner 3 obstacles maximum.")
+      .default([]),
+    q3_3_other: optionalOther300,
+    q4_3: z
+      .array(z.enum(Q4_3_MISSIONS_OPTIONS))
+      .max(3, "Vous pouvez sélectionner 3 missions maximum.")
+      .default([]),
+    q3_change: z
+      .string()
+      .trim()
+      .max(300, "Ce champ ne doit pas dépasser 300 caractères.")
+      .default(""),
+  })
+  .strict();
+
+export function buildFollowupSubmissionSchema(flags: {
+  requiresPresence: boolean;
+  requiresFellow: boolean;
+}) {
+  const securityShape = {
+    honeypot: z.string().max(200).default(""),
+    turnstile_token: z.string().max(4096).default(""),
+  };
+
+  if (flags.requiresPresence && flags.requiresFellow) {
+    return z
+      .object({
+        presence: followupPresenceSchema,
+        parcours: followupParcoursSchema.prefault({}),
+        regard: followupRegardSchema.prefault({}),
+        fellow: step2FellowModuleSchema,
+        ...securityShape,
+      })
+      .strict();
+  }
+
+  if (flags.requiresPresence) {
+    return z
+      .object({
+        presence: followupPresenceSchema,
+        parcours: followupParcoursSchema.prefault({}),
+        regard: followupRegardSchema.prefault({}),
+        ...securityShape,
+      })
+      .strict();
+  }
+
+  if (flags.requiresFellow) {
+    return z
+      .object({
+        parcours: followupParcoursSchema.prefault({}),
+        regard: followupRegardSchema.prefault({}),
+        fellow: step2FellowModuleSchema,
+        ...securityShape,
+      })
+      .strict();
+  }
+
+  return z
+    .object({
+      parcours: followupParcoursSchema.prefault({}),
+      regard: followupRegardSchema.prefault({}),
+      ...securityShape,
+    })
+    .strict();
+}
+
+export const adminApplicationIdSchema = z
+  .object({
+    applicationId: z
+      .string()
+      .uuid("Identifiant de candidature invalide."),
+  })
+  .strict();
+
+export const adminBulkRetainSchema = z
+  .object({
+    applicationIds: z
+      .array(z.string().uuid("Identifiant de candidature invalide."))
+      .min(1, "Sélectionnez au moins un candidat.")
+      .max(50, "Maximum 50 candidats par action groupée."),
+  })
+  .strict();

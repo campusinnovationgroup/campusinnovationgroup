@@ -49,13 +49,23 @@ export async function GET(
 
   try {
     const supabase = getSupabaseServiceClient();
-    const [appRes, logsRes] = await Promise.all([
+    const [appRes, logsRes, followupRes, selLogsRes] = await Promise.all([
       supabase.from("applications").select("*").eq("id", id).single(),
       supabase
         .from("email_logs")
         .select("*")
         .eq("application_id", id)
         .order("created_at", { ascending: false }),
+      supabase
+        .from("application_followups")
+        .select("*")
+        .eq("application_id", id)
+        .maybeSingle(),
+      supabase
+        .from("email_log")
+        .select("*")
+        .eq("application_id", id)
+        .order("sent_at", { ascending: false }),
     ]);
 
     if (appRes.error || !appRes.data) {
@@ -74,10 +84,16 @@ export async function GET(
       ipAddress: ip,
     });
 
+    const sanitizedFollowup = followupRes.data
+      ? { ...followupRes.data, token_hash: undefined }
+      : null;
+
     const payload = JSON.stringify(
       {
         exported_at: new Date().toISOString(),
         application: appRes.data,
+        followup: sanitizedFollowup,
+        selection_email_logs: selLogsRes.error ? [] : (selLogsRes.data ?? []),
         email_logs: logsRes.data ?? [],
       },
       null,

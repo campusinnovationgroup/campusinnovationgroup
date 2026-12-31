@@ -1,10 +1,16 @@
 import React from "react";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { isApplicationClosed } from "@/config/site";
 import { logAdminAudit, verifyAdminSession } from "@/lib/admin-auth";
 import { UUID_REGEX } from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
-import type { ApplicationRow, EmailLogRow } from "@/lib/types";
+import type {
+  ApplicationFollowupRow,
+  ApplicationRow,
+  EmailLogRow,
+  SelectionEmailLogRow,
+} from "@/lib/types";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { CandidateDetailClient } from "@/components/admin/CandidateDetailClient";
 
@@ -28,13 +34,23 @@ export default async function CandidateDetailPage({
 
   const supabase = getSupabaseServiceClient();
 
-  const [appRes, logsRes] = await Promise.all([
+  const [appRes, logsRes, followupRes, selLogsRes] = await Promise.all([
     supabase.from("applications").select("*").eq("id", id).single(),
     supabase
       .from("email_logs")
       .select("*")
       .eq("application_id", id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("application_followups")
+      .select("*")
+      .eq("application_id", id)
+      .maybeSingle(),
+    supabase
+      .from("email_log")
+      .select("*")
+      .eq("application_id", id)
+      .order("sent_at", { ascending: false }),
   ]);
 
   if (appRes.error || !appRes.data) {
@@ -66,6 +82,17 @@ export default async function CandidateDetailPage({
         <CandidateDetailClient
           application={appRes.data as ApplicationRow}
           emailLogs={(logsRes.data ?? []) as EmailLogRow[]}
+          followup={
+            followupRes.error
+              ? null
+              : ((followupRes.data as ApplicationFollowupRow | null) ?? null)
+          }
+          selectionEmailLogs={
+            selLogsRes.error
+              ? []
+              : ((selLogsRes.data ?? []) as SelectionEmailLogRow[])
+          }
+          applicationsClosed={isApplicationClosed()}
         />
       </main>
     </div>

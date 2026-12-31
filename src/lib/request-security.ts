@@ -120,6 +120,34 @@ export function validateCsrfOrigin(
 }
 
 /**
+ * Contrôle strict d'origine pour les Server Actions / actions sensibles d'administration.
+ * Exige un en-tête Origin ou Referer correspondant à l'hôte (et rejette tout sec-fetch-site cross-site).
+ */
+export function validateAdminMutationHeaders(
+  headerList: Headers
+): { ok: true } | { ok: false; error: string } {
+  const syntheticReq = new Request(siteConfig.url, {
+    method: "POST",
+    headers: headerList,
+  });
+  const baseCheck = validateCsrfOrigin(syntheticReq);
+  if (!baseCheck.ok) {
+    return baseCheck;
+  }
+
+  const origin = headerList.get("origin");
+  const referer = headerList.get("referer");
+  if (!origin && !referer) {
+    return {
+      ok: false,
+      error: "En-tête Origin manquant pour cette action d'administration.",
+    };
+  }
+
+  return { ok: true };
+}
+
+/**
  * Construit les en-têtes CORS sans jamais exposer d'origine joker (*).
  */
 export function buildStrictCorsHeaders(

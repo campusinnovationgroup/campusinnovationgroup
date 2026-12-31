@@ -1,7 +1,8 @@
+import { headers } from "next/headers";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseServerAuthClient } from "@/lib/supabase/server";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
-import { UUID_REGEX } from "@/lib/request-security";
+import { UUID_REGEX, validateAdminMutationHeaders } from "@/lib/request-security";
 
 export const DEFAULT_ADMIN_SESSION_MAX_AGE_SECONDS = 3600; // 1 heure
 
@@ -162,6 +163,42 @@ export async function verifyAdminSession(): Promise<AdminAuthCheckResult> {
   });
 }
 
+export async function verifyAdminActionRequest(): Promise<
+  | { authorized: true; user: User; email: string; ip: string }
+  | { authorized: false; error: string; statusCode: 401 | 403 | 500 }
+> {
+  const headerList = await headers();
+  const originCheck = validateAdminMutationHeaders(headerList);
+  if (!originCheck.ok) {
+    return { authorized: false, error: originCheck.error, statusCode: 403 };
+  }
+
+  const auth = await verifyAdminSession();
+  if (!auth.authorized) {
+    return {
+      authorized: false,
+      error:
+        auth.reason === "mfa_required"
+          ? "Validation MFA requise pour cette action."
+          : "Accès administrateur refusé.",
+      statusCode: auth.statusCode,
+    };
+  }
+
+  const forwarded = headerList.get("x-forwarded-for");
+  const ip =
+    forwarded?.split(",")[0]?.trim() ??
+    headerList.get("x-real-ip")?.trim() ??
+    "127.0.0.1";
+
+  return {
+    authorized: true,
+    user: auth.user,
+    email: auth.email,
+    ip,
+  };
+}
+
 export async function logAdminAudit(params: {
   adminUserId?: string | null;
   adminEmail: string;
@@ -176,6 +213,12 @@ export async function logAdminAudit(params: {
     | "export_candidate_data"
     | "export_csv"
     | "send_decision_email"
+    | "retain_application"
+    | "selection_email_sent"
+    | "selection_email_failed"
+    | "selection_email_resent"
+    | "cancel_selection"
+    | "followup_received"
     | "view_partners"
     | "update_partner"
     | "create_mentor"
@@ -186,6 +229,7 @@ export async function logAdminAudit(params: {
     | "delete_partner_showcase";
   targetType:
     | "application"
+    | "followup"
     | "partner"
     | "mentor"
     | "partner_showcase"

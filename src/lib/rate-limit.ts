@@ -8,7 +8,9 @@ export type RateLimitScope =
   | "admin_login"
   | "admin_mfa"
   | "admin_export"
-  | "admin_email";
+  | "admin_email"
+  | "suite_view"
+  | "suite_submit";
 
 interface RateLimitCheckResult {
   allowed: boolean;
@@ -78,6 +80,22 @@ const POLICIES: Record<RateLimitScope, PolicyConfig> = {
     ipWindowSec: 15 * 60,
     ipWindowText: "15 m",
     idMax: 30,
+    idWindowSec: 15 * 60,
+    idWindowText: "15 m",
+  },
+  suite_view: {
+    ipMax: 30,
+    ipWindowSec: 15 * 60,
+    ipWindowText: "15 m",
+    idMax: 30,
+    idWindowSec: 15 * 60,
+    idWindowText: "15 m",
+  },
+  suite_submit: {
+    ipMax: 5,
+    ipWindowSec: 15 * 60,
+    ipWindowText: "15 m",
+    idMax: 5,
     idWindowSec: 15 * 60,
     idWindowText: "15 m",
   },

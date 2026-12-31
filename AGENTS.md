@@ -15,7 +15,10 @@ Violet #6F42B8, violet clair #8257C5, violet foncé #2A1650, or #B8862D (rare), 
 
 ## Structure de l'accueil
 Accueil = 4 sections maximum (#hero avec bannière défilante dessous, #programme, #bootcamp avec récompenses et domaines inclus, #rejoindre). Mentors et entreprises ne sont jamais sur l'accueil.
-- Pages dédiées : /programme, /histoire, /mentors, /partenaires, /faq, /postuler.
+- Pages dédiées : /programme, /histoire, /mentors, /partenaires, /faq, /postuler, /suite/[token] (noindex, no-store, Referrer-Policy: no-referrer).
+- Formulaire en deux temps : /postuler (court ~4 min, drapeaux wants_bootcamp et wants_fellow ; ?profil=fellow pour Fellows) puis /suite/[token] après sélection.
+- Espace /admin : bouton « Retenir » (confirmation obligatoire, max 50 en groupé, Renvoyer ≤ 3, Annuler sélection), journal email_log et table application_followups (token_hash SHA-256).
+- E-mails : EMAIL_MODE=log par défaut en dev/test (console uniquement) ; envois réels uniquement si EMAIL_MODE=live ET NODE_ENV=production. Expéditeur lu dans EMAIL_FROM (domaine vérifié Resend).
 - La FAQ n'est PAS sur l'accueil : panneau ouvert depuis le menu + page /faq.
 - Menu d'en-tête : Programme · Bootcamp · Notre histoire · Mentors · Partenaires · FAQ · Postuler.
 - Pied de page : simples liens texte (sans boutons ronds ni accordéons), mentions légales et confidentialité toujours en liens texte.

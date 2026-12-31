@@ -177,6 +177,12 @@ CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
       'export_candidate_data',
       'export_csv',
       'send_decision_email',
+      'retain_application',
+      'selection_email_sent',
+      'selection_email_failed',
+      'selection_email_resent',
+      'cancel_selection',
+      'followup_received',
       'view_partners',
       'update_partner',
       'create_mentor',
@@ -187,7 +193,7 @@ CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
       'delete_partner_showcase'
     )
   ),
-  target_type TEXT NOT NULL CHECK (target_type IN ('application', 'partner', 'mentor', 'partner_showcase', 'export', 'dashboard', 'auth')),
+  target_type TEXT NOT NULL CHECK (target_type IN ('application', 'followup', 'partner', 'mentor', 'partner_showcase', 'export', 'dashboard', 'auth')),
   target_id UUID,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   ip_address TEXT
@@ -270,7 +276,41 @@ CREATE TRIGGER trg_partners_updated_at
   EXECUTE FUNCTION public.set_updated_at();
 
 -- ============================================================================
--- 7. VERROUILLAGE STRICT ROW LEVEL SECURITY (RLS)
+-- 7. Suites de dossier & e-mails de sélection (Étape B)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.application_followups (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  application_id UUID NOT NULL UNIQUE REFERENCES public.applications(id) ON DELETE CASCADE,
+  token_hash TEXT UNIQUE CHECK (token_hash IS NULL OR token_hash ~ '^[a-f0-9]{64}$'),
+  token_expires_at TIMESTAMPTZ NOT NULL,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  sent_by TEXT NOT NULL CHECK (char_length(trim(sent_by)) BETWEEN 3 AND 254),
+  resend_count INTEGER NOT NULL DEFAULT 0 CHECK (resend_count BETWEEN 0 AND 3),
+  opened_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+  withdrawn BOOLEAN NOT NULL DEFAULT false,
+  previous_status TEXT NOT NULL DEFAULT 'nouvelle' CHECK (
+    previous_status IN ('nouvelle', 'preselectionnee', 'liste_attente', 'refusee', 'retenue')
+  )
+);
+
+CREATE TABLE IF NOT EXISTS public.email_log (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  application_id UUID NOT NULL REFERENCES public.applications(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('selection')),
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  sent_by TEXT NOT NULL CHECK (char_length(trim(sent_by)) BETWEEN 3 AND 254),
+  provider_message_id TEXT,
+  statut TEXT NOT NULL CHECK (statut IN ('envoye', 'echec')),
+  erreur TEXT NOT NULL DEFAULT '' CHECK (char_length(erreur) <= 500)
+);
+
+-- ============================================================================
+-- 8. VERROUILLAGE STRICT ROW LEVEL SECURITY (RLS)
 -- Aucune table n'est lisible ou modifiable depuis le navigateur (anon/authenticated).
 -- Toutes les lectures et écritures passent exclusivement par les Route Handlers
 -- et Server Components Next.js côté serveur via la clé service_role.
@@ -281,6 +321,8 @@ ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mentors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.application_followups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.email_log ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.applications FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.partner_inquiries FROM PUBLIC, anon, authenticated;
@@ -288,6 +330,8 @@ REVOKE ALL ON public.admin_audit_logs FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.email_logs FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.mentors FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.partners FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.application_followups FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.email_log FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.applications TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.partner_inquiries TO service_role;
@@ -295,6 +339,8 @@ GRANT SELECT, INSERT ON public.admin_audit_logs TO service_role;
 GRANT SELECT, INSERT ON public.email_logs TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.mentors TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.partners TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.application_followups TO service_role;
+GRANT SELECT, INSERT ON public.email_log TO service_role;
 
 COMMENT ON TABLE public.applications IS 'Candidatures CIG (accès exclusif serveur via service_role).';
 COMMENT ON TABLE public.partner_inquiries IS 'Historique demandes partenariat CIG (accès exclusif serveur via service_role).';
@@ -302,3 +348,5 @@ COMMENT ON TABLE public.admin_audit_logs IS 'Journal d''audit immuable des conne
 COMMENT ON TABLE public.email_logs IS 'Traçabilité des e-mails de décision envoyés individuellement depuis /admin.';
 COMMENT ON TABLE public.mentors IS 'Mentors publiés sur la page d''accueil, gérés exclusivement depuis /admin (service_role).';
 COMMENT ON TABLE public.partners IS 'Entreprises et institutions partenaires publiées sur la page d''accueil, gérées exclusivement depuis /admin (service_role).';
+COMMENT ON TABLE public.application_followups IS 'Suites de dossier des candidats retenus (jeton haché SHA-256 uniquement, accès service_role).';
+COMMENT ON TABLE public.email_log IS 'Traçabilité des e-mails automatiques de sélection et renvois (accès service_role).';

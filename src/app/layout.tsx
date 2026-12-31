@@ -110,9 +110,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim();
+  const headerStore = await headers();
+  const isSuiteRoute = headerStore.get("x-suite-route") === "1";
+  const plausibleDomain = isSuiteRoute
+    ? undefined
+    : process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim();
   // Lecture systématique de x-nonce pour forcer le rendu dynamique et injecter le nonce CSP sur tous les scripts Next.js
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const nonce = headerStore.get("x-nonce") ?? undefined;
 
   return (
     <html

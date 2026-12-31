@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getAdminCookieOptions, parseAdminAllowlist } from "@/lib/admin-auth";
 import { resolveAdminRouteDecision } from "@/lib/admin-middleware";
+import { checkSubmissionRateLimit } from "@/lib/rate-limit";
 import {
   handleStrictCorsPreflight,
   isHttpsRequest,
@@ -9,9 +10,13 @@ import {
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 function buildCspHeader(nonce: string, request: NextRequest): string {
+  const { pathname } = request.nextUrl;
+  const isSuite =
+    pathname.startsWith("/suite") || pathname.startsWith("/api/suite");
   const isDev = process.env.NODE_ENV === "development";
   const isHttps = isHttpsRequest(request) || process.env.VERCEL === "1";
-  const hasPlausible = Boolean(process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim());
+  const hasPlausible =
+    !isSuite && Boolean(process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim());
 
   const scriptSources = [
     "'self'",
@@ -59,6 +64,14 @@ function applySecurityHeaders(
       "no-store, no-cache, must-revalidate, private"
     );
   }
+  if (pathname.startsWith("/suite") || pathname.startsWith("/api/suite")) {
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, private"
+    );
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   return response;
 }
 
@@ -80,6 +93,35 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", cspHeaderValue);
+
+  if (pathname.startsWith("/suite")) {
+    requestHeaders.set("x-suite-route", "1");
+
+    const clientIp =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip")?.trim() ||
+      "127.0.0.1";
+    const viewLimit = await checkSubmissionRateLimit(
+      "suite_view",
+      clientIp,
+      clientIp
+    );
+    if (!viewLimit.allowed) {
+      return applySecurityHeaders(
+        new NextResponse("Trop de requêtes. Veuillez patienter.", {
+          status: 429,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            ...(viewLimit.retryAfterSeconds
+              ? { "Retry-After": String(viewLimit.retryAfterSeconds) }
+              : {}),
+          },
+        }),
+        cspHeaderValue,
+        pathname
+      );
+    }
+  }
 
   if (!pathname.startsWith("/admin") && !pathname.startsWith("/api/admin")) {
     const response = NextResponse.next({

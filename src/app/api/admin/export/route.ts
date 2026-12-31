@@ -10,7 +10,7 @@ import { checkSubmissionRateLimit } from "@/lib/rate-limit";
 import { handleStrictCorsPreflight } from "@/lib/request-security";
 import { getSupabaseServiceClient } from "@/lib/supabase/service";
 import { buildApplicationsCsv } from "@/lib/csv";
-import type { ApplicationRow } from "@/lib/types";
+import type { ApplicationFollowupRow, ApplicationRow } from "@/lib/types";
 import { getClientIp, resolveApplicationFlags } from "@/lib/utils";
 
 const ALLOWED_STATUSES = new Set<string>(
@@ -61,6 +61,7 @@ export async function GET(request: Request) {
   const rawStudyLevel = searchParams.get("study_level")?.trim() || "";
   const rawTag = searchParams.get("tag")?.trim() || "";
   const rawTrack = searchParams.get("track")?.trim() || "";
+  const rawFollowup = searchParams.get("followup")?.trim() || "";
   const search = (searchParams.get("search")?.trim() || "")
     .slice(0, 120)
     .toLowerCase();
@@ -72,6 +73,11 @@ export async function GET(request: Request) {
   const tag = rawTag && ALLOWED_TAGS.has(rawTag) ? rawTag : "";
   const track = ["bootcamp", "fellow", "mixte"].includes(rawTrack)
     ? rawTrack
+    : "";
+  const followupFilter = ["attente", "recue", "desistement"].includes(
+    rawFollowup
+  )
+    ? rawFollowup
     : "";
 
   try {
@@ -94,13 +100,23 @@ export async function GET(request: Request) {
       query = query.contains("admin_tags", [tag]);
     }
 
-    const { data, error } = await query;
+    const [{ data, error }, followupsRes] = await Promise.all([
+      query,
+      supabase.from("application_followups").select("*"),
+    ]);
     if (error) {
       console.error("[Admin Export CSV] Échec lecture:", error.code ?? "unknown");
       return NextResponse.json(
         { ok: false, error: "Erreur lors de la préparation de l'export." },
         { status: 500 }
       );
+    }
+
+    const followupsByAppId = new Map<string, ApplicationFollowupRow>();
+    if (!followupsRes.error && followupsRes.data) {
+      for (const f of followupsRes.data as ApplicationFollowupRow[]) {
+        followupsByAppId.set(f.application_id, f);
+      }
     }
 
     let rows = (data ?? []) as ApplicationRow[];
@@ -110,6 +126,17 @@ export async function GET(request: Request) {
         if (track === "bootcamp") return flags.wantsBootcamp;
         if (track === "fellow") return flags.wantsFellow;
         if (track === "mixte") return flags.wantsBootcamp && flags.wantsFellow;
+        return true;
+      });
+    }
+    if (followupFilter) {
+      rows = rows.filter((row) => {
+        const f = followupsByAppId.get(row.id);
+        if (!f || row.status !== "retenue") return false;
+        if (followupFilter === "attente") return f.completed_at === null;
+        if (followupFilter === "recue")
+          return f.completed_at !== null && !f.withdrawn;
+        if (followupFilter === "desistement") return Boolean(f.withdrawn);
         return true;
       });
     }
@@ -141,13 +168,14 @@ export async function GET(request: Request) {
           studyLevel,
           tag,
           track,
+          followup: followupFilter,
           hasSearch: Boolean(search),
         },
       },
       ipAddress: ip,
     });
 
-    const csv = buildApplicationsCsv(rows);
+    const csv = buildApplicationsCsv(rows, followupsByAppId);
     const today = new Date().toISOString().slice(0, 10);
 
     return new NextResponse(csv, {
